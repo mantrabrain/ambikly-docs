@@ -15,7 +15,7 @@ Every checkout in your store creates an order. This page covers the Orders list,
 
 ## The Orders screen
 
-Open <span class="screen-path">Ambikly → Orders</span>. The list shows 25 orders per page, newest first.
+Open <span class="screen-path">Ambikly → Orders</span>. The list shows 25 orders per page, newest first. Under the list, **Per page** changes that to 50 or 100, and **Page** jumps straight to a page.
 
 | Column | What it shows |
 |---|---|
@@ -35,12 +35,28 @@ The search box matches `order_number` or `customer_email` with a `LIKE` comparis
 
 ### Filters
 
-Two independent dropdowns sit above the table:
+One **Filters** button above the table holds every filter. The quick filters are:
 
-- **Order status** — one of the seven statuses below, or "All orders".
-- **Payment status** — one of the seven payment statuses below, or "Any payment status".
+- **Status** — one of the statuses below, or "All".
+- **Payment status**, **Payment method**, **Label** and **Date placed** (Today, Yesterday, Last 7 days, Last 30 days, This month, Last month, This year, or Custom dates…).
 
 They combine. "Processing" plus "Invoiced (net terms)" isolates B2B orders you have shipped but not yet been paid for.
+
+#### AND/OR conditions
+
+For anything the quick filters do not cover, click **Add condition** inside the Filters panel. You build **Show orders that match** from conditions on any order field — totals, products, coupons, dates and more:
+
+- Conditions sit in **groups**. Each group matches **All** or **Any** of its conditions.
+- **Add another group** for a second set; choose whether the order must match all or any **of these groups**.
+- Click **Apply filter**. **Clear the filter** removes it.
+
+The filtered list can be shared: its address holds the filter, so copying the URL gives a colleague the same list.
+
+#### Saved views
+
+To keep a filtered list, click **+ Save view** and give it a name. Saved views are listed under **Views** above the table; saving with a name that already exists replaces that view. You can keep up to 20 views. Removing a view removes only the view — no order is changed.
+
+The same Filters button, **Add condition** and saved views are on <span class="screen-path">Ambikly → Customers</span>, for customer fields such as orders, total spent, dates and products bought. See [Customers](/customers).
 
 <div class="ui-tip"><strong>Tip:</strong> The order list and the detail screen both read their status vocabulary from <code>GET /ambikly/v1/orders/statuses</code>, so labels stay in sync with whatever the store's language pack translates them to.</div>
 
@@ -52,7 +68,7 @@ Seven statuses exist. These slugs are what the database stores and what the REST
 |---|---|---|
 | `pending` | Pending | Order created, payment not settled. Every order starts here. |
 | `processing` | Processing | Payment received (or an offline method was settled). Ready to fulfill. |
-| `on-hold` | On Hold | Parked for a manual check — a suspected fraud review, a stock problem, a customer query. |
+| `on-hold` | On hold | Parked for a manual check — a suspected fraud review, a stock problem, a customer query. |
 | `completed` | Completed | Fulfilled and closed. Sets `completed_at` and forces `fulfillment_status` to `fulfilled`. |
 | `cancelled` | Cancelled | Called off before fulfillment. Sets `cancelled_at`. |
 | `refunded` | Refunded | Set automatically when the refunded total reaches the order total. See [Refunds & cancellations](/refunds). |
@@ -66,7 +82,7 @@ Payment status is tracked separately from order status, on the same row.
 
 | Slug | Label | Meaning |
 |---|---|---|
-| `pending` | Pending | No payment settled yet. |
+| `pending` | Pending | No payment settled yet. A cancelled, failed or refunded order whose money never arrived shows **Not paid** instead of Pending. |
 | `paid` | Paid | Payment confirmed. `total_paid` is set to the order total. |
 | `partially-paid` | Partially Paid | Part of the balance is settled. Nothing in the free core sets this automatically. |
 | `refunded` | Refunded | The full order total has been refunded. |
@@ -86,7 +102,8 @@ The header carries the order number, the placed-at timestamp, and the controls:
 - **Record Payment** — appears only when `payment_method` is `net_terms` and `payment_status` is `invoiced`. This is not a refund and not a status change; it settles a net-terms invoice and releases company credit.
 - **Refund** — disabled once `total_refunded` equals `total`.
 - **Print invoice** — opens the token-guarded invoice URL in a new tab.
-- **Print packing slip** — appears only when packing slips are enabled under <span class="screen-path">Ambikly → Settings → Invoice & Packing</span>. When the toggle is off the button is hidden, because the endpoint would return a 404 page.
+- **Print packing slip** — appears only when packing slips are enabled under <span class="screen-path">Ambikly → Settings → Invoices & packing slips</span>. When the toggle is off the button is hidden, because the endpoint would return a 404 page.
+- **More actions** — among others, **Duplicate** (a new order with the same items, customer and addresses), **Resend email**, and **Download XRechnung (XML)**, the order as an EN 16931 e-invoice. The XRechnung entry stays disabled until the store's seller details are filled in. See [XRechnung e-invoices](/invoices#xrechnung-e-invoices).
 
 ### Line items
 
@@ -116,7 +133,7 @@ Billing and shipping cards, each rendered only when that address row exists. A d
 
 ### Documents
 
-Invoices and packing slips are reached from the header icons, not from a panel in the body. Both are covered in [Invoices & packing slips](/invoices).
+Invoices and packing slips are reached from the header icons, and the XRechnung file from More actions, not from a panel in the body. All three are covered in [Invoices & packing slips](/invoices).
 
 ## Changing status
 
@@ -188,34 +205,49 @@ Type into the box at the bottom of the Order notes panel and click **Add note**.
 
 ## Creating an order manually
 
-The admin can create an order from scratch. Click **Create Order** on <span class="screen-path">Ambikly → Orders</span>.
+The admin can create an order from scratch. Click **Create order** on <span class="screen-path">Ambikly → Orders</span>. The payment summary is on screen from the first moment and updates as you add items.
 
 <ol class="step-list">
-  <li>Search for products by name or SKU and click one to add it as a line. Adding the same product twice increments its quantity instead of adding a second row.</li>
+  <li>Search for products by name or SKU, or click <strong>Browse</strong> to open <strong>Browse products</strong>: search the catalog and see each product's stock, price and every variant, then add what you need. Adding the same product twice increments its quantity instead of adding a second row.</li>
   <li>Adjust the unit price and quantity on any line, or remove the line.</li>
   <li>Search for an existing customer to prefill their name, email and phone, or type a new email. The billing email is required.</li>
   <li>Fill in the billing address. A shipping address block appears only when at least one line item requires shipping; tick <strong>Same as billing</strong> to copy it.</li>
-  <li>Pick a payment method from your enabled gateways.</li>
-  <li>Click <strong>Save order</strong>.</li>
+  <li>Choose a <strong>Shipping method</strong>. Once the shipping country is chosen, the screen shows what the store charges to send these items there, priced the way the checkout prices it, shipping classes included.</li>
+  <li>Optionally enter a <strong>Coupon code</strong>, a <strong>VAT ID (EU business)</strong>, or switch off <strong>Charge tax</strong> for a tax-exempt customer.</li>
+  <li>Pick a payment method from your enabled gateways and click <strong>Save order</strong>.</li>
 </ol>
 
-What the manual order screen does and does not do:
+What the manual order screen does:
 
-- Totals are the sum of the line items. Shipping, tax and discount are all sent as 0 — the screen does not run the shipping, tax or coupon engines.
+- Shipping, tax and coupons are worked out the way the checkout works them out. If no shipping method covers the address, the order is saved with no shipping charge, and the screen says so.
 - Stock is decremented, exactly as it is for a real checkout.
 - Choosing **Manual Payment** marks the order paid immediately, which issues downloads and licenses and fires `ambikly_order_paid`. The Manual gateway is only ever offered to a logged-in user with store-manage capability, never at public checkout.
 - Choosing Cash on Delivery, Bank Transfer or Check leaves the order pending until you move it to Processing or Completed.
-- Stripe and PayPal are not usable here — nothing on this screen charges a card.
+- Nothing on this screen charges a card. For an order the customer should pay online, use **Copy payment link** or **Email payment link** on the order screen.
+
+**Duplicate** in an order's More actions opens this screen pre-filled from that order. It is a new order: check the items, prices and stock, then save. Nothing has been charged.
 
 ## Editing an existing order
 
-Use the pencil icon on the Orders list, or the Edit action. The edit screen deliberately allows far less than the create screen.
+Use the pencil icon on the Orders list, or the Edit action. The edit form changes the order's details, not its items.
 
-**Editable:** `fulfillment_status`, customer email and phone, the customer note, the shipping method and its title, the payment method and its title, and the billing and shipping addresses.
-
-**Not editable:** line items, quantities and prices. Changing them after the fact would leave stock, payment and totals out of sync with what the customer actually paid. The screen says so and renders those fields read-only. To fix a mistake, cancel the order and create a new one, or add a note explaining the correction.
+**Editable:** `fulfillment_status`, customer email and phone, the customer note, the shipping method and its title, the payment method and its title, and the billing and shipping addresses. **Change customer** on the order screen moves the order to another customer.
 
 **Not settable here at all:** `status` and `payment_status`. A plain update that flipped those would skip every side effect — no stock movement, no license issuance, no note, no hooks. Status goes through the status dropdown; payment goes through Refund or Record Payment.
+
+### Editing the items of an unpaid order
+
+While nothing has been paid on an order, its items can change. Click **Edit items** on the order screen:
+
+<ol class="step-list">
+  <li>Change quantities and prices, remove lines, or add a product with <strong>Add a product: search by name or SKU…</strong>.</li>
+  <li>Watch the <strong>New total</strong>: the tax and any coupon are worked out again as you go.</li>
+  <li>Click <strong>Save items</strong>.</li>
+</ol>
+
+Stock moves by the difference only, the order notes list what changed, and the customer pays the new total through the payment link. An order needs at least one item; to drop everything, cancel the order instead. If a line is short of stock, the items are saved and the screen names the products.
+
+Once an order is paid, its items stay as they were bought. Refund, or create a new order.
 
 ## Deleting an order
 
@@ -225,7 +257,7 @@ The Delete action removes the order permanently. Before the row goes, the plugin
 
 ## Timestamps and timezone
 
-`completed_at` and `cancelled_at` are written in the site's own timezone, as configured under WordPress's Settings → General. `created_at` falls through to the database column's own default, which is stamped in whatever timezone the MySQL server runs in. If your database server and your site disagree on timezone, an order placed near midnight can land on the neighbouring day in the sales-by-day chart. See [Reports](/reports).
+`completed_at` and `cancelled_at` are written in the site's own timezone, as configured under WordPress's Settings → General. `created_at` falls through to the database column's own default, which is stamped in whatever timezone the MySQL server runs in. If your database server and your site disagree on timezone, an order placed near midnight can land on the neighboring day in the sales-by-day chart. See [Reports](/reports).
 
 ## Where to go next
 

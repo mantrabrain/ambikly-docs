@@ -1,9 +1,9 @@
 ---
 title: What Pro adds
-description: Ambikly Pro is a second plugin that runs beside the free core with 35 add-ons on one license. The free-versus-Pro boundary, pricing, and exactly what a lapsed license does.
+description: Ambikly Pro is a second plugin that runs beside the free core with 41 add-ons on one license. The free-versus-Pro boundary, pricing, and exactly what a lapsed license does.
 prev:
-  text: Settings reference
-  link: /settings
+  text: AI agents & MCP
+  link: /ai-agents
 next:
   text: Install & activate a license
   link: /pro-install
@@ -15,7 +15,7 @@ Ambikly Pro is a separate plugin, `ambikly-pro`, that installs alongside the fre
 
 ## How Pro relates to the free core
 
-Pro hard-depends on the free plugin. On every page load it checks that the free core's main class and version constant exist, and that the version is at least **0.0.10**. If either check fails it shows an admin notice and stops, without touching anything.
+Pro hard-depends on the free plugin. On every page load it checks that the free core's main class and version constant exist, and that the version is at least **1.2.0**. If either check fails it shows an admin notice and stops, without touching anything.
 
 Everything else is shared:
 
@@ -25,7 +25,7 @@ Everything else is shared:
 | **Same admin** | Pro registers no WordPress menu entries of its own. Its screens live inside the free core's single-page admin — Add-ons at <span class="screen-path">Ambikly → Add-ons</span>, the license at <span class="screen-path">Ambikly → Settings → License</span>. |
 | **Same REST API** | Pro adds its own `ambikly-pro/v1` namespace next to the core's `ambikly/v1`. Authentication and the response envelope are identical. |
 | **Same storefront** | Add-ons extend the storefront through the core's own `ambikly_*` filters and actions. There is no second storefront. |
-| **One license** | All 35 add-ons are covered by one license. There is nothing to buy per add-on. |
+| **One license** | All 41 add-ons are covered by one license. There is nothing to buy per add-on. |
 
 Each add-on is a class inside the Pro plugin, not a separate plugin. You enable the ones you want and leave the rest off; disabled add-ons are skipped at load time and register nothing.
 
@@ -46,18 +46,22 @@ Put practically: nothing in Pro is required to sell something. If you turn Pro o
 | Products, variations, digital downloads | ✅ | ✅ |
 | Categories, tags, brands | ✅ | ✅ |
 | Cart and checkout | ✅ | ✅ |
-| 7 payment gateways, including Stripe and PayPal | ✅ | ✅ |
-| Shipping zones and methods | ✅ | ✅ |
+| 13 payment methods: Stripe, PayPal, Mollie, Razorpay, Paystack, Mercado Pago, Flutterwave, SSLCommerz, cash on delivery, bank transfer, check, net terms and manual | ✅ | ✅ |
+| Square, Authorize.Net, Paddle and Airwallex gateways | — | ✅ |
+| Multi-Currency | — | ✅ |
+| Shipping zones and methods, shipping classes, packaging presets | ✅ | ✅ |
 | Tax rates with classes, priority and compounding | ✅ | ✅ |
 | Coupons | ✅ | ✅ |
 | Orders, refunds, cancellations | ✅ | ✅ |
-| Invoices and packing slips | ✅ | ✅ |
+| Invoices, packing slips and XRechnung e-invoices | ✅ | ✅ |
 | Transactional emails | ✅ | ✅ |
 | Customers and B2B companies | ✅ | ✅ |
 | Reports | ✅ | ✅ |
-| CSV product import and export | ✅ | ✅ |
+| CSV product import and export, WooCommerce and Easy Digital Downloads migrator | ✅ | ✅ |
 | REST API, webhooks, WP-CLI | ✅ | ✅ |
-| Blocks and shortcodes | ✅ | ✅ |
+| 18 blocks, 9 shortcodes, 36 page-builder widgets (Elementor, Bricks, Divi, Beaver Builder) | ✅ | ✅ |
+| 10 more blocks and widgets from add-ons (wishlist, compare, recently viewed, recommendations, sale countdown, loyalty and store-credit balances, size chart, instant search, shop filters) | — | ✅ |
+| AI agent abilities through the WordPress MCP adapter | ✅ | ✅ |
 | Wishlist, compare, quick view, recently viewed | — | ✅ |
 | Product badges, size charts, swatches, flash sales | — | ✅ |
 | AJAX filters and instant search | — | ✅ |
@@ -93,22 +97,22 @@ The full catalog with a page per add-on is at [All add-ons](/addons/).
 
 ## Pricing
 
-One license, all 35 add-ons, no transaction fees on any plan.
+One license, all 41 add-ons, no transaction fees on any plan.
 
-| Plan | Sites | Annual | One-time |
+| Plan | Sites | Annual | Lifetime |
 |---|---|---|---|
-| **Pro** | 1 | $199 / year | $549 |
-| **Agency** | 10 | $499 / year | $1,349 |
+| **Pro** | 1 | $99 / year | $199 |
+| **Agency** | 10 | $249 / year | $599 |
 
 - **No transaction fees.** Ambikly never takes a cut of a sale, on any plan.
 - **14-day refund** on a first purchase.
-- Annual plans include updates and support for as long as the license is active. One-time plans are a perpetual license for the site count purchased.
+- Annual plans include updates and support for as long as the license is active. Lifetime plans are a perpetual license for the site count purchased.
 
 Buy at [ambikly.com/pricing](https://ambikly.com/pricing/). Licenses are managed from your account at [store.ambikly.com](https://store.ambikly.com/account/).
 
 <div class="pro-callout">
   <div class="pro-callout__head"><span class="pro-callout__badge">PRO</span><span class="pro-callout__title">Every add-on, one license</span></div>
-  <p class="pro-callout__desc">There is no per-add-on pricing and no feature tier inside Pro. A Pro license unlocks all 35 add-ons; the Agency license is the same thing across ten sites.</p>
+  <p class="pro-callout__desc">There is no per-add-on pricing and no feature tier inside Pro. A Pro license unlocks all 41 add-ons; the Agency license is the same thing across ten sites.</p>
   <a class="pro-callout__cta" href="https://ambikly.com/pricing/">See pricing →</a>
 </div>
 
@@ -144,7 +148,9 @@ Separately from booting, the enable action itself requires a valid license. Atte
 
 > A valid Ambikly Pro license is required to enable add-ons. Activate your license under Ambikly Pro → License.
 
-<div class="ui-tip"><strong>Tip:</strong> Because the check runs on every request against a cached value, a license that is renewed comes back without any action from you — at the latest after the next daily revalidation, or immediately if you hit <strong>Refresh status</strong> on the License screen.</div>
+The License screen itself is at <span class="screen-path">Ambikly → Settings → License</span>.
+
+<div class="ui-tip"><strong>Tip:</strong> Because the check runs on every request against a cached value, a license that is renewed comes back without any action from you — at the latest after the next daily revalidation, or immediately if you click <strong>Check status</strong> on the License screen.</div>
 
 ## What Pro does not do
 
@@ -153,19 +159,18 @@ Worth knowing before you buy, because these come up often.
 | | |
 |---|---|
 | **No white-labeling** | There is no option to rebrand the plugin, hide the Ambikly name, or relabel the admin. Not in the free core and not in Pro. |
-| **No migration of orders, customers or subscriptions** | Ambikly does not import orders, customers or active subscriptions from another eCommerce plugin. Products import by CSV only — see [Import & export (CSV)](/import-export). Plan a cutover, not a migration. |
-| **No payment gateways beyond the seven in the core** | Pro does not add gateways. The core ships Stripe, PayPal, cash on delivery, bank transfer, cheque, manual and net terms. A new gateway is a small integration against the payment gateway API, not a purchase. |
+| **No migration from another platform's servers** | The free core's migrator moves WooCommerce or Easy Digital Downloads data that is in the same WordPress database (<span class="screen-path">Ambikly → Tools → Move from another store</span>). It does not read a store on another site or platform; for that, use CSV — see [Import & export (CSV)](/import-export). |
 | **No second storefront** | Add-ons extend the existing storefront through filters. Pro does not replace the shop, cart, checkout or account pages with different templates. |
 | **No pretty product permalinks** | Product URLs stay query-string based in both editions. |
 
-One add-on is partly built and its own page says so: the [Checkout Field Editor](/addons/checkout-field-editor) stores a field schema, but the core checkout does not consume it yet. Do not buy Pro for that specific feature today.
+The [Checkout Field Editor](/addons/checkout-field-editor) adds custom fields to the same list as the built-in checkout fields under <span class="screen-path">Settings → Checkout</span>; the checkout draws them, checks the required ones on the server and saves the answers on the order.
 
 ## How add-ons reach into the core
 
 Add-ons are not patches. Each one registers against the free core's own public extension points, which is why they compose cleanly and why disabling one leaves no trace:
 
 - Storefront filters and actions — product card badges and buttons, product detail content, account tabs, the login form. See [Themes & template overrides](/themes).
-- The payment gateway registry, for add-ons that add a payment path.
+- The payment gateway registry, used by the Square, Authorize.Net, Paddle and Airwallex add-ons.
 - The REST API, under the `ambikly-pro/v1` namespace.
 - The core's job queue and webhook dispatcher, for anything that runs in the background.
 
@@ -175,11 +180,11 @@ Everything an add-on can do, your own code can do. See [Hooks & filters](/develo
 
 | | |
 |---|---|
-| Free core | 0.0.10 or newer |
-| Ambikly Pro | 0.0.1 |
-| WordPress | 5.4 or newer |
-| PHP | 7.4 or newer |
-| Pro's minimum free-core version | 0.0.10, hard-checked on every load |
+| Free core | 1.2.0 or newer |
+| Ambikly Pro | 1.2.0 |
+| WordPress | 5.4 or newer, tested up to 7.2 |
+| PHP | 7.4 or newer, tested with 7.4 to 8.5 |
+| Pro's minimum free-core version | 1.2.0, hard-checked on every load |
 
 ## Where to go next
 

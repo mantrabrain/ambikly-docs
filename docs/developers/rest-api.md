@@ -1,6 +1,6 @@
 ---
 title: REST API
-description: Authentication, permission callbacks, the response envelope, body-only pagination, query parameters and error codes for Ambikly's two REST namespaces.
+description: Authentication, capabilities and permission callbacks, the response envelope, body-only pagination, query parameters, rate limits and error codes for Ambikly's two REST namespaces.
 prev:
   text: Developer overview
   link: /developers/
@@ -24,7 +24,9 @@ There are two namespaces.
 | `ambikly/v1` | `https://example.com/wp-json/ambikly/v1` | Free core |
 | `ambikly-pro/v1` | `https://example.com/wp-json/ambikly-pro/v1` | Ambikly Pro, including add-on routes |
 
-The free core registers 117 `register_rest_route()` calls, which expand to 123 routes at runtime because two controllers register in a loop. Pro registers 94 calls, expanding to 99. That is **over 200 REST routes** in total across both namespaces.
+In Ambikly 1.2.0 the free core registers **185 routes** under `ambikly/v1`, measured at runtime and not counting the namespace index. Ambikly Pro 1.2.0 registers **141** under `ambikly-pro/v1` when every add-on is on: 10 for add-on and license management, and 131 that belong to add-ons and exist only while their add-on is enabled. That is **326 REST routes** across both namespaces.
+
+AI agents reach the store through a third address: the MCP server at `/wp-json/ambikly/mcp`, created when the WordPress MCP Adapter plugin is active. Its tools call the `ambikly/v1` routes inside the request. See [AI agents and MCP](/developers/ai-agents).
 
 If your site does not use pretty permalinks, the same routes are reachable as `https://example.com/?rest_route=/ambikly/v1/products`.
 
@@ -92,24 +94,44 @@ It carries every capability the user has, on every REST endpoint on the site, no
 
 - No bearer tokens, no OAuth, no JWT.
 - No per-application scopes. Access is whatever the authenticating user's capabilities allow.
-- No separate API rate limiting. Standard WordPress and host-level limits apply.
+- No general API rate limit for authenticated calls. Standard WordPress and host-level limits apply.
+
+### Rate limits on public routes
+
+The public storefront routes that could be abused are throttled per IP or per subject, and answer `429` when the limit is reached:
+
+| Route | Code | Limit |
+|---|---|---|
+| `POST /checkout` | `rate_limited` | Checkout attempts per network |
+| `POST /orders/{id}/pay` | `rate_limited` | Payment attempts per network and per order, over 10 minutes |
+| `POST /orders/lookup` | `rate_limited` | Lookups per IP, over 15 minutes |
+| `POST /account/password` | `rate_limited` | 10 attempts per user, over 15 minutes |
+| `POST /checkout/vat` | `vat_throttled` | 30 checks per IP, over 10 minutes |
+| `POST /reviews` | `rate_limited` | One submission per minute per IP and email |
+| `POST /cart/coupons` | | Repeated invalid codes are throttled per IP and cart |
 
 ## Capabilities and permission callbacks
 
-Every Ambikly route declares a `permission_callback`. There are two Ambikly capabilities, held by two custom roles plus Administrator.
+Every Ambikly route declares a `permission_callback`. There are three Ambikly capabilities. Two built-in roles hold the first two, and Administrators hold all three.
 
 | Capability | Granted to | Means |
 |---|---|---|
 | `ambikly_manage_store` | Administrator, Store Manager | Full read and write on store operations |
 | `ambikly_view_store` | Administrator, Store Manager, Support Agent | Read-only store access |
+| `ambikly_manage_finance` | Administrator only, unless granted | Operations that create or release money: refunds by an AI agent, issuing store credit, loyalty points and gift card balances, vendor and affiliate payouts, changing a subscription amount, and a 100% discount |
+
+Grant finance access to a teammate under Settings → Team & Roles, or widen the check in code with the `ambikly_user_can_manage_finance` filter. Every finance route goes through `Capabilities::currentUserCanManageFinance()` rather than naming the capability, so that filter applies everywhere.
+
+**Custom roles.** Settings → Team & Roles can also create custom store roles (`ambikly_role_{slug}`), each with `view` or `manage` access per area: orders, products, customers, coupons, reports, finance, settings and add-ons. A custom role is never given `ambikly_view_store` or `ambikly_manage_store` outright. While a REST request is being answered, those capabilities are true for that user only when the route belongs to an area the role has at that level, and any route outside the role's areas returns 403. The permission callbacks below therefore enforce custom roles without any change.
 
 Routes resolve those through a small set of named callbacks. Both `BaseController` (the legacy controllers) and `RestController` (the newer ones) expose the same helpers.
 
 | Callback | Passes when | Typical routes |
 |---|---|---|
 | `store_permission()` | `ambikly_manage_store` or `manage_options` | Every create, update and delete on products, orders, customers, coupons, categories, variations, attributes, tax rates, shipping, reviews; `POST /jobs/{id}/retry` |
-| `store_view_permission()` | `ambikly_view_store`, or anything `store_permission()` passes | Every admin list and detail read: products, orders, customers, coupons, categories, companies, reports, downloads for an order or customer, `GET /jobs/status`, `GET /jobs/failed` |
-| `admin_permission()` / `check_permissions()` | `manage_options` only | Settings, payment gateway config, webhooks, system status, import/export, email templates, the setup wizard steps |
+| `store_view_permission()` | `ambikly_view_store`, or anything `store_permission()` passes | Every admin list and detail read: products, orders, customers, coupons, categories, companies, stock and stock history, reports, downloads for an order or customer, webhook reads (secret masked), saved list views, `GET /jobs/status`, `GET /jobs/failed`, `GET /settings/ai-agents/status` |
+| `Capabilities::requireFinance()` | `ambikly_manage_finance` or `manage_options`, after the `ambikly_user_can_manage_finance` filter | Pro's store credit, loyalty and gift card balance changes, affiliate and vendor payouts, subscription amount changes. A denial is written to the audit log |
+| `admin_permission()` / `check_permissions()` | `manage_options` only | Settings, payment gateway config, webhook create, edit, delete and test, team and roles, file storage, system status and template overrides, the audit log, import/export and migration, email templates, the setup wizard steps |
 | `customer_permission()` | Any logged-in user | `GET /account/downloads`, the `/companies/me*` self-service routes |
 | `public_permission()` / `__return_true` | Everyone, including logged out | Cart, checkout, storefront reads, gateway callbacks, token-gated documents |
 
@@ -245,6 +267,9 @@ Defaults differ by controller, and only some of them clamp the maximum.
 | `GET /companies` | 25 | set by the repository |
 | `GET /reviews` | 25 | 100 |
 | `GET /customers/{id}/orders` | 100 | 100 |
+| `GET /inventory` | 25 | set by the service |
+| `GET /stock-history` | 25 | 100 |
+| `GET /audit-log` | 50 | 200 |
 
 Routes not listed here return a complete list with no pagination at all — `GET /webhooks`, `GET /tax/rates`, `GET /shipping/zones`, `GET /tags`, `GET /brands` and the reports endpoints all return every row.
 
@@ -275,7 +300,7 @@ Controller-specific filters:
 | `date_from`, `date_to` | `GET /orders` | `YYYY-MM-DD` |
 | `product_id` | `GET /reviews` | Reviews for one product |
 | `ids` | `GET /export/products` | Comma-separated id list |
-| `format` | `GET /orders/{id}/invoice` | `html` (default) or `pdf` |
+| `format` | `GET /orders/{id}/invoice` | `html` (default), `pdf` or `xrechnung` |
 | `token` | `GET /orders/{id}/invoice`, `GET /orders/{id}/packing-slip` | Grants access without being logged in |
 
 `GET /products` accepts `orderby` values `id`, `name`, `sku`, `price`, `stock_quantity`, `status`, `type`, `created_at`, `updated_at` — default `created_at DESC`.
@@ -296,6 +321,10 @@ Controller-specific filters:
 | `order_not_found` | 404 | No order with that id |
 | `database_error` | 500 | The underlying `$wpdb` write failed |
 | `license_required` | 403 | Enabling a Pro add-on without a valid license |
+| `finance_capability_required` | 403 | A finance operation without `ambikly_manage_finance` |
+| `product_trashed` | 409 | Editing a product that is in the Trash |
+| `already_trashed` | 410 | Deleting a product that is already in the Trash without `force` |
+| `rate_limited` | 429 | A throttled public route; wait and retry |
 
 Core adds its own codes on top: `rest_no_route` (404), `rest_forbidden` (401 or 403), `rest_cookie_invalid_nonce` (403), `rest_invalid_param` (400).
 
@@ -320,4 +349,4 @@ curl -u 'user:app password' \
 
 ## Next
 
-The [Endpoint reference](/developers/endpoints) lists every route in both namespaces, grouped by resource, with the permission each one requires.
+The [Endpoint reference](/developers/endpoints) lists every route in both namespaces, grouped by resource, with the permission each one requires. [AI agents and MCP](/developers/ai-agents) covers the abilities and the MCP server.

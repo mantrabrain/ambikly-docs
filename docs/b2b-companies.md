@@ -53,7 +53,7 @@ An unrecognized terms code falls back to 30 days. The due date is stamped at che
 
 ## The admin screen
 
-Companies live at <span class="screen-path">Ambikly → Companies</span>, in the Sell group of the sidebar.
+Companies live at <span class="screen-path">Ambikly → Customers → Companies</span>; the Customers item in the sidebar opens to show it.
 
 The list shows name, status, billing email, whether net terms are on, payment terms, credit limit, credit used and available credit, with search across name and billing email and a status filter. Opening a company gives you three panels:
 
@@ -310,7 +310,7 @@ Releases are floored at zero, so a duplicate release can never push `credit_used
 ## Limitations worth knowing
 
 - There is no automated dunning: nothing emails a buyer when an invoice passes its due date.
-- Partial invoice payments are not modelled. Record Payment settles the whole order.
+- Partial invoice payments are not modeled. Record Payment settles the whole order.
 - `credit_used` is a single figure per company, not a per-invoice ledger. Reconstruct the detail from the company's orders.
 - A buyer's company membership is resolved through their linked WordPress account, so a guest checkout can never use net terms.
 

@@ -18,17 +18,16 @@ Customers leave a star rating, a title and a review on any published product. Re
 Reviews are on by default.
 
 <ol class="step-list">
-  <li>Go to <span class="screen-path">Ambikly → Settings → Store</span>.</li>
-  <li>Scroll to the <strong>Product Features</strong> group.</li>
-  <li>Toggle <strong>Enable Product Reviews</strong>.</li>
-  <li>Save the settings page.</li>
+  <li>Go to <span class="screen-path">Ambikly → Settings → Products &amp; inventory</span>.</li>
+  <li>In the <strong>Reviews</strong> section, toggle <strong>Enable product reviews</strong>.</li>
+  <li>Click <strong>Save changes</strong>.</li>
 </ol>
 
 Turning it off does two things: the storefront stops rendering the reviews section on product pages, and the public submission endpoint starts refusing with `reviews_disabled` and HTTP 403. Existing reviews stay in the database and stay visible in the admin.
 
 ## The Reviews screen
 
-Open <span class="screen-path">Ambikly → Reviews</span>.
+Open <span class="screen-path">Ambikly → Products → Reviews</span>.
 
 ### Filters and search
 
@@ -168,13 +167,22 @@ A saved review also fires `do_action('ambikly_review_submitted', $review)`.
 
 ### The reviews section
 
-Every published product page ends with a **Reviews** section, provided Enable Product Reviews is on. It renders, in order:
+Every published product page ends with a **Reviews** section, provided **Enable product reviews** is on. It renders, in order:
 
-1. **The summary.** Star row, the average to one decimal, and "based on N review(s)". When there are no approved reviews it reads *No reviews yet — be the first.*
-2. **The list.** Up to 20 approved reviews, newest first. Each shows the author name, a Verified purchase label when applicable, a star row, the optional title, the body and the date.
-3. **The form.**
+1. **The summary.** Star row, the average to one decimal, "based on N review(s)" and a **Write a review** button that opens the form. When there are no approved reviews it reads *No reviews yet — be the first.*
+2. **The rating breakdown.** One row per rating, five stars down to one, each with a bar, its share ("60%") and how many reviews have that rating. See [Filtering by rating](#filtering-by-rating).
+3. **The list.** Up to 20 approved reviews, newest first. Each shows the author name, a Verified purchase label when applicable, a star row, the optional title, the body, the date and the store's reply when there is one.
+4. **The form.**
 
 Stars render to the nearest half star.
+
+### Filtering by rating
+
+Each row of the breakdown that has reviews is a link. Choose a rating, such as 4 ★, to see only the reviews with that rating; the chosen row is marked, a line above the list says what is shown, and **Show all reviews** (or choosing the same row again) brings back the full list. Ratings no review has are shown but cannot be chosen.
+
+When every approved review is already on the page, the list is filtered in place. Otherwise the link reloads the page with `?ambikly_rating=4`, so the filtered list can also be bookmarked or shared. Screen readers hear each row as a sentence, such as "4 stars: 12 reviews, 60%".
+
+A product page of your own design gets the same summary from the **Product rating summary** block or widget part. See [Page builders](/page-builders).
 
 ### The review form
 
@@ -273,7 +281,7 @@ This is the endpoint to use for a rating breakdown bar — the free-core storefr
 
 ## Limits worth knowing
 
-- Reviews cannot be replied to. There is no store-owner response field.
+- The store can post one public reply per review from <span class="screen-path">Ambikly → Products → Reviews</span> (**Reply**). It shows under the review once the review is approved.
 - There is no review-request email. Nothing prompts a customer to leave one.
 - Reviews cannot be imported or exported by CSV.
 - A review's `verified_purchase` flag is fixed at submission time and is not re-checked if the order changes later.
@@ -287,11 +295,11 @@ This is the endpoint to use for a rating breakdown bar — the free-core storefr
 | Every review lands in Pending | Expected unless the submitter was logged in **and** had a verified purchase. Use the `ambikly_review_auto_approve` filter to widen it. |
 | A verified buyer's review still went to Pending | They were not logged in. Verification alone is not enough. |
 | The Verified badge is missing on an obvious buyer | The review email does not match the order's `customer_email`, or the order's payment status is not `paid` or `partially-paid`. |
-| The reviews section vanished from product pages | Enable Product Reviews is off in <span class="screen-path">Ambikly → Settings → Store</span>. |
+| The reviews section vanished from product pages | **Enable product reviews** is off in <span class="screen-path">Ambikly → Settings → Products &amp; inventory</span>. |
 | A customer got "You have already reviewed this product." | One review per email per product. Delete the old one to let them resubmit. |
 | A customer got a 429 | The 60-second per-IP-and-email throttle. Ask them to wait and retry. |
 | Approving a review did not change the average | The average counts approved reviews only and is computed live — reload the product page. |
-| The block shows nothing in the editor | Blocks are server-rendered with no editor UI. Preview the front end. |
+| The block shows nothing in the editor | The editor preview is drawn by the server. Check the product chosen in the block's settings has approved reviews, and that **Minimum rating** is not set too high. |
 
 ## Next
 

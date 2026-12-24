@@ -11,7 +11,7 @@ next:
 
 # Managing add-ons
 
-All 35 Ambikly Pro add-ons are managed from one screen: <span class="screen-path">Ambikly → Add-ons</span>. They are not separate plugins — enabling one does not install anything, and disabling one does not delete anything.
+All 41 Ambikly Pro add-ons are managed from one screen: <span class="screen-path">Ambikly → Add-ons</span>. They are not separate plugins — enabling one does not install anything, and disabling one does not delete anything.
 
 ## The Add-ons screen
 
@@ -42,7 +42,7 @@ Search matches on the add-on name and its description.
 
 Each card carries the add-on's name, description, version and an on/off toggle. Add-ons with configurable options also get a settings action that opens a drawer.
 
-<div class="ui-tip"><strong>Tip:</strong> Without the Pro plugin installed, this screen still shows the full catalog — name, description and category for all 35 — as locked preview cards, so you can see what a license covers before buying. Nothing on that preview is clickable.</div>
+<div class="ui-tip"><strong>Tip:</strong> Without the Pro plugin installed, this screen still shows the full catalog — name, description and category for all 41 — as locked preview cards, so you can see what a license covers before buying. Nothing on that preview is clickable.</div>
 
 ## Enabling an add-on
 
@@ -207,6 +207,6 @@ The full authoring contract — slug, name, description, category, version, the 
 
 ## Where to go next
 
-- [All add-ons](/addons/) — the catalog, with a page for each of the 35.
+- [All add-ons](/addons/) — the catalog, with a page for each add-on.
 - [Addon SDK](/developers/addon-sdk) — building your own.
 - [Install & activate a license](/pro-install) — if add-ons are paused or will not enable.

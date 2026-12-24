@@ -17,9 +17,9 @@ Ambikly Pro installs as a second plugin next to the free core. This page covers 
 
 | Requirement | Detail |
 |---|---|
-| Free core installed and active | Ambikly **0.0.10 or newer** |
+| Free core installed and active | Ambikly **1.2.0 or newer** |
 | WordPress | 5.4 or newer |
-| PHP | 7.4 or newer |
+| PHP | 7.4 or newer (tested with 7.4 to 8.5) |
 | An administrator account | License management requires `manage_options` |
 | Outbound HTTPS | The site must be able to reach `store.ambikly.com` |
 
@@ -31,9 +31,9 @@ Pro checks for the free plugin twice, and neither check is advisory.
 
 > Ambikly Pro requires the free Ambikly plugin. Please install and activate Ambikly first.
 
-**On every page load.** If the free core's main class or version constant is missing, Pro does nothing except show an admin notice with a link to install Ambikly. If the free core is present but older than **0.0.10**, Pro also does nothing and shows:
+**On every page load.** If the free core's main class or version constant is missing, Pro does nothing except show an admin notice with a link to install Ambikly. If the free core is present but older than **1.2.0**, Pro also does nothing and shows:
 
-> **Ambikly Pro** requires **Ambikly 0.0.10** or higher. Please update the free plugin.
+> **Ambikly Pro** requires **Ambikly 1.2.0** or higher. Please update the free plugin.
 
 In both cases Pro is loaded but inert — no add-ons, no REST routes, no admin screens. It is not a fatal error and nothing is damaged. Install or update the free core and Pro picks up on the next request.
 
@@ -41,7 +41,7 @@ In both cases Pro is loaded but inert — no add-ons, no REST routes, no admin s
 
 <ol class="step-list">
   <li>Sign in at <a href="https://store.ambikly.com/account/">store.ambikly.com/account</a> and download the <strong>Ambikly Pro</strong> zip. Copy your license key from the same page.</li>
-  <li>Confirm the free Ambikly plugin is installed and active, and that it is version 0.0.10 or newer. Check under <span class="screen-path">Plugins → Installed Plugins</span>.</li>
+  <li>Confirm the free Ambikly plugin is installed and active, and that it is version 1.2.0 or newer. Check under <span class="screen-path">Plugins → Installed Plugins</span>.</li>
   <li>Go to <span class="screen-path">Plugins → Add New → Upload Plugin</span>, choose the zip and click <strong>Install Now</strong>.</li>
   <li>Click <strong>Activate Plugin</strong>. Activation runs the free core's database migration, so any new tables an add-on needs are created.</li>
   <li>Confirm <span class="screen-path">Ambikly → Add-ons</span> now lists the full catalog with toggles rather than a locked preview.</li>
@@ -69,13 +69,13 @@ Once a key is activated, the screen displays:
 |---|---|
 | Status | Active, Expired, Invalid or Disabled. See the table below. |
 | License key | Masked — first four characters, then bullets, then the last four. The full key is never sent back to the browser. |
-| Expires | The renewal date, or `lifetime` for a one-time license. |
+| Expires | The renewal date, or Lifetime for a lifetime license. |
 | Customer name and email | Who the license belongs to, from the license server. |
 | Site count / License limit | How many of your seats are in use. Pro is 1 site, Agency is 10. |
 | Activations left | Seats remaining. |
 | Account link | Opens your license account at store.ambikly.com. |
 
-Three buttons are available: **Save & Activate**, **Deactivate License**, and a status refresh that re-checks the license server without changing anything.
+Three buttons are available: **Save & Activate**, **Deactivate license**, and **Check status**, which re-checks the license server without changing anything.
 
 ## License states
 
@@ -97,19 +97,19 @@ Pro schedules a WordPress cron event named `ambikly_pro_daily_license_check` tha
 
 Two things follow from this:
 
-- **A renewal picks itself up.** You do not have to re-enter anything after renewing. The next daily check flips the status back to Active, or you can force it immediately with the refresh button on the License screen.
+- **A renewal picks itself up.** You do not have to re-enter anything after renewing. The next daily check flips the status back to Active, or you can force it immediately with **Check status** on the License screen.
 - **A revoked or expired license takes effect within a day.** Nothing in Pro calls the license server on a normal page load — the per-request check that gates add-ons is a cached option read, which is why it costs nothing.
 
 The scheduled event is removed when the Pro plugin is deactivated, along with the cached plugin-update data.
 
-<div class="ui-tip"><strong>Tip:</strong> WordPress cron only fires when the site gets traffic. On a very quiet site the daily check can lag. The refresh button on the License screen always runs immediately.</div>
+<div class="ui-tip"><strong>Tip:</strong> WordPress cron only fires when the site gets traffic. On a very quiet site the daily check can lag. **Check status** on the License screen always runs immediately.</div>
 
 ## Moving a license to another site
 
 Each license covers a fixed number of sites. To move a seat, free it on the old site first.
 
 <ol class="step-list">
-  <li>On the old site, go to <span class="screen-path">Ambikly → Settings → License</span> and click <strong>Deactivate License</strong>.</li>
+  <li>On the old site, go to <span class="screen-path">Ambikly → Settings → License</span> and click <strong>Deactivate license</strong>.</li>
   <li>Confirm the prompt: "Deactivate this license on the current site?"</li>
   <li>Wait for the success message. The seat is released on the license server and <strong>Activations left</strong> goes up by one.</li>
   <li>On the new site, install Ambikly Pro and activate the same key with <strong>Save &amp; Activate</strong>.</li>
@@ -191,12 +191,12 @@ Staging and development copies each consume a seat. If you run a staging site pe
 
 ### Pro is installed but nothing appears
 
-Check <span class="screen-path">Plugins → Installed Plugins</span>. If Ambikly Pro is active but the Add-ons screen still shows the locked free preview, the free core is almost certainly older than 0.0.10 — look for the admin notice naming the required version, and update the free plugin.
+Check <span class="screen-path">Plugins → Installed Plugins</span>. If Ambikly Pro is active but the Add-ons screen still shows the locked free preview, the free core is almost certainly older than 1.2.0 — look for the admin notice naming the required version, and update the free plugin.
 
 For anything else, see [Troubleshooting](/troubleshooting) and [System status](/system-status).
 
 ## Where to go next
 
-- [Managing add-ons](/addons-manage) — enabling, disabling and configuring the 35 add-ons.
+- [Managing add-ons](/addons-manage) — enabling, disabling and configuring the 41 add-ons.
 - [All add-ons](/addons/) — the full catalog.
 - [What Pro adds](/pro) — the free-versus-Pro boundary and pricing.

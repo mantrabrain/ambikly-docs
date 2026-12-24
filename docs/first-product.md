@@ -82,10 +82,10 @@ Optional, but a store with neither looks unfinished and ships wrong.
 
 <ol class="step-list">
   <li>In the <strong>Photos</strong> card, click the upload area or the <strong>Add</strong> action and choose images from the media library. Up to 10; the first one is tagged <strong>Main</strong> and becomes the listing image.</li>
-  <li>Open the <strong>Shipping</strong> section and enter a packed weight and Length × Width × Height. These feed weight-based shipping rates.</li>
+  <li>Open the <strong>Shipping</strong> section and enter a packed weight and Length × Width × Height. They print on the packing slip and decide which packaging box an order needs. The free plugin has no weight-based shipping rates; Pro's Advanced Shipping adds them.</li>
 </ol>
 
-<div class="ui-warn"><strong>Careful:</strong> The Shipping fields are labeled <strong>Weight (lbs)</strong> and <strong>Dimensions (inches)</strong>, and those labels are hard-coded. They do not change when your store is set to kg and cm. Enter numbers in the units you chose during setup and ignore the labels — the values are stored as plain numbers and interpreted using your store setting.</div>
+<div class="ui-tip"><strong>Tip:</strong> The Shipping fields show the weight and dimension units you chose in the setup wizard, such as kg and cm.</div>
 
 ### 5. Track stock, if you want to
 

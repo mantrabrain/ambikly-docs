@@ -1,6 +1,6 @@
 ---
 title: Payment gateway API
-description: The PaymentGateway abstract class, the PaymentResult shape and its four factories, registering a gateway through ambikly_payment_gateways, and a complete working custom gateway.
+description: The PaymentGateway and HostedGateway classes, the PaymentResult shape and its four factories, registering a gateway through ambikly_payment_gateways, the shared gateway callback routes, and a complete working custom gateway.
 prev:
   text: Template overrides
   link: /developers/templates
@@ -11,7 +11,15 @@ next:
 
 # Payment gateway API
 
-A payment gateway is a class that takes an order, does something to collect money, and reports back. Ambikly ships seven — `stripe`, `paypal`, `cod`, `bank_transfer`, `cheque`, `manual` and `net_terms` — and registers yours through a single filter.
+A payment gateway is a class that takes an order, does something to collect money, and reports back. The free core ships thirteen and registers yours through a single filter.
+
+| Kind | Gateway ids |
+|---|---|
+| Card and wallet, own integration | `stripe`, `paypal` |
+| Hosted payment page (`HostedGateway`) | `mollie`, `razorpay`, `paystack`, `mercado_pago`, `flutterwave`, `sslcommerz` |
+| Offline and B2B | `cod` (cash on delivery), `bank_transfer`, `cheque` (check), `manual` (staff only), `net_terms` |
+
+Ambikly Pro adds four more as add-ons, each a `HostedGateway` registered through the same filter when its add-on is on: `square` (Square Payments), `authorize_net` (Authorize.Net Payments), `paddle` (Paddle Payments) and `airwallex` (Airwallex Payments).
 
 Extend `Ambikly\Payments\PaymentGateway`, implement one method, and add your instance to the registry.
 
@@ -44,12 +52,17 @@ abstract class PaymentGateway
 | Property | Type | Required | Default | Purpose |
 |---|---|---|---|---|
 | `$id` | string | **Yes** | none | Unique slug. Stored on the order as `payment_method`, and the key in the registry. Use `[a-z0-9_-]` |
-| `$title` | string | **Yes** | none | Label shown at checkout and stored as `payment_method_title` |
-| `$description` | string | Recommended | none | Short explanation shown under the title at checkout |
+| `$title` | string | **Yes** | none | The gateway's shipped label. The store's own "Title shown at checkout" from Settings → Payments replaces it when set — see below |
+| `$description` | string | Recommended | none | The shipped explanation under the title at checkout; the store's own description replaces it when set |
+| `$defaultTitle`, `$defaultDescription` | string | No | set for you | What the class shipped with, kept by `applySavedLabels()` before the store's wording is applied |
 | `$supportsRefunds` | bool | No | `false` | Surfaced in `toArray()` so the admin refund UI knows whether to offer a gateway refund |
 | `$supportsRecurring` | bool | No | `false` | When false, the gateway is hidden at checkout for a cart containing a subscription product |
 
-Set all of these in your constructor. Nothing else populates them.
+Set all of these in your constructor.
+
+::: tip The store's wording wins
+`PaymentManager::gateways()` calls `applySavedLabels()` on every gateway each time the list is read. When the merchant has filled in the title or description for your gateway under <span class="screen-path">Ambikly → Settings → Payments</span>, those replace `$title` and `$description`; when the fields are empty, your constructor's wording is used. Checkout, the order, emails, the pay page and admin lists all read `$title`, so what the merchant typed is what shoppers see. Do not hard-code your label anywhere else.
+:::
 
 ::: warning `$supportsRecurring` prevents a specific real failure
 A cart containing a subscription passes `requiresRecurring` in the context. `PaymentManager::available()` filters out any gateway whose `$supportsRecurring` is false. Without that flag, a subscription created against a gateway that cannot charge a stored card is guaranteed to fail every renewal from day one — it either auto-cancels after the retry limit or sits permanently past due, having never been capable of renewing. Leave the default `false` unless you have implemented `chargeRenewal()`.
@@ -104,7 +117,7 @@ Override when *who* the caller is matters. The context is built by `CompanyServi
 
 The array is empty for a caller that has not resolved one, so always null-coalesce.
 
-Two shipped gateways override it. `ManualGateway` calls `parent::isAvailable()` and then requires `ambikly_manage_store`, so it only appears for staff. `NetTerms` ignores the settings flag entirely and requires an active company with net terms enabled and available credit.
+Several shipped gateways override it. `ManualGateway` calls `parent::isAvailable()` and then requires `ambikly_manage_store`, so it only appears for staff. `NetTerms` ignores the settings flag entirely and requires an active company with net terms enabled and available credit. `Stripe` and `PayPal` also require their keys to be entered, and every `HostedGateway` requires its required fields to be filled in and the order's currency to be one the provider takes (`currency` in the context, else the active currency).
 
 ::: danger `isAvailable()` is eligibility, not enforcement
 `isAvailable()` decides whether your gateway is *offered*. It is advisory and it runs before the order exists. State can change between that check and `process()` — a concurrent order can consume the credit, a card can be removed, a limit can be reached.
@@ -125,7 +138,7 @@ $apiKey = $settings['api_key'] ?? '';   // works whether saved flat or nested
 
 #### `toArray(array $context = [])` — provided
 
-Serializes the gateway for the REST API as `id`, `title`, `description`, `enabled` (the result of `isAvailable($context)`) and `supports_refunds`. Override only if you need to expose more.
+Serializes the gateway for the REST API as `id`, `title`, `description`, `enabled` (the result of `isAvailable($context)`) and `supports_refunds`; a `HostedGateway` adds `supports_recurring`. Override only if you need to expose more.
 
 ## `PaymentResult`
 
@@ -209,9 +222,33 @@ A Pro add-on's `boot()` runs on `plugins_loaded` and is early enough.
 
 ### Configuring your gateway in the admin
 
-Once registered, your gateway appears at <span class="screen-path">Ambikly → Settings → Payments</span> with the standard enabled / title / description fields, saved under `ambikly_settings_payments` keyed by your `$id`. Credentials save into a `credentials` sub-array, which `settings()` flattens for you.
+Once registered, your gateway appears at <span class="screen-path">Ambikly → Settings → Payments</span> with the standard enabled / title shown at checkout / description fields, saved under `ambikly_settings_payments` keyed by your `$id`. Credentials save into a `credentials` sub-array, which `settings()` flattens for you.
 
-There is no API for adding custom fields to that panel. Read anything extra from your own option.
+A plain `PaymentGateway` gets no fields beyond those. If your gateway extends `HostedGateway` (next section), the panel draws your credential fields from `fields()` — text, password or select, with secrets stored masked and never sent back to the browser in full — and validates them on save. Otherwise read anything extra from your own option.
+
+## Hosted gateways and the callback routes
+
+`Ambikly\Payments\HostedGateway` is the base for any provider that sends the buyer to the provider's own payment page. Mollie, Razorpay, Paystack, Mercado Pago, Flutterwave and SSLCommerz in the free core, and Square, Authorize.Net, Paddle and Airwallex in Pro, are all built on it. It implements `process()`, `refund()`, `isAvailable()` and the admin fields for you; you implement:
+
+| Method | Purpose |
+|---|---|
+| `providerName()` | The provider's name as the merchant knows it (not the checkout title) |
+| `fields()` | The settings the payments screen shows: `key`, `label`, `type` (`text`, `password`, `select`), and optionally `options`, `placeholder`, `help`, `secret`, `required`, `pattern` + `pattern_message` |
+| `supportedCurrencies()` | ISO codes the provider takes; an empty array means any |
+| `startPayment($order, $amount, $urls)` | Ask the provider for a payment page. `$urls` holds `return`, `cancel` and `webhook` |
+| `lookup($order, $session, $params)` | Ask the provider where the payment stands: `paid`, `pending`, `open`, `failed`, `cancelled`, `expired` or `unknown` |
+| `refundRemote($order, $transactionId, $amount, $reason, $charge)` | Send money back for one charge |
+| `handleWebhook($request)` | Verify the provider's call the way the provider documents, then act on it |
+
+Every hosted gateway is called back on three shared, public routes in the free core — you do not register your own:
+
+| Route | Methods | Called by |
+|---|---|---|
+| `/wp-json/ambikly/v1/gateways/{id}/return` | GET, POST | The buyer's browser, back from the provider. Carries `order_id` and the order's access `key` |
+| `/wp-json/ambikly/v1/gateways/{id}/webhook` | GET, POST | The provider, reporting on a payment or a refund. `webhookUrl()` gives the address to enter in the provider's dashboard |
+| `/wp-json/ambikly/v1/gateways/{id}/start` | GET | The buyer, when the provider needs a page of the store's own first (a form that must be posted, or the provider's script) |
+
+The return address never decides an outcome. On return and on webhook the gateway calls `lookup()` and only the provider's answer moves the order, so a buyer who never comes back still gets a paid order from the webhook. A paid answer settles the order once, and only if the amount and currency match what the order owes — otherwise the order is put on hold for the merchant. Refunds made in the provider's own dashboard come back through the webhook and are recorded once, by the provider's refund id. Hosted gateway ids are also added to the `ambikly_redirect_payment_gateways` and `ambikly_gateways_recording_own_charge` filters, so their unpaid orders wait for the provider and expire if never paid.
 
 ## A complete custom gateway
 
@@ -398,7 +435,7 @@ add_filter('ambikly_payment_gateways', function (array $gateways) {
 
 ### Handling the redirect return
 
-A `redirect()` result needs somewhere for the customer to come back to. Register your own REST route for it — the shipped gateways do the same with `/paypal/return` and `/stripe/webhook`, both public because the caller is the provider or the returning browser.
+A `redirect()` result needs somewhere for the customer to come back to. A `HostedGateway` gets the shared `/gateways/{id}/return` and `/webhook` routes above. A plain `PaymentGateway` like this example registers its own REST route — Stripe and PayPal do the same with `/stripe/webhook`, `/paypal/return` and `/paypal/webhook`, all public because the caller is the provider or the returning browser.
 
 ```php
 add_action('rest_api_init', function () {
@@ -437,20 +474,31 @@ If your gateway does not appear in `/checkout/options`, the cause is almost alwa
 
 The Pro developer guide tells you to "see `addons/stripe/Addon.php`" for a worked gateway example. **That file does not exist.** There is no Stripe add-on in Ambikly Pro.
 
-Stripe is part of the **free core**, at `src/Payments/Gateways/Stripe.php`, alongside the other six shipped gateways:
+Stripe is part of the **free core**, at `src/Payments/Gateways/Stripe.php`, alongside the other twelve shipped gateways:
 
 ```text
-wp-content/plugins/ambikly/src/Payments/Gateways/
-├── BankTransfer.php
-├── CashOnDelivery.php
-├── CheckPayment.php
-├── ManualGateway.php
-├── NetTerms.php
-├── PayPal.php
-└── Stripe.php
+wp-content/plugins/ambikly/src/Payments/
+├── PaymentGateway.php
+├── HostedGateway.php
+└── Gateways/
+    ├── BankTransfer.php
+    ├── CashOnDelivery.php
+    ├── CheckPayment.php
+    ├── Flutterwave.php
+    ├── ManualGateway.php
+    ├── MercadoPago.php
+    ├── Mollie.php
+    ├── NetTerms.php
+    ├── PayPal.php
+    ├── Paystack.php
+    ├── Razorpay.php
+    ├── SSLCommerz.php
+    └── Stripe.php
 ```
 
-Read `Stripe.php` for a full-featured example — stored payment methods, `chargeRenewal()`, `chargeAdditional()` and refunds. Read `CashOnDelivery.php` for the minimum viable gateway; it is about twenty lines. `NetTerms.php` is the reference for a gateway whose availability depends on the caller.
+Read `Stripe.php` for a full-featured example — stored payment methods, `chargeRenewal()`, `chargeAdditional()` and refunds. Read `Mollie.php` or `Razorpay.php` for a `HostedGateway`; Pro's `addons/gateway-square/` shows the same packaged as an add-on through `AmbiklyPro\Addon\GatewayAddon`. Read `CashOnDelivery.php` for the minimum viable gateway; it is about twenty lines. `NetTerms.php` is the reference for a gateway whose availability depends on the caller.
+
+Automatic renewals (`$supportsRecurring`) are supported by Stripe, PayPal (when its vault is usable), Mollie, Paystack and Flutterwave. Only Stripe implements `chargeAdditional()`.
 
 ::: warning The plugins' DEVELOPER.md files are stale in places
 Both plugins ship a `DEVELOPER.md`. Treat it as a starting point, not as reference — it is out of date on at least two points documented here and on the [Addon SDK](/developers/addon-sdk) page. Where it disagrees with the source, the source is right.
@@ -462,9 +510,9 @@ These are worth knowing if you are deciding whether to write your own.
 
 | Gateway | Limitation |
 |---|---|
-| PayPal | No sandbox/live switch in the admin. The `mode` setting defaults to `sandbox` and has no field, so PayPal stays in sandbox until the option is set directly in the database |
+| PayPal | The **Mode** field defaults to `sandbox`. Switch it to `live` under Settings → Payments → PayPal before taking real payments |
 | Stripe | `capture_manual` has no admin field. Capture is always automatic |
-| Shipping classes | Cosmetic. The list is hard-coded and never read by `ShippingService` |
+| Hosted gateways | Each is in test or live mode by its own keys or mode setting; there is no store-wide test mode |
 
 ## Next
 

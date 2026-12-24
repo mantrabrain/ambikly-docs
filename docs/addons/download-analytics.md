@@ -17,17 +17,17 @@ next:
 
 ## What it does
 
-Listens to the core ambikly_download_served action and inserts a row into its own ambikly_download_log table for every file served: order, customer and product ids, file name, byte count, a SHA-256 hash of the IP salted with AUTH_SALT, a truncated user agent and a site-local timestamp. GET /ambikly-pro/v1/download-analytics, readable by anyone with the view-store capability, returns the top 100 files by download count with unique customers, plus a per-day series for the requested date range, defaulting to the last 30 days. A daily WP-Cron job deletes rows older than the retention setting, and uninstalling clears the schedule.
+Listens to the core ambikly_download_served action and inserts a row into its own ambikly_download_log table for every file served: order, customer and product ids, file name, byte count, a SHA-256 hash of the visitor's IP salted with AUTH_SALT, a truncated user agent and a site-local timestamp. GET /ambikly-pro/v1/download-analytics, readable by anyone with the view-store capability, returns the top 100 files by download count with unique customers, plus a per-day series for the requested date range, defaulting to the last 30 days. A daily WP-Cron job deletes rows older than the number of days you keep records for, and uninstalling clears the schedule.
 
 ## Capabilities
 
 - Logs every download the core serves
 - Own ambikly_download_log table, indexed by product, customer and date
-- IP stored only as a salted SHA-256 hash
+- IP stored only as a salted SHA-256 hash, taken from the real client address behind a proxy
 - Per-file report: downloads and unique customers, top 100
 - Per-day series over any from/to range
 - Default range is the last 30 days
-- Daily prune to the retention window; 0 keeps forever
+- Daily prune to the retention window; 0 keeps records forever
 - Report readable by view-store roles such as Support Agent
 
 ## Turn it on
@@ -42,13 +42,15 @@ Listens to the core ambikly_download_served action and inserts a row into its ow
 
 Open the add-on's settings panel from <span class="screen-path">Ambikly → Add-ons → Download Analytics</span>.
 
-- **Retention in days (default 365; 0 keeps rows forever)**
+| Setting | What it controls |
+| --- | --- |
+| **Keep download records for** | 0 keeps them forever. Default 365 days. |
 
 ## Where it appears
 
 **In the admin**
 
-- Download report endpoint with per-file table and daily series
+- Download report with per-file table and daily series
 - from and to query parameters to set the date range
 
 ## When to use it
@@ -89,7 +91,7 @@ Only ids that already exist in your orders table, the file name, a truncated use
 
 ### How long is download history kept?
 
-For the number of days in the Retention setting, 365 by default. A WP-Cron event runs daily and deletes older rows. Setting retention to 0 disables pruning and keeps every row until you clear the table yourself.
+For the number of days in "Keep download records for", 365 by default. A WP-Cron event runs daily and deletes older rows. Setting it to 0 disables pruning and keeps every row.
 
 ### Who can view the download report?
 
@@ -109,6 +111,6 @@ Switch the add-on off from <span class="screen-path">Ambikly → Add-ons</span>.
 
 <div class="pro-callout">
   <div class="pro-callout__head"><span class="pro-callout__badge">PRO</span><span class="pro-callout__title">Download Analytics is part of Ambikly Pro</span></div>
-  <p class="pro-callout__desc">One license covers all 35 add-ons — $199 a year or $549 once for a single site. Nothing here is sold separately.</p>
+  <p class="pro-callout__desc">One license covers all 41 add-ons — $99 a year or $199 once for one site, or $249 a year or $599 once for up to 10 sites with Agency. Nothing here is sold separately.</p>
   <a class="pro-callout__cta" href="https://ambikly.com/pricing/">See pricing →</a>
 </div>

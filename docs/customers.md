@@ -15,23 +15,42 @@ A customer record is Ambikly's own row for a buyer, stored in `ambikly_customers
 
 ## The Customers screen
 
-Open <span class="screen-path">Ambikly → Customers</span>. 25 per page, newest first.
+Open <span class="screen-path">Ambikly → Customers</span>. Newest first, 25 per page by default.
 
 | Column | What it shows |
 |---|---|
 | Name | First and last name joined, or an em dash when both are blank. |
-| Email | The customer's email — the record's unique key. |
+| Email | The customer's email, the record's unique key. |
 | Phone | The stored phone number. |
+| Location | City, state and country of the default address (billing before shipping), or of the billing address on the latest order when none is saved. |
 | Orders | Lifetime order count, computed live. |
 | Total spent | Lifetime net spend, computed live. |
-| Status | Active or Inactive. |
+| Last order | When the customer last ordered. |
+| Joined | When the record was created. |
 | Actions | Edit and Delete. |
 
-Name, Orders and Total spent are sortable. The accepted sort columns are `id`, `email`, `first_name`, `last_name`, `total_spent`, `total_orders` and `created_at`; anything else falls back to `created_at`.
+Name, Orders, Total spent and Joined are sortable. On smaller screens the less important columns are hidden first. Under the table, **Per page** sets 25, 50 or 100 rows, and **Page** jumps straight to a page number.
 
 ### Search and filters
 
-Search matches email, first name, last name or phone. The status filter offers All, Active and Inactive.
+Search matches email, first name, last name or phone. The **Filters** button holds the quick status filter (All, Active, Inactive) and, at the bottom, **Add condition**, which opens the AND/OR filter.
+
+#### AND/OR filters
+
+<ol class="step-list">
+  <li>Click <strong>Filters</strong>, then <strong>Add condition</strong>. The <strong>Filter customers</strong> panel opens.</li>
+  <li>Pick a field, a comparison and a value. The customer fields are <strong>Number of orders</strong>, <strong>Lifetime value</strong>, <strong>Last order</strong>, <strong>Customer since</strong>, <strong>Country</strong>, <strong>Bought a product</strong>, <strong>Used a coupon</strong>, <strong>Paid with</strong>, <strong>Status</strong> and <strong>Has an account</strong>. Date fields take a range or "in the last / more than this many days".</li>
+  <li>Conditions sit in groups. Each group <strong>matches All</strong> or <strong>Any</strong> of its conditions, and "Show customers who match All / Any of these groups" combines the groups. Use <strong>Add condition</strong> inside a group, or <strong>Add another group</strong>.</li>
+  <li>Click <strong>Apply filter</strong>. Each group shows as a chip above the list; remove a chip to drop that group, or <strong>Clear the filter</strong> to start again.</li>
+</ol>
+
+Number of orders does not count cancelled and failed orders. Lifetime value is money received, less refunds.
+
+#### Shareable links and saved views
+
+The filtered list's address holds the whole filter, so you can bookmark it or send it to a teammate. To keep it in the list itself, click **+ Save view**, name it and **Save**. Saved views appear as buttons above the list under **Views**; saving a view under an existing name replaces it. Each person has their own views, up to 20. Removing a view changes no customer.
+
+**Export these customers** downloads the filtered list as CSV; with no filter on, the button reads **Export**.
 
 ### Live totals
 
@@ -41,7 +60,7 @@ The stored columns exist but are only written by a CLI command — see [Recomput
 
 ## The customer record
 
-Click Edit, or **Add Customer** for a new one. An existing customer shows three tabs; a new one shows only the profile fields until it is saved.
+Click Edit, or **Add customer** for a new one. An existing customer shows three tabs; a new one shows only the profile fields until it is saved.
 
 ### Fields
 
@@ -81,6 +100,10 @@ Ticking **Set as default** on an address clears the default flag on every other 
 
 Unticking the box on an address simply clears that one flag; it does not promote another address.
 
+### Summary
+
+An existing customer's screen shows a summary with **Lifetime value** (money received, less refunds, with the amount refunded when there is one) and **Orders**. Lifetime value counts only orders in the store currency; when the customer also has orders in other currencies, a line says how many ("Plus 2 orders in other currencies, not added in USD").
+
 ### Orders tab
 
 Every order placed by this customer, newest first, with the order number, date, status pill and total. The tab label shows the customer's real total order count, and a line above the table tells you when you are seeing only the most recent page of a longer history. Click an order number to open it. See [Orders](/orders).
@@ -90,7 +113,7 @@ Every order placed by this customer, newest first, with the order number, date, 
 There are three routes in:
 
 1. **Checkout.** The checkout resolves the buyer by email. An existing record with that email is reused as-is; otherwise a new record is created with whatever name and phone the checkout collected, and with the logged-in user id when there is one. Guest checkout still creates a record.
-2. **Manually.** **Add Customer** on <span class="screen-path">Ambikly → Customers</span>, or the manual order screen, which resolves the buyer by billing email the same way checkout does. Useful for offline and wholesale orders.
+2. **Manually.** **Add customer** on <span class="screen-path">Ambikly → Customers</span>, or the manual order screen, which resolves the buyer by billing email the same way checkout does. Useful for offline and wholesale orders.
 3. **A B2B buyer invitation.** Inviting someone onto a company account creates their customer record up front, before they have ever registered. See [B2B companies & Net Terms](/b2b-companies).
 
 Email is the key throughout. Two different orders with the same email always land on the same customer record.

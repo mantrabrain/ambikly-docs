@@ -230,7 +230,7 @@ Deleting the order from the orders list restores stock first, then removes the r
 | No payment methods at checkout | No gateway enabled under <span class="screen-path">Ambikly → Settings → Payment Settings</span> |
 | No shipping methods at checkout | No zone matches the address — check the Rest of World zone exists. See [Shipping](/shipping) |
 | Tax shows as zero | Taxes disabled, or no rate matches. See [Tax](/tax) |
-| Checkout rejects a guest | Guest checkout disabled under <span class="screen-path">Ambikly → Settings → Store Settings</span> |
+| Checkout rejects a guest | **Enable guest checkout** is off under <span class="screen-path">Ambikly → Settings → Checkout</span> |
 | Order Received page 404s | The recorded slug does not match a real page. See [Store pages](/store-pages) |
 | No emails at all | Site-wide mail delivery, or the email toggles. See [Emails](/emails) |
 | Downloads tab is empty | The order is not paid yet, or the product has no files attached |

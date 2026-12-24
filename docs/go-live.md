@@ -181,7 +181,7 @@ Open the Ambikly admin and click the **wrench icon in the top-right header** —
 
 | Field | Wanted value |
 |---|---|
-| `plugin.version` | 0.0.10 or newer |
+| `plugin.version` | 1.2.0 or newer |
 | `plugin.db_version` | Equal to `expected_db_version` |
 | `database.missing_tables` | An empty list |
 | `environment.php_version` | 7.4 or newer; 8.1+ preferred |
@@ -210,7 +210,7 @@ A store is the one kind of WordPress site where losing a day of data means losin
 
 | Item | Why |
 |---|---|
-| Set your store address, email and phone | Used on invoices and in emails. <span class="screen-path">Ambikly → Settings → Store Settings</span> |
+| Set your store address, email and phone | Used on invoices and in emails. <span class="screen-path">Ambikly → Settings → Store details</span> |
 | Configure the invoice prefix and starting number | Accountants care. <span class="screen-path">Ambikly → Settings → Invoice & Packing</span> |
 | Create staff accounts with the Store Manager role | Nobody should run the store as an Administrator day to day. See [Roles & permissions](/roles) |
 | Set the low-stock threshold | Low-stock alerts are hard-coded and not editable, but the threshold is yours |

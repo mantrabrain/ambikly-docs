@@ -74,7 +74,7 @@ wp ambikly upgrade-db
 ```
 
 A `pro_active: false` on a site where Ambikly Pro is activated usually means the free core is too
-old — Pro hard-checks for free core `0.0.10` or newer and refuses to load below that.
+old — Pro 1.2.0 hard-checks for free core `1.2.0` or newer and refuses to load below that.
 
 See [Changelog](/changelog) and [WP-CLI](/developers/wp-cli).
 
@@ -161,9 +161,10 @@ expectations, because both are read at checkout time and both silently change th
 total. If `taxes_enabled` is `false`, no tax is charged regardless of how many rates are
 configured. See [Tax](/tax) and [Payments overview](/payments).
 
-Remember that PayPal appearing in `available_gateways` does not mean it is taking real money — it
-runs against PayPal's sandbox until its `mode` setting is changed in the database, and there is no
-switch for that in the admin. See [PayPal](/payments-paypal).
+Remember that a gateway appearing in `available_gateways` does not mean it is taking real money —
+it may still be in test or sandbox mode. Each online gateway's card under
+<span class="screen-path">Settings → Payments</span> shows **Test mode: no real money moves** or
+**Live mode: real payments**. See [Payments overview](/payments).
 
 ### `addons`
 
@@ -178,9 +179,21 @@ One entry per add-on row in `ambikly_addons`, sorted by slug:
 This list is empty when the `ambikly_addons` table does not exist — which is itself a signal, not
 a statement that no add-ons are installed.
 
-<div class="ui-warn"><strong>Careful:</strong> <code>enabled: true</code> means the flag is set in the database, not that the add-on is currently running. Enabled add-ons are re-checked against the license on every request; if the license is not valid, they stay flagged as enabled but none of their hooks or routes register. The report will show them as enabled while nothing they do actually happens. Check <span class="screen-path">Ambikly → License</span> alongside this list.</div>
+<div class="ui-warn"><strong>Careful:</strong> <code>enabled: true</code> means the flag is set in the database, not that the add-on is currently running. Enabled add-ons are re-checked against the license on every request; if the license is not valid, they stay flagged as enabled but none of their hooks or routes register. The report will show them as enabled while nothing they do actually happens. Check <span class="screen-path">Ambikly → Settings → License</span> alongside this list.</div>
 
 See [Managing add-ons](/addons-manage) and [All add-ons](/addons/).
+
+### `conflicts` and `template_overrides`
+
+Two more sections report problems the store found by itself:
+
+| Field | What it means | Look out for |
+|---|---|---|
+| `conflicts` | Other plugins showing their own content at the address of an Ambikly store page — WooCommerce does at `/shop/` | Any entry: shoppers cannot reach your page at that address. Give your page a new slug, or deactivate the other plugin once you have moved across |
+| `template_overrides.count` | How many Ambikly templates the active theme has its own copy of | — |
+| `template_overrides.outdated` | How many of those copies were made for an older version of the template | Anything above `0`: bring the copy up to date. See [Themes & template overrides](/themes) |
+
+The same two checks appear on the Plugins and Dashboard screens, and in the store checks on the Tools screen.
 
 ## Copying the report
 

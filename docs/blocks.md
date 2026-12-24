@@ -1,204 +1,184 @@
 ---
 title: Blocks & store pages
-description: The eight Ambikly Gutenberg blocks, every attribute with its type and default, what each one renders, and why they are server-rendered with no block-editor UI.
+description: Ambikly's blocks for the block editor. 18 in the free plugin and 28 with Pro add-ons on, plus the Product part block, each with its settings. Includes the shop with filters, the category grid and the single product with its parts.
 prev:
   text: Reports
   link: /reports
 next:
-  text: Shortcodes
-  link: /shortcodes
+  text: Page builders
+  link: /page-builders
 ---
 
 # Blocks & store pages
 
-Ambikly registers eight Gutenberg blocks on the `init` hook. Every one of them is rendered in PHP by a `render_callback`, which keeps product and review content in the HTML source for search engines and lets your theme's own styles apply.
+Ambikly 1.2.0 has **18 blocks** in the free plugin, and **28** while the matching Pro add-ons are on. There is also one **Product part** block, which offers each of the 18 pieces of a product page as its own variation. All of them sit under the **Ambikly** heading in the block inserter, each with its own settings in the block sidebar and a live preview in the editor.
 
-Read this page before you reach for blocks: they behave differently from the blocks you are used to, and for most stores the [shortcodes](/shortcodes) are the easier route.
+Every block is rendered on the server. The editor preview asks the server for the same markup the storefront prints, so product names, prices and reviews are in the page's HTML for search engines, and your theme's styles apply. The blocks work in block themes and classic themes alike.
 
-## The blocks are server-rendered only
+The block list and the [page-builder widgets](/page-builders) are made from the same catalog. A block and the Elementor, Bricks, Divi or Beaver Builder widget of the same name take the same settings and draw the same thing.
 
-There is no block-editor UI for any Ambikly block. The registration calls pass `render_callback` and an `attributes` array and nothing else — no `block.json`, no `editor_script`, no `edit` component, no inspector controls.
+## The 18 free blocks
 
-In practice that means:
+| Block | Name | What it shows |
+|---|---|---|
+| Product Grid | `ambikly/product-grid` | A grid or carousel of products |
+| Featured Product | `ambikly/featured-product` | One product in the spotlight |
+| Add to Cart Button | `ambikly/add-to-cart` | A buy button for one product |
+| Mini Cart | `ambikly/mini-cart` | A header cart icon with its count that opens the cart drawer |
+| Cart | `ambikly/cart` | The cart page |
+| Checkout | `ambikly/checkout` | The checkout |
+| Customer Account | `ambikly/customer-account` | The customer area, or a sign-in form |
+| Product Reviews | `ambikly/reviews` | Recent approved reviews, with the rating summary |
+| Shop with filters | `ambikly/shop` | The full catalog with search, sorting, filters and pages. Opens a product in place |
+| Product categories | `ambikly/category-grid` | Categories as picture tiles |
+| Product search | `ambikly/product-search` | A search box that opens the shop |
+| Order received | `ambikly/order-received` | The thank-you page after paying |
+| Product page | `ambikly/product` | A whole product page |
+| Product card | `ambikly/product-card` | One product as its shop card |
+| Product carousel | `ambikly/product-carousel` | A row of product cards that swipes |
+| Category list | `ambikly/category-list` | Categories as a list of links, for a sidebar or menu |
+| Account button | `ambikly/account-link` | A link to the customer area, for a header |
+| Order tracking | `ambikly/order-lookup` | Find an order by its number and email, without signing in |
 
-- Ambikly blocks do **not** appear in the block inserter with a friendly name and icon.
-- Selecting one in the editor gives you **no sidebar panel** to set `productId`, `columns`, `perPage` or anything else.
-- The editor treats them as generic blocks. You will not see a live preview of the product grid while editing.
-- The blocks work correctly on the **front end**. Rendering happens at page load, from whatever attributes are stored in the block comment.
+The last ten are new in 1.2.0.
 
-So attributes have to be set another way. You have two options.
+### Product part
 
-### Option 1 — write the block comment by hand
+| Block | Name | What it shows |
+|---|---|---|
+| Product part | `ambikly/product-part` | One piece of a product page |
 
-In the post editor, open the options menu (⋮) and choose **Code editor**, then paste the block comment directly. Attributes go in the JSON object.
+The inserter lists it once per piece: Product breadcrumb, Product badges, Product gallery, Product title, Product rating, Product price, Product short description, Product stock, Product add to cart with options, Product SKU and tags, Product SKU, Product tags, Product description, Product reviews, Product rating summary, Product review list, Product review form and Product related products. Each has a **Part** and a **Product** setting. Leave Product empty and it shows the product the page is open on, which is how you build a product page layout (see [below](#build-the-product-page-from-blocks)).
 
-```html
-<!-- wp:ambikly/product-grid {"columns":4,"perPage":12,"featured":true} /-->
-```
+## The 10 Pro blocks
 
-Switch back to the visual editor afterwards. WordPress keeps the attributes in the comment and the front end reads them.
+Each exists while its add-on is on. Turn the add-on off and the block leaves the inserter, and a page that still holds it shows nothing in its place.
 
-### Option 2 — use the shortcode instead
+| Block | Name | Add-on |
+|---|---|---|
+| Wishlist | `ambikly/wishlist` | Wishlist |
+| Product comparison | `ambikly/compare` | Product Compare |
+| Recently viewed | `ambikly/recently-viewed` | Recently Viewed |
+| Recommended products | `ambikly/recommendations` | Frequently Bought Together |
+| Sale countdown | `ambikly/flash-sale` | Flash Sales |
+| Loyalty points balance | `ambikly/loyalty-balance` | Loyalty Points |
+| Store credit balance | `ambikly/store-credit-balance` | Store Credit Wallet |
+| Size chart | `ambikly/size-chart` | Size Chart |
+| Instant search | `ambikly/smart-search` | Smart Search |
+| Shop filters | `ambikly/filters` | AJAX Filters |
 
-Every block except `mini-cart`, `reviews` and `featured-product` has a shortcode equivalent that takes plain attributes and works in any editor or page builder. See [Shortcodes](/shortcodes).
+Their settings match the Pro widgets on [Page builders](/page-builders#the-10-pro-widgets).
 
-<div class="ui-tip"><strong>Tip:</strong> Unless you are building a block theme template where a shortcode is awkward, use the shortcodes. They are the better-supported path and they carry the same rendering code.</div>
+## Block settings
 
-## Block reference
+The settings of the ten catalog blocks (Shop with filters through Order tracking) are the same as their page-builder widgets, listed on [Page builders](/page-builders#the-36-free-widgets). The eight original blocks take these:
 
-### ambikly/add-to-cart
+### Product Grid
 
-A single button that adds one product to the cart.
+| Setting | Attribute | Default |
+|---|---|---|
+| Columns | `columns` | `3` (1–6) |
+| Products to show | `perPage` | `9` (1–100) |
+| Category | `category` | none |
+| Tag | `tag` | none |
+| Featured products only | `featured` | off |
+| On sale only | `onSale` | off |
+| Hand-picked product IDs | `ids` | none. Comma-separated, shown in this order |
+| Layout | `layout` | `grid`, or `carousel` |
+| Sort by / Direction | `orderBy` / `order` | `created_at` / `DESC` |
 
-| Attribute | Type | Default | What it does |
-|---|---|---|---|
-| `productId` | integer | `0` | The product to add. Required. |
-| `label` | string | `Add to cart` | Button text. Empty falls back to "Add to cart". |
-| `align` | string | `""` | Block alignment. Supports `left`, `center`, `right`. |
+Out-of-stock products are left out when **Out-of-stock products in the shop** is set to hide them (<span class="screen-path">Settings → Products &amp; inventory</span>). The page number comes from `?ap=` in the address.
 
-Renders a `<button data-ambikly-add-to-cart="{id}">` that `storefront.js` wires to the cart REST route. For an **external** product (type `external` with an `external_url`), it renders an `<a>` to that URL with `target="_blank" rel="noopener"`, using the product's own button text if set.
-
-With no product selected it renders the error text:
-
-> Select a product to display this button.
-
-If the product exists but its status is not `published`, the block renders nothing at all.
-
-### ambikly/mini-cart
-
-A header cart trigger with a live item count.
-
-| Attribute | Type | Default | What it does |
-|---|---|---|---|
-| `showSubtotal` | boolean | `true` | Show the cart subtotal next to the count. |
-| `align` | string | `""` | Block alignment. Supports `left`, `center`, `right`. |
-
-The trigger is rendered server-side with the current visitor's real cart, so the count badge is correct on first paint instead of flashing empty. The wrapper carries `data-cart-url` and `data-checkout-url` resolved from your page settings, and `storefront.js` hydrates the drawer and keeps the count in sync from the `ambikly:cart:rendered` DOM event.
-
-If the cart cannot be resolved (an editor preview, for example) the block falls back to a count of zero rather than erroring.
-
-### ambikly/product-grid
-
-A paginated grid of published products.
-
-| Attribute | Type | Default | What it does |
-|---|---|---|---|
-| `columns` | integer | `3` | Grid columns. Clamped to 1–6. |
-| `perPage` | integer | `9` | Products per page. Clamped to 1–100. |
-| `category` | integer | `0` | Filter to one category ID. `0` means no filter. |
-| `featured` | boolean | `false` | Show only products flagged as featured. |
-| `productType` | string | `""` | **Registered but never read.** See below. |
-| `orderBy` | string | `created_at` | Sort column passed to the product query. |
-| `order` | string | `DESC` | Sort direction. |
-
-The current page comes from the `?ap=` query string, not from a block attribute.
-
-Each card is rendered by the same `renderProductCard()` used by `[ambikly_shop]`, search, archives and the "You may also like" row on a product page. That means the grid gets the shared card treatment: `data-ambikly-product-id` on every card, the `ambikly_product_card_badges` and `ambikly_product_card_actions` filters, a stock check that disables the button and labels it "Out of stock", rating stars, and the Digital/External type label.
-
-::: warning productType does nothing
-The `productType` attribute is registered on the block but nothing reads it. Setting it has no effect on which products appear. Use `category` or `featured` to narrow the grid, or use `[ambikly_shop]`.
+::: warning Product type has no effect
+The **Product type** setting (`productType`) is shown and saved but does not change which products appear. Narrow the grid by category, tag, featured, on sale or hand-picked IDs instead.
 :::
 
-### ambikly/cart
+### Featured Product
 
-The full cart page.
+| Setting | Attribute | Default |
+|---|---|---|
+| Product | `productId` | none (required) |
+| Show description | `showDescription` | on |
+| Show price | `showPrice` | on |
+| Show Add to Cart | `showAddToCart` | on |
+| Image position | `mediaPosition` | `left`, `right` or `top` |
+| Button label | `ctaLabel` | "Add to cart" |
 
-| Attribute | Type | Default | What it does |
-|---|---|---|---|
-| `layout` | string | `two-column` | `two-column` or `stacked`. Anything else falls back to `two-column`. |
-| `showCoupons` | boolean | `true` | Written to `data-show-coupons` for the cart app. |
-| `showShipping` | boolean | `true` | Written to `data-show-shipping` for the cart app. |
-| `checkoutLabel` | string | `""` | Checkout button text. Empty falls back to "Checkout". |
+An external product gets a link to the partner site instead of an add-to-cart button. With no product chosen, the block says "Select a product to feature." A product that is not published shows nothing.
 
-Renders `#ambikly-cart-app`, the same mount node the `[ambikly_cart]` shortcode uses, so the JavaScript hydrates it identically. Before hydration the block server-renders a real preview: the first three line items with image, name, quantity and price, a "+ N more items" line, the subtotal, and a checkout button. An empty cart renders "Your cart is empty."
+### Add to Cart Button
 
-### ambikly/checkout
+| Setting | Attribute | Default |
+|---|---|---|
+| Product | `productId` | none (required) |
+| Button label | `label` | "Add to cart" |
 
-The checkout application mount point. **No attributes.**
+An external product links to its partner URL in a new tab.
 
-Delegates straight to the storefront's checkout renderer, so it produces the same `#ambikly-checkout-app` node as `[ambikly_checkout]` with a "Loading checkout..." placeholder until the JavaScript takes over.
+### Mini Cart
 
-### ambikly/customer-account
+| Setting | Attribute | Default |
+|---|---|---|
+| Show subtotal | `showSubtotal` | on |
 
-The customer account dashboard. **No attributes.**
+The count is drawn on the server with the visitor's real cart, so it is right on first paint. A store whose header has no Mini Cart gets a [floating cart button](/store-pages#floating-cart-button) instead.
 
-Delegates to the storefront's account renderer. For a logged-out visitor that returns the branded sign-in card — a WordPress login form plus a "Lost your password?" link — rather than an empty block. For a logged-in customer it renders the account sidebar and whichever tab `?ambikly_tab=` selects.
+### Cart
 
-### ambikly/reviews
+| Setting | Attribute | Default |
+|---|---|---|
+| Layout | `layout` | `two-column`, or `stacked` |
+| Show coupon field | `showCoupons` | on |
+| Show shipping total | `showShipping` | on |
+| Checkout button label | `checkoutLabel` | "Checkout" |
 
-Recently approved reviews, store-wide or for one product.
+### Checkout and Customer Account
 
-| Attribute | Type | Default | What it does |
-|---|---|---|---|
-| `productId` | integer | `0` | Limit to one product. `0` shows reviews from the whole store. |
-| `count` | integer | `5` | How many reviews to list. Clamped to 1–50. |
-| `minRating` | integer | `0` | Only show reviews at or above this rating. Clamped to 0–5. |
-| `showSummary` | boolean | `true` | Show the average rating and review count header. |
+No settings. They draw the same checkout and account as `[ambikly_checkout]` and `[ambikly_account]`. A signed-out visitor sees the account's sign-in card.
 
-Only reviews with status `approved` are queried, newest first. Each review is wrapped in `schema.org/Review` markup with the author, body and date. The summary header shows the average to one decimal place and a "Based on N reviews" line. With nothing to show it renders "No reviews yet."
+### Product Reviews
 
-This block is entirely server-rendered with no JavaScript, because review text is SEO-critical content.
+| Setting | Attribute | Default |
+|---|---|---|
+| Product | `productId` | none: reviews from the whole store |
+| Reviews to show | `count` | `5` (1–50) |
+| Minimum rating | `minRating` | `0` (0–5) |
+| Show rating summary | `showSummary` | on |
 
-### ambikly/featured-product
+Only approved reviews show, newest first, each with `schema.org/Review` markup. The summary shows the average to one decimal and a "Based on N reviews" line. For the breakdown with a count per star rating, use the **Product rating summary** part on a product page. See [Reviews](/reviews).
 
-A large single-product feature for landing pages.
-
-| Attribute | Type | Default | What it does |
-|---|---|---|---|
-| `productId` | integer | `0` | The product to feature. Required. |
-| `showDescription` | boolean | `true` | Show the product's short description. |
-| `showPrice` | boolean | `true` | Show the price, with a struck-through regular price when on sale. |
-| `showAddToCart` | boolean | `true` | Show the call-to-action button. |
-| `mediaPosition` | string | `left` | `left`, `right` or `top`. Anything else falls back to `left`. |
-| `ctaLabel` | string | `""` | Button text. Empty falls back to "Add to cart". |
-
-Renders a `schema.org/Product` article with the product image linked to the product page, the title, the price, the short description and the button. External products get a link to the partner URL instead of an add-to-cart button.
-
-With no product selected it renders the error text:
-
-> Select a product to feature.
-
-A product that is not `published` renders nothing.
-
-## Which blocks belong on which store page
-
-Ambikly creates five pages on activation, each holding its shortcode. If you would rather build those pages from blocks, these are the equivalents.
+## Which block belongs on which store page
 
 | Store page | Default content | Block equivalent |
 |---|---|---|
-| Shop | `[ambikly_shop]` | `ambikly/product-grid` |
-| Cart | `[ambikly_cart]` | `ambikly/cart` |
-| Checkout | `[ambikly_checkout]` | `ambikly/checkout` |
-| My Account | `[ambikly_account]` | `ambikly/customer-account` |
-| Order Received | `[ambikly_thank_you]` | *(no block — keep the shortcode)* |
+| Shop | `[ambikly_shop]` | **Shop with filters** (`ambikly/shop`) |
+| Cart | `[ambikly_cart]` | Cart |
+| Checkout | `[ambikly_checkout]` | Checkout |
+| My Account | `[ambikly_account]` | Customer Account |
+| Order Received | `[ambikly_thank_you]` | Order received (`ambikly/order-received`) |
 
-Three blocks have no page of their own and are meant to be placed wherever you want them:
+The rest go wherever you want them: Mini Cart and Account button in a header template part, Featured Product, Product carousel and Product categories on a home or landing page, Category list in a sidebar, Product Reviews anywhere you want social proof.
 
-- **`ambikly/mini-cart`** belongs in a site header template, so it appears on every page.
-- **`ambikly/featured-product`** belongs on a home page or landing page.
-- **`ambikly/reviews`** belongs anywhere you want social proof — a home page, an about page, or scoped to one product.
+<div class="ui-warn"><strong>Careful:</strong> On the Shop page, use <strong>Shop with filters</strong>, not Product Grid. Shop with filters opens a product in place when the address carries <code>?ambikly_product=</code>, which is how every product page works unless you set a product page layout. Product Grid always draws a grid, so with it on the Shop page product links show the grid.</div>
 
-<div class="ui-warn"><strong>Careful:</strong> The Shop page does double duty. When <code>?ambikly_product=</code> is in the URL, <code>[ambikly_shop]</code> renders the single-product page instead of the grid. The <code>ambikly/product-grid</code> block does <strong>not</strong> do this — it always renders a grid. If you replace the Shop page's shortcode with the block, product detail pages stop working. Keep <code>[ambikly_shop]</code> on the Shop page and use the block elsewhere.</div>
+## Build the product page from blocks
+
+<ol class="step-list">
+  <li>Create a page, for example "Product".</li>
+  <li>Add <strong>Product part</strong> blocks for the pieces you want (gallery, title, price, add to cart with options, description, reviews, related products) and arrange them with columns, groups and your own content. Leave each part's Product empty. In the editor the parts show a sample product.</li>
+  <li>In the page sidebar, open the <strong>Ambikly</strong> panel and turn on <strong>Use as the product page</strong>. (Or choose the page under <span class="screen-path">Settings → Products &amp; inventory → Product page layout</span>.)</li>
+  <li>Publish the page. Every product now opens in it, and old product links redirect to it.</li>
+</ol>
+
+The details (one layout page per store, redirects, 404s) are on [Page builders](/page-builders#design-one-page-as-the-product-page).
 
 ## Assets
 
-Every block enqueues the shared storefront stylesheet, and every block that needs interactivity also enqueues the storefront script:
-
-| Block | Stylesheet | Script |
-|---|---|---|
-| `add-to-cart` | yes | yes |
-| `mini-cart` | yes | yes |
-| `product-grid` | yes | yes |
-| `cart` | yes | yes |
-| `checkout` | yes | yes (via the storefront renderer) |
-| `customer-account` | yes | yes (via the storefront renderer) |
-| `reviews` | yes | no |
-| `featured-product` | yes | yes |
-
-Both handles are registered on `wp_enqueue_scripts` and versioned with the plugin version, so a plugin update busts the browser cache.
+Every block loads the shared storefront stylesheet, and blocks that need interaction also load the storefront script. Both are versioned with the plugin, so an update clears browser caches.
 
 ## Where to go next
 
-- [Shortcodes](/shortcodes) — the same rendering, with attributes you can actually edit in the editor.
-- [Themes & template overrides](/themes) — how far you can customize this markup.
-- [Store pages](/store-pages) — what each of the five pages does and how to point Ambikly at a different one.
+- [Page builders](/page-builders): the same catalog as Elementor, Bricks, Divi and Beaver Builder widgets.
+- [Shortcodes](/shortcodes): the store pages as shortcodes.
+- [Store pages](/store-pages): the five store pages, shop filters and storefront behavior.
+- [Themes & template overrides](/themes): how far you can customize this markup.

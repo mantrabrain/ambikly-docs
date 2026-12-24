@@ -17,16 +17,18 @@ next:
 
 ## What it does
 
-Four read-only reports computed directly from your orders and customers — no new tables, no background jobs. Cohort groups customers by first-purchase month and shows net revenue per month since; RFM scores every customer on recency, frequency and monetary value and buckets them into named segments; Top Customers ranks by net spend; Export returns orders or customers for a date range.
+Four read-only reports computed directly from your orders and customers — no new tables, no background jobs. Cohort groups customers by first-purchase month and shows net revenue per month since; RFM scores every customer on recency, frequency and spend and buckets them into named segments; Top Customers ranks by net spend; Export returns orders or customers for a date range. A sale counts when the money arrives, by the same rule as the free plugin's Dashboard and Reports screen, and only orders in your store currency are added up.
 
 ## Capabilities
 
-- Cohort grid: first-purchase month vs revenue month, netting refunds
+- Cohort grid: first-purchase month vs revenue month (3 to 36 months), netting refunds
 - RFM segments: Champions, Loyal Customers, New Customers, At Risk, Hibernating, Promising
-- Configurable recency, frequency and monetary thresholds
+- Recency, frequency and spend steps you set; entered in any order, they are sorted before scoring
 - Top-customers ranking by net spend (5–100 rows)
 - CSV export for orders or customers, up to 366 days and 5,000 rows per request
-- Readable by the Support Agent (read-only) role, not just admins
+- Counts a sale when the money is received, the same rule the rest of the store's reports use
+- Adds up orders in the store currency only, so totals in different currencies are never mixed
+- Readable by any staff role that can view the store, not just admins
 
 ## Turn it on
 
@@ -40,9 +42,11 @@ Four read-only reports computed directly from your orders and customers — no n
 
 Open the add-on's settings panel from <span class="screen-path">Ambikly → Add-ons → Advanced Reports</span>.
 
-- **Recency bucket days**
-- **Frequency bucket counts**
-- **Monetary bucket totals**
+| Setting | What it controls |
+| --- | --- |
+| **Recency steps** | Days since the last order at which a customer drops to the next recency score. Lowest first, separated by commas. Default “30,90,180,365”. |
+| **Frequency steps** | Number of orders at which a customer moves up to the next frequency score. Default “1,3,6,12”. |
+| **Spend steps** | Total spent, in your store currency, at which a customer moves up to the next spend score. Default “100,500,1000,5000”. |
 
 ## Where it appears
 
@@ -74,19 +78,23 @@ The full list is in the [hooks reference](/developers/hooks).
 
 ### Which orders count toward these reports?
 
-Every order that is not cancelled or failed, with refunds netted out — the same convention the free plugin’s own Reports page uses.
+Orders the store has been paid for, with refunds netted out — the same rule the free plugin’s Dashboard and Reports screen use. Pending, on-hold, canceled and failed orders are left out, and a part-paid order counts only its paid part.
 
 ### Can I change the RFM thresholds?
 
-Yes. Recency days, frequency counts and monetary totals are each a comma-separated list in the add-on settings.
+Yes. Recency, frequency and spend steps are each a comma-separated list in the add-on settings, lowest first.
 
 ### How large can an export be?
 
 Up to 5,000 rows, with the date span clamped to 366 days so a single response stays bounded.
 
+### What about orders in other currencies?
+
+These reports add up orders in your store currency only, so 900 euros and 100 dollars are never summed into one figure. An order with no currency recorded counts in the store currency.
+
 ## Works well with
 
-[Multi-vendor](/addons/multi-vendor) · [CRM Sync](/addons/crm-sync)
+[Multi-vendor](/addons/multi-vendor) · [CRM Sync](/addons/crm-sync) · [Multi-Currency](/addons/multi-currency)
 
 ## Turning it off
 
@@ -94,6 +102,6 @@ Switch the add-on off from <span class="screen-path">Ambikly → Add-ons</span>.
 
 <div class="pro-callout">
   <div class="pro-callout__head"><span class="pro-callout__badge">PRO</span><span class="pro-callout__title">Advanced Reports is part of Ambikly Pro</span></div>
-  <p class="pro-callout__desc">One license covers all 35 add-ons — $199 a year or $549 once for a single site. Nothing here is sold separately.</p>
+  <p class="pro-callout__desc">One license covers all 41 add-ons — $99 a year or $199 once for one site, or $249 a year or $599 once for up to 10 sites with Agency. Nothing here is sold separately.</p>
   <a class="pro-callout__cta" href="https://ambikly.com/pricing/">See pricing →</a>
 </div>

@@ -19,12 +19,12 @@ Ambikly needs nothing beyond a standard WordPress host. There is no build step, 
 
 | Requirement | Minimum | Notes |
 |---|---|---|
-| WordPress | 5.4 | Declared in the plugin header. Tested up to 6.7. |
-| PHP | 7.4 | Declared in the plugin header. 8.1 or newer recommended. |
-| MySQL | 5.7 | Or MariaDB 10.3. Ambikly uses `dbDelta`, JSON columns are not required. |
-| Database tables | 45 free | Prefixed `{wp_prefix}ambikly_`. Check your host's table quota. |
+| WordPress | 5.4 | Declared in the plugin header. Tested up to 7.2. AI agent abilities need 6.9 or later. |
+| PHP | 7.4 | Declared in the plugin header. Tested with PHP 7.4 to 8.5. |
+| MySQL | 5.6 | Or an equivalent MariaDB. Ambikly uses `dbDelta`, JSON columns are not required. |
+| Database tables | About 50 | Prefixed `{wp_prefix}ambikly_`. Check your host's table quota. |
 | PHP memory | 128 MB | The React admin is a static bundle; memory is used by imports and exports. |
-| HTTPS | Recommended | Stripe and PayPal will not work usefully without it. |
+| HTTPS | Recommended | The online payment gateways will not work usefully without it. |
 
 Ambikly does not require another eCommerce plugin, and it does not read another plugin's data. If you already run one, see the note on page slugs in [Store pages](/store-pages) — Ambikly deliberately avoids adopting a `/shop` or `/cart` page that belongs to something else.
 
@@ -69,7 +69,7 @@ Activation is where all the setup work happens. It runs once, on the `register_a
 
 | Step | What it does |
 |---|---|
-| Create tables | Builds the 45 `{wp_prefix}ambikly_` tables. 10 come from `Install` (products, attributes, variations, files, meta), 35 from `Schema` (orders, customers, coupons, shipping, tax, webhooks, jobs, and the Pro-facing tables). |
+| Create tables | Builds the `{wp_prefix}ambikly_` tables. A few come from `Install` (products, attributes, variations, files, meta), the rest from `Schema` (orders, customers, coupons, shipping, tax, stock history, webhooks, jobs, and the Pro-facing tables). |
 | Migrate schema | Runs `Schema::migrate()` and records the result in the `ambikly_db_version` option. |
 | Seed defaults | Writes `ambikly_settings_general`, `ambikly_settings_emails`, `ambikly_settings_payments` and `ambikly_settings_pages` — but only where the option does not already exist. |
 | Create store pages | Publishes Shop, Cart, Checkout, My Account and Order Received, each containing the matching shortcode. See [Store pages](/store-pages). |
@@ -90,14 +90,14 @@ Ambikly Pro is a **separate plugin**, not an upgrade of the free one. Both stay 
   <li>Install and activate the free Ambikly plugin first. Pro is a hard dependency, not a suggestion.</li>
   <li>Download <code>ambikly-pro.zip</code> from <a href="https://store.ambikly.com/account/">your account</a>.</li>
   <li>Go to <span class="screen-path">Plugins → Add New → Upload Plugin</span>, upload the ZIP, and click <strong>Activate</strong>.</li>
-  <li>Open <span class="screen-path">Ambikly → License</span> and activate your license key.</li>
-  <li>Open <span class="screen-path">Ambikly → Addons</span> and switch on the add-ons you want. Disabled add-ons are skipped at load time.</li>
+  <li>Open <span class="screen-path">Ambikly → Settings → License</span> and activate your license key.</li>
+  <li>Open <span class="screen-path">Ambikly → Add-ons</span> and switch on the add-ons you want. Disabled add-ons are skipped at load time.</li>
 </ol>
 
 Pro enforces the dependency in two places:
 
 - **On activation.** If the free plugin's `Ambikly\Database\Schema` class is missing, Pro deactivates itself and shows a "Plugin dependency missing" page rather than half-installing.
-- **On every page load.** Pro checks `AMBIKLY_VERSION` against a hard-coded minimum of **0.0.10**. If the free core is older, Pro prints an admin notice — *"Ambikly Pro requires Ambikly 0.0.10 or higher"* — and does not boot. No add-on runs, and no Pro screen appears.
+- **On every page load.** Pro checks `AMBIKLY_VERSION` against a hard-coded minimum of **1.2.0**. If the free core is older, Pro prints an admin notice naming the required version and does not boot. No add-on runs, and no Pro screen appears.
 
 So the order matters: update the free core first, then Pro. Never the other way around.
 
@@ -106,7 +106,7 @@ Pro activation also runs `Schema::migrate()` again, which is how the Pro-facing 
 See [Install & activate a license](/pro-install) for the license flow and [Managing add-ons](/addons-manage) for enabling individual add-ons.
 
 <div class="pro-callout">
-  <div class="pro-callout__head"><span class="pro-callout__badge">PRO</span><span class="pro-callout__title">One license, 35 add-ons</span></div>
+  <div class="pro-callout__head"><span class="pro-callout__badge">PRO</span><span class="pro-callout__title">One license, 41 add-ons</span></div>
   <p class="pro-callout__desc">Ambikly Pro is a single purchase that unlocks every add-on — subscriptions, gift cards, bundles, abandoned cart, one-page checkout and the rest. There is no per-add-on pricing and no transaction fee.</p>
   <a class="pro-callout__cta" href="https://ambikly.com/pricing/">See pricing →</a>
 </div>
@@ -117,7 +117,7 @@ Run these five checks before you add real products. Each one catches a different
 
 | Check | Where | What you want to see |
 |---|---|---|
-| Plugin active | <span class="screen-path">Plugins → Installed Plugins</span> | Ambikly listed as active, version 0.0.10 or newer |
+| Plugin active | <span class="screen-path">Plugins → Installed Plugins</span> | Ambikly listed as active, version 1.2.0 or newer |
 | Admin loads | <span class="screen-path">Ambikly</span> | The full-screen dashboard, not a blank white page |
 | Tables present | <span class="screen-path">Ambikly → Tools → System status</span> | `missing_tables` is an empty list |
 | DB version current | <span class="screen-path">Ambikly → Tools → System status</span> | `db_version` matches `expected_db_version` |
@@ -160,7 +160,7 @@ Deactivation runs exactly one thing: it unschedules Ambikly's cron events — th
 
 | Kept | Removed |
 |---|---|
-| All 45 database tables and every row in them | Scheduled cron events |
+| Every Ambikly database table and every row in it | Scheduled cron events |
 | Every `ambikly_*` option, including settings and gateway credentials | — |
 | The Store Manager and Support Agent roles, and users' assignments to them | — |
 | The Shop, Cart, Checkout, My Account and Order Received pages | — |
@@ -175,10 +175,10 @@ While deactivated, the storefront pages still exist but the shortcodes are no lo
 Deleting the plugin from <span class="screen-path">Plugins</span> runs `uninstall.php`. The first thing that file does is read the `ambikly_remove_data_on_uninstall` option:
 
 ::: warning Your data survives a delete by default
-`ambikly_remove_data_on_uninstall` **defaults to false**, and there is **no admin UI anywhere in Ambikly to change it**. With the default in place, deleting the plugin removes the plugin files and nothing else — every table, option, role and store page stays exactly where it was. This is intentional: an accidental delete should not destroy a store.
+`ambikly_remove_data_on_uninstall` **defaults to false**. It is the **Remove all data when the plugin is deleted** switch under <span class="screen-path">Ambikly → Settings → Advanced → Data and privacy</span>, off by default. With the default in place, deleting the plugin removes the plugin files and nothing else — every table, option, role and store page stays exactly where it was. This is intentional: an accidental delete should not destroy a store.
 :::
 
-If you genuinely want a clean removal — you are decommissioning a test site, or handing over a server — set the option to a truthy value before you delete:
+If you genuinely want a clean removal — you are decommissioning a test site, or handing over a server — turn on **Remove all data when the plugin is deleted** under <span class="screen-path">Settings → Advanced</span> and save, or set the option to a truthy value before you delete:
 
 ```bash
 wp option update ambikly_remove_data_on_uninstall 1
@@ -192,8 +192,8 @@ update_option( 'ambikly_remove_data_on_uninstall', 1 );
 
 With the flag truthy, deletion then:
 
-- Drops every table owned by `Install` and by `Schema` — all 45.
-- Removes the Store Manager and Support Agent roles, and strips `ambikly_manage_store` / `ambikly_view_store` from Administrators.
+- Drops every table owned by `Install` and by `Schema`.
+- Removes the Store Manager and Support Agent roles and any custom roles made under Settings → Team & roles, and strips `ambikly_manage_store` / `ambikly_view_store` from Administrators.
 - Deletes every option whose name begins `ambikly_`, and every `_transient_ambikly_*`.
 - Deletes the `ambikly_customer_id` user meta from all users.
 

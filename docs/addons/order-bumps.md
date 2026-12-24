@@ -1,33 +1,36 @@
 ---
 title: "Order Bumps"
-description: "One-click add-on offers on the checkout page to lift average order value. Bump offers carry targeting conditions and an optional schedule; the eligible ones for the current…"
+description: "One-click add-on offers on the checkout page, variations included, to lift average order value. Bump offers carry targeting conditions and an optional schedule; the eligible…"
 prev:
   text: "One Page Checkout"
   link: /addons/one-page-checkout
 next:
-  text: "PDF Stamping"
-  link: /addons/pdf-stamping
+  text: "Paddle Payments"
+  link: /addons/gateway-paddle
 ---
 
 # Order Bumps <span class="pro-pill">PRO</span>
 
-> One-click add-on offers on the checkout page to lift average order value.
+> One-click add-on offers on the checkout page, variations included, to lift average order value.
 
 <p><strong>Category:</strong> Marketing · <strong>Enable at:</strong> <span class="screen-path">Ambikly → Add-ons → Order Bumps</span></p>
 
 ## What it does
 
-Bump offers carry targeting conditions and an optional schedule; the eligible ones for the current cart are shown above the order summary. Accepting adds the product to the cart at a server-resolved price, so it flows through totals, tax, payment and fulfillment like any other line. Eligibility is re-checked at accept time.
+Bump offers carry targeting conditions and an optional schedule; the eligible ones for the current cart are shown above the order summary on the checkout page. An offer can be a simple product or one chosen variation of a variable product. Accepting adds the product to the cart at a server-resolved price, so it flows through totals, tax, payment and fulfillment like any other line. Eligibility is re-checked at accept time and again on every cart change: a bump line the cart no longer earns is taken back, and the discounted price applies to one unit only.
 
 ## Capabilities
 
 - Discount types: percent off, fixed amount off, or a fixed bump price
-- Targeting by subtotal range and by product or category, with a schedule
-- Excludes bumps whose product is already in the cart; priority ordered
-- Price always resolved server-side — the client never supplies it
-- Eligibility re-validated at accept time
-- Configurable maximum bumps per checkout
+- Offer a simple product or one chosen variation of a variable product
+- Targeting by subtotal range and by product or category, with a start and end
+- Hides bumps whose product is already in the cart; priority ordered
+- Price always resolved server-side; the client never supplies it
+- Eligibility re-validated at accept time and on every cart change
+- Bump lines held to one unit at the bump price
+- Configurable number of offers shown at checkout
 - Accept is idempotent; decline removes the line
+- No offers in catalog mode, where prices are hidden
 
 ## Turn it on
 
@@ -42,7 +45,9 @@ Bump offers carry targeting conditions and an optional schedule; the eligible on
 
 Open the add-on's settings panel from <span class="screen-path">Ambikly → Add-ons → Order Bumps</span>.
 
-- **Maximum bumps to show per checkout**
+| Setting | What it controls |
+| --- | --- |
+| **Offers shown at checkout** | The most order bumps one customer is shown at a time. Default 3. |
 
 ## Where it appears
 
@@ -52,7 +57,7 @@ Open the add-on's settings panel from <span class="screen-path">Ambikly → Add-
 
 **In the admin**
 
-- Order bumps — list, create, edit, delete
+- Order bumps, list, create, edit, delete, with product or variation, discount, conditions, schedule and priority
 
 ## For developers
 
@@ -71,16 +76,25 @@ Every route enforces the same capability checks as the rest of the API — see t
 
 **Core hooks it listens to**
 
-- `rest_api_init`
+- `ambikly_cart_totals`
 - `wp_enqueue_scripts`
+- `rest_api_init`
 
 The full list is in the [hooks reference](/developers/hooks).
 
 ## Questions
 
+### Can I offer a variation of a variable product?
+
+Yes. A bump on a variable product names the variation it offers, and its price, stock and name are what the shopper sees and buys. Saving a variable-product bump without a variation is refused.
+
 ### Can a buyer tamper with the bump price?
 
 No. The accept endpoint refuses a client-supplied price and resolves it server-side from the bump record.
+
+### What if the cart changes after a bump was accepted?
+
+Every cart change re-checks the bump. If the cart no longer meets its conditions, the bump line is taken back, and a quantity above one is held to one unit at the bump price.
 
 ### Is this a second checkout step?
 
@@ -88,7 +102,7 @@ No. Accepting adds the product to the existing cart, so it flows through the sam
 
 ## Works well with
 
-[One Page Checkout](/addons/one-page-checkout) · [Post-purchase Upsells](/addons/post-purchase-upsells)
+[One Page Checkout](/addons/one-page-checkout) · [Post-purchase Upsells](/addons/post-purchase-upsells) · [Dynamic Pricing](/addons/dynamic-pricing)
 
 ## Turning it off
 
@@ -96,6 +110,6 @@ Switch the add-on off from <span class="screen-path">Ambikly → Add-ons</span>.
 
 <div class="pro-callout">
   <div class="pro-callout__head"><span class="pro-callout__badge">PRO</span><span class="pro-callout__title">Order Bumps is part of Ambikly Pro</span></div>
-  <p class="pro-callout__desc">One license covers all 35 add-ons — $199 a year or $549 once for a single site. Nothing here is sold separately.</p>
+  <p class="pro-callout__desc">One license covers all 41 add-ons — $99 a year or $199 once for one site, or $249 a year or $599 once for up to 10 sites with Agency. Nothing here is sold separately.</p>
   <a class="pro-callout__cta" href="https://ambikly.com/pricing/">See pricing →</a>
 </div>

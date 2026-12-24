@@ -13,7 +13,7 @@ next:
 
 A coupon is a code a customer types into the cart to reduce their total. Ambikly supports percentage discounts, fixed cart discounts and fixed per-product discounts, each with product, customer, spend, schedule and usage restrictions. This page covers the Coupons screen, every field in the editor, how the limits are enforced, and what the customer sees when a code is rejected.
 
-Coupons can be switched off store-wide with **Enable Coupons** in <span class="screen-path">Ambikly → Settings → Store Settings</span>. With it off, the cart page hides the coupon form and every code is rejected with `Coupons are not currently accepted.`
+Coupons can be switched off store-wide with **Enable coupons** in <span class="screen-path">Ambikly → Settings → Checkout</span>. With it off, the cart page hides the coupon form and every code is rejected with `Coupons are not currently accepted.`
 
 ## The Coupons screen
 
@@ -28,27 +28,35 @@ Coupons can be switched off store-wide with **Enable Coupons** in <span class="s
 | Usage | Yes | `used / limit`, or the count alone when unlimited |
 | Expires | Yes | Red when the expiry date has passed |
 | Status | Yes | Active, Inactive or Expired |
-| Actions | — | Edit and delete |
+| Actions | — | **Duplicate** and **Delete** |
 
 The toolbar has a search box — matching code or description — and a status filter: All, Active, Inactive, Expired. A coupon whose expiry has passed is shown as Expired in the list even if its stored status still says Active.
+
+Click a row to open the coupon. **Duplicate** makes a copy with the same discount and rules, a new code ending in `-COPY`, no uses, and the status Inactive, so nobody can apply it before you have looked at it.
+
+Tick rows to act on several coupons at once: **Set to active**, **Set to inactive** or **Delete**. A bulk delete keeps any coupon that has already been used and tells you to set it to Inactive instead; the others are removed.
 
 Deleting a coupon stops it being applied to new orders. Orders that already used it are unaffected: an order keeps its coupon codes as plain text, not as a reference.
 
 ## The coupon editor
 
-Click **Add Coupon**, or edit an existing one. The editor has four sections. Nothing is saved until you click **Save coupon**, and leaving with unsaved changes prompts you first.
+Click **Add coupon**, or open an existing one. The editor has the **General**, **Restrictions**, **Usage limits** and **Schedule** cards, and a **Summary** card beside them. Nothing is saved until you click **Save coupon**, and leaving with unsaved changes prompts you first.
 
 ### General
 
 | Field | Type | Required | Notes |
 |---|---|---|---|
-| Code | Text | Yes | What the customer types. Uppercased and trimmed on save. Must be unique |
-| Discount type | Select | Yes | Percentage, Fixed cart or Fixed product discount |
-| Amount | Number | Yes | Two decimals. Cannot be negative. Capped at 100 for a percentage |
+| Code | Text | Yes | What the customer types. Uppercased and trimmed on save. Must be unique. **Generate** fills in a random code |
+| Discount type | Select | Yes | Percentage discount, Fixed cart discount or Fixed product discount |
+| Amount | Number | Yes | Labeled **Amount (%)** for a percentage. Two decimals. Cannot be negative. Capped at 100 for a percentage |
 | Status | Select | Yes | Active, Inactive or Expired. Only Active coupons can be applied |
 | Description (internal) | Textarea | No | Admin-only note. Never shown to customers, but it is searchable in the list |
 
 Saving a code that already exists returns `Coupon code already exists.` — on both create and edit.
+
+**Generate** writes an eight-character code from capital letters and digits, leaving out the easily confused 0, O, 1 and I, so the code is easy to read aloud and type. You can edit it before saving.
+
+A 100% percentage coupon gives the goods away, so it needs the finance permission (`ambikly_manage_finance`). Someone without it is refused with `A 100% discount requires finance permissions. Ask an administrator, or lower the amount.` — when creating a coupon and when duplicating one. See [Roles & permissions](/roles).
 
 ### Restrictions
 
@@ -59,19 +67,23 @@ Saving a code that already exists returns `Coupon code already exists.` — on b
 | Restrict to these products | Product picker | Only these products count toward the discount. Leave empty for all products |
 | Exclude these products | Product picker | These products never count toward the discount |
 | Restrict to customer emails | Chip input | Only these email addresses may use the coupon. Leave empty for any customer |
-| Individual use only | Checkbox | This coupon cannot be combined with another |
-| Exclude sale items | Checkbox | Products currently on sale do not count toward the discount |
-| Grant free shipping | Checkbox | Forces the shipping total to zero |
+| Individual use only | Checkbox | Cannot be combined with other coupons |
+| Exclude sale items | Checkbox | Products already on sale get no extra discount |
+| Grant free shipping | Checkbox | The order ships free, on top of the discount |
 
 The two product fields are searchable pickers that query your published products and show each product's price alongside its name. Products already chosen are filtered out of the search, so a duplicate cannot be added. Editing a coupon re-loads the chosen products by name rather than by bare ID.
 
 The email field accepts one address at a time — press Enter or comma to add each as a chip. A malformed address is rejected as you type. Matching is case-insensitive and ignores stray whitespace on either side, so a pasted address with a trailing space still matches.
 
 ::: warning There is no category restriction
-Coupons restrict by **product**, not by category, tag or brand. Despite what the plugin readme says, no category field exists in the editor, the API or the discount calculation. To cover a category, add its products to **Restrict to these products** — and remember to update the coupon when you add products to that category.
+Coupons restrict by **product**, not by category, tag or brand. No category field exists in the editor, the API or the discount calculation. To cover a category, add its products to **Restrict to these products** — and remember to update the coupon when you add products to that category.
 
-Product include and exclude, and the email restriction, all work exactly as described above.
+Coupons are never applied automatically either: the customer always types the code. For discounts without a code, see the Pro add-ons at the end of this page.
 :::
+
+#### Free shipping
+
+With **Grant free shipping** ticked, the shipping total becomes zero whenever the coupon is valid on the cart, whatever shipping method the customer chose; the method still has to be one that is available for their address. A free-shipping coupon can carry a discount amount too, and the Coupons list then shows its amount as, for example, `10% + free shipping`. The coupon must pass all its own checks — minimum spend, schedule, email — for shipping to be free, and it stops being free the moment the coupon stops being valid.
 
 #### How restrictions shape the discount
 
@@ -93,18 +105,38 @@ So a 20% coupon on a cart of one eligible $50 item and one excluded $50 item dis
 | Total uses allowed | Number | Across all customers. Blank means unlimited |
 | Uses per customer | Number | Per customer, matched by customer record or by email. Blank means unlimited |
 
-The editor rejects a per-customer figure larger than the total limit.
+Both fields show **Unlimited** when empty. The editor rejects a per-customer figure larger than the total limit with `Per-customer uses cannot exceed the total limit.`
 
 ### Schedule
 
 | Field | Type | Notes |
 |---|---|---|
-| Starts at | Date and time | Before this moment the coupon is not active |
-| Expires at | Date and time | After this moment the coupon is not active |
+| Start date and Start time | Date and time | Before this moment the coupon is not active. Leave empty to start now |
+| End date and End time | Date and time | After this moment the coupon is not active. Leave empty for a coupon that never expires |
 
-Both are entered in your own local time and stored in the store's timezone, so a coupon set to expire at midnight expires at midnight as the store sees it. The editor rejects an expiry that is not after the start.
+Both are entered in your own local time and stored in the store's timezone, so a coupon set to expire at midnight expires at midnight as the store sees it. The editor rejects an expiry that is not after the start with `Expiry must be after the start date.`
 
 A coupon is considered active only when its status is Active **and** the current time is inside the schedule. A coupon left with no dates is active as long as its status is.
+
+### Summary
+
+The **Summary** card beside the editor says what the coupon does in plain words, one line at a time, and updates as you type. For example:
+
+- 15% off the order
+- Free shipping
+- Only on 3 products
+- Not on items already on sale
+- Minimum spend $50.00
+- For 2 customer emails only
+- Can be used 100 times in total
+- 1 use per customer
+- Cannot be combined with other coupons
+
+A fixed product discount reads *$5.00 off each product it applies to*, a coupon with both spend limits reads *Orders from $50.00 to $200.00*, and a coupon with no total limit says *No limit on total uses*. Before an amount or free shipping is set, it says *No discount set yet*.
+
+### On subscriptions
+
+With Pro's Subscriptions add-on on, the editor also has an **On subscriptions** card. **Applies to** chooses **The first payment only** (the default), **The first few payments** (then give the **Number of payments**, 2 or more, counting the first) or **Every payment**. See [Subscriptions](/addons/subscriptions).
 
 ## The three discount types
 
@@ -186,7 +218,7 @@ An order stores the comma-joined codes that were used and the discount amount as
 
 ## Coupon REST endpoints
 
-Reading requires store-view permission; writing requires store-manage.
+Reading requires store-view permission; writing requires store-manage. Creating or duplicating a 100% percentage coupon also needs the finance permission.
 
 | Method | Route | Notes |
 |---|---|---|
@@ -195,6 +227,8 @@ Reading requires store-view permission; writing requires store-manage.
 | POST | `/coupons` | Create |
 | PUT | `/coupons/{id}` | Update. Fields you omit are left alone |
 | DELETE | `/coupons/{id}` | Delete |
+| POST | `/coupons/{id}/duplicate` | Copy a coupon. The copy is inactive and has a new code |
+| POST | `/coupons/bulk` | `ids` (up to 500) and `action`: `activate`, `deactivate` or `delete`. Used coupons are skipped on delete |
 | POST | `/cart/coupons` | Public: apply a code to the current cart |
 | DELETE | `/cart/coupons/{code}` | Public: remove an applied code |
 

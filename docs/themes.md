@@ -1,6 +1,6 @@
 ---
 title: Themes & template overrides
-description: What Ambikly can and cannot be overridden with. Three email templates support theme overrides; storefront markup is inline and customizable through CSS and filters only.
+description: What your theme can change in Ambikly. Copy the product card, an email, the invoice or the packing slip into yourtheme/ambikly/, and see outdated copies flagged. The rest is CSS, settings and filters.
 prev:
   text: Shortcodes
   link: /shortcodes
@@ -13,56 +13,70 @@ next:
 
 Ambikly works with any WordPress theme. The storefront is rendered by shortcodes and blocks inside your theme's normal page template, so your header, footer, container widths and typography all apply without configuration.
 
-What Ambikly does **not** have is a WooCommerce-style template hierarchy. This page is deliberately precise about where the line falls, because the difference matters a lot if you are planning customization work.
+Ambikly has a small set of templates your theme can copy and change: the product card, the emails, the invoice and the packing slip. The rest of the storefront is changed through settings, CSS and filters. This page is precise about where the line falls, because it matters when you plan customization work.
 
 ## What you can override, and what you cannot
 
 | Area | Override method |
 |---|---|
-| Transactional email markup | Theme template override — three templates, listed below |
-| Shop, product, cart, checkout, account, thank-you markup | **No template override.** CSS, block and shortcode attributes, and `ambikly_*` filters only |
-| Product card badges and buttons | `ambikly_*` filters |
-| Account tabs | `ambikly_*` filters and actions |
+| Product card (shop, search, categories, related products, the product grid and featured product blocks, recently viewed) | Theme template copy: `shop/product-card.php` |
+| Transactional emails | Theme template copies: header, footer, order email body, add-on email body |
+| Invoice and packing slip | Theme template copies: `documents/invoice.php`, `documents/packing-slip.php` |
+| Product page | Design your own [product page layout](/page-builders#design-one-page-as-the-product-page) with blocks or a page builder |
+| Cart and checkout | **No template copy.** CSS, block settings and `ambikly_*` filters and actions |
+| Shop, account and thank-you markup | CSS, block, widget and shortcode settings, and `ambikly_*` filters |
 | Product URLs | `ambikly_product_permalink` filter |
-| Colors, spacing, layout | Your theme's CSS |
+| Colors, button corners | <span class="screen-path">Settings → Storefront appearance</span>, then your theme's CSS |
 
-::: danger There is no storefront template-override system
-The plugin ships exactly **three** template files, and all three are email templates. Shop, product, cart, checkout, account and thank-you markup is generated inline in PHP. Copying a file into `your-theme/ambikly/` will not change any storefront page, because there is no storefront template file to copy.
+::: info Why there is no cart or checkout template
+The browser redraws the cart and checkout after every change, so a PHP copy would be replaced the moment a shopper touched a quantity. Change them through their filters and actions and through CSS.
 :::
 
 ## The template loader
 
-The loader function is `ambikly_locate_template()`. It resolves a template name through WordPress's own `locate_template()`, which checks the child theme first and then the parent theme:
+Every template is looked up with WordPress's own `locate_template()`, which checks the child theme first and then the parent theme:
 
 <ol class="step-list">
   <li><code>{child-theme}/ambikly/{template}</code></li>
   <li><code>{parent-theme}/ambikly/{template}</code></li>
-  <li>The plugin's own <code>templates/{template}</code></li>
+  <li>The plugin's own copy</li>
 </ol>
 
-The first file that exists wins. The resolved path then passes through the `ambikly_locate_template` filter, so a plugin can redirect a template somewhere else entirely.
+The first file that exists wins. The resolved path then passes through the `ambikly_locate_template` filter, so a plugin can supply its own. Before a template runs, its variables pass through `ambikly_template_args`, and `ambikly_before_template_part` and `ambikly_after_template_part` fire around it.
 
-`ambikly_get_template()` wraps the loader: it locates the file, extracts any named arguments into scope, fires `ambikly_before_template_part`, includes the file, and fires `ambikly_after_template_part`. If the located file does not exist it calls `_doing_it_wrong()` and renders nothing rather than fataling.
+For emails, the same lookup is available as `ambikly_locate_template()` and `ambikly_get_template()`. Both are declared inside `if (!function_exists())` guards, so a theme can replace either one by declaring it first.
 
-Both functions are declared inside `if (!function_exists())` guards, so a theme can replace either one wholesale by declaring it first.
+## The templates you can override
 
-## The three templates you can override
-
-These are the only template files in the plugin.
-
-| Template | Plugin path | Child theme override path |
+| Template | Plugin file | Your copy |
 |---|---|---|
-| Email header | `templates/emails/header.php` | `your-child-theme/ambikly/emails/header.php` |
-| Email footer | `templates/emails/footer.php` | `your-child-theme/ambikly/emails/footer.php` |
-| Order notification body | `templates/emails/order/notification.php` | `your-child-theme/ambikly/emails/order/notification.php` |
+| Product card | `templates/shop/product-card.php` | `yourtheme/ambikly/shop/product-card.php` |
+| Email header | `templates/emails/header.php` | `yourtheme/ambikly/emails/header.php` |
+| Email footer | `templates/emails/footer.php` | `yourtheme/ambikly/emails/footer.php` |
+| Order email body | `templates/emails/order/notification.php` | `yourtheme/ambikly/emails/order/notification.php` |
+| Add-on email body (affiliate, vendor, abandoned cart and other add-on emails) | `templates/emails/store/notification.php` | `yourtheme/ambikly/emails/store/notification.php` |
+| Invoice | `src/Templates/invoice.php` | `yourtheme/ambikly/documents/invoice.php` |
+| Packing slip | `src/Templates/packing-slip.php` | `yourtheme/ambikly/documents/packing-slip.php` |
 
-To override one, copy the file from the plugin into your child theme at the matching path under an `ambikly/` folder and edit your copy. Keep the folder structure — `emails/order/notification.php`, not `notification.php`.
+To override one, copy the file from the plugin into your child theme at the path in the last column and edit your copy. Keep the folder structure: `ambikly/shop/product-card.php`, not `ambikly/product-card.php`.
 
-<div class="ui-tip"><strong>Tip:</strong> Override the header and footer to wrap every transactional email in your own branding once, rather than editing message bodies individually. Message text itself is editable without any code — see <a href="/emails">Emails</a>.</div>
+Each template's comment block lists the variables it receives. In the product card, keep the class names and the `data-ambikly-*` attributes: the add-to-cart button, Quick View, Compare and Wishlist find the card by them.
+
+### Outdated copies are flagged
+
+Every template carries an `@version` line saying when its markup last changed (all are `1.2.0` in this release). When the plugin's version of a template is newer than your copy's, or your copy has no `@version` line, the copy is listed as outdated:
+
+- in a notice on the **Plugins**, **Themes** and **Dashboard** screens and on Ambikly's own screens: "Your theme overrides Ambikly templates that have changed.", with each file and both versions;
+- in the store checks on the Tools screen;
+- through `GET /ambikly/v1/system/template-overrides`.
+
+Compare your copy with the plugin's file of the same name and bring it up to date, or delete your copy to use Ambikly's own. After you update the copy, raise its `@version` line to match. A file under `yourtheme/ambikly/` that is not one of these templates (a typo, or a template that was removed) is listed too.
+
+<div class="ui-tip"><strong>Tip:</strong> Override the email header and footer to wrap every transactional email in your own branding once, rather than editing message bodies individually. Message text itself is editable without any code. See <a href="/emails">Emails</a>.</div>
 
 ## Customizing the storefront
 
-With no templates to copy, storefront customization comes down to three things: CSS, attributes, and filters.
+Beyond the product card, storefront customization comes down to three things: CSS, settings, and filters.
 
 ### 1. CSS
 
@@ -87,11 +101,11 @@ The classes you will use most:
 | `.ambikly-pagination` / `.ambikly-page` | Pagination nav and links. |
 | `.ambikly-reviews__list` / `.ambikly-review` | Reviews list and one review. |
 
-Put your rules in your theme's stylesheet or a child theme. There is **no** "Custom CSS" or "Custom JS" field in the plugin's settings screens that affects the storefront — nothing in the plugin reads such a value.
+Put your rules in your theme's stylesheet or a child theme. The plugin has no "Custom CSS" field. The accent color and button corners are set under <span class="screen-path">Settings → Storefront appearance</span>.
 
-### 2. Block and shortcode attributes
+### 2. Block, widget and shortcode settings
 
-Columns, products per page, whether the sort and search controls appear, cart layout, media position, CTA labels — a lot of what looks like it needs a template change is a shortcode attribute. Check [Shortcodes](/shortcodes) and [Blocks & store pages](/blocks) before writing any PHP.
+Columns, products per page, whether the filters, sort and search controls appear, cart layout, media position, button labels: a lot of what looks like it needs a template change is a setting. Check [Blocks & store pages](/blocks), [Page builders](/page-builders) and [Shortcodes](/shortcodes) before writing any PHP.
 
 ### 3. Filters and actions
 
@@ -163,22 +177,22 @@ Then style the new badge with the class the plugin generates for it:
 
 ## Using Ambikly in a block theme
 
-Block themes work, with one thing to plan around: Ambikly's blocks have no editor UI, so a full-site-editing template is usually easier to build with shortcodes.
+Block themes work with the blocks directly. Every Ambikly block is in the inserter under **Ambikly**, with its settings in the sidebar and a live preview.
 
 <ol class="step-list">
-  <li>Leave the five store pages exactly as the activation seeder created them — a page each holding <code>[ambikly_shop]</code>, <code>[ambikly_cart]</code>, <code>[ambikly_checkout]</code>, <code>[ambikly_account]</code> and <code>[ambikly_thank_you]</code>.</li>
-  <li>Make sure your theme's <strong>Page</strong> template renders <code>post_content</code> full-width enough for a product grid and a two-column cart.</li>
-  <li>For a cart icon in the site header, edit your <strong>Header</strong> template part and add the mini-cart block through the code editor: <code>&lt;!-- wp:ambikly/mini-cart {"showSubtotal":true} /--&gt;</code>.</li>
-  <li>For product listings elsewhere — a home page featured row, a landing page — use a <strong>Shortcode</strong> block with <code>[ambikly_shop]</code> and its attributes, rather than the product grid block. You get an editable attribute string instead of hand-written JSON.</li>
+  <li>Leave the five store pages as the activation seeder created them, or rebuild them from the matching blocks (Shop with filters, Cart, Checkout, Customer Account, Order received). See <a href="/blocks#which-block-belongs-on-which-store-page">which block belongs on which page</a>.</li>
+  <li>Make sure your theme's <strong>Page</strong> template gives the content enough width for a product grid and a two-column cart.</li>
+  <li>For a cart icon in the site header, add the <strong>Mini Cart</strong> block (and the <strong>Account button</strong> block, if you want one) to your <strong>Header</strong> template part. Without a mini cart, the storefront shows a <a href="/store-pages#floating-cart-button">floating cart button</a> instead.</li>
+  <li>For a product page of your own design, build a page from <strong>Product part</strong> blocks and turn on <strong>Use as the product page</strong>. See <a href="/blocks#build-the-product-page-from-blocks">Build the product page from blocks</a>.</li>
 </ol>
 
-<div class="ui-warn"><strong>Careful:</strong> Do not build a custom FSE template for "single product". There is no product post type and no product template in the hierarchy — product pages are the Shop page rendering a different shortcode branch based on the <code>?ambikly_product=</code> query string.</div>
+<div class="ui-warn"><strong>Careful:</strong> Do not build a site-editor template for "single product". There is no product post type and no product template in the hierarchy. A product page is either the Shop page drawing the product (from <code>?ambikly_product=</code>) or your product page layout, which is an ordinary page.</div>
 
 ## Overriding an email template
 
-The three templates are the one place a real file override applies, so here is what you get inside them.
+Here is what you get inside the email templates.
 
-The order notification body is rendered with the order in scope and its content passed through the smart-tag parser. Smart tags are `{{double_brace_tokens}}` replaced at send time, and this is the complete built-in set:
+The order email body is rendered with the order in scope and its content passed through the smart-tag parser. Smart tags are `{{double_brace_tokens}}` replaced at send time. These are the core order tags; each email has more of its own (refund, status change, stock and digest tags), listed on [Emails](/emails):
 
 | Smart tag | Value |
 |---|---|
@@ -202,7 +216,7 @@ Add your own with the `ambikly_all_smart_tags` filter — it receives the tag ma
   <li>Send a test order to yourself and check the result in a real email client, not just a browser.</li>
 </ol>
 
-<div class="ui-tip"><strong>Tip:</strong> Override the header and footer, not the notification body. Message text is editable from <span class="screen-path">Ambikly → Emails</span> without any code, and a merchant editing copy there should not have to touch a PHP file you own.</div>
+<div class="ui-tip"><strong>Tip:</strong> Override the header and footer, not the notification body. Message text is editable under <span class="screen-path">Settings → Emails &amp; notifications</span> without any code, and a merchant editing copy there should not have to touch a PHP file you own.</div>
 
 ## Practical advice for theme authors
 
@@ -215,5 +229,5 @@ Add your own with the `ambikly_all_smart_tags` filter — it receives the tag ma
 ## Where to go next
 
 - [Hooks & filters](/developers/hooks) — the complete hook reference, including the order, cart, checkout and email hooks not listed here.
-- [Template overrides](/developers/templates) — the loader in more detail, and the exact contents of the three email templates.
+- [Template overrides](/developers/templates) — the loader in more detail.
 - [Emails](/emails) — editing email content without touching a template file.

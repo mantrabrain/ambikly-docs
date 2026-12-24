@@ -1,6 +1,6 @@
 ---
 title: Inventory & stock
-description: How Ambikly tracks stock — managed and unmanaged products, stock status, thresholds, the atomic decrement that prevents overselling, and the low-stock alerts.
+description: How Ambikly tracks stock — managed and unmanaged products, thresholds, holding stock for unpaid orders, the Stock & prices grid, stock history, the atomic decrement that prevents overselling, and the low-stock alerts.
 prev:
   text: Categories, tags & brands
   link: /categories
@@ -34,41 +34,50 @@ The digital product editor sends `manage_stock = 0`, `stock_quantity = null` and
 
 <ol class="step-list">
   <li>Open a physical product in <span class="screen-path">Ambikly → Products</span>.</li>
-  <li>Click the <strong>Inventory &amp; stock</strong> row to open its drawer.</li>
-  <li>Set <strong>Track stock levels</strong>, the quantity, and a low-stock threshold if you want one.</li>
-  <li>Click <strong>Save</strong> in the drawer, then <strong>Save changes</strong> on the product.</li>
+  <li>In the <strong>Inventory</strong> card, turn on stock tracking, then set <strong>Quantity</strong> and, if you want one, <strong>Low stock alert at</strong>.</li>
+  <li>Choose what happens <strong>When sold out</strong>, then click <strong>Save changes</strong> on the product.</li>
 </ol>
 
 | Field | Stored as | Notes |
 |---|---|---|
-| Track stock levels | `manage_stock` | On by default for new products. |
-| Quantity in stock | `stock_quantity`, int | Only shown when tracking is on. |
-| Low stock alert | Product meta `low_stock_threshold` | Per-product override. Clearing the field deletes the meta row and falls back to the global value. |
-| Stock status | `stock_status` | `instock`, `outofstock` or `onbackorder`. |
-| When sold out | *nothing* | See the backorders section below. |
+| SKU (product code) | `sku` | Your own reference. Customers never see it. |
+| Track stock | `manage_stock` | On for new products while **Track stock on new products** is on in Settings (it is by default). |
+| Quantity | `stock_quantity`, int | Only shown when tracking is on. |
+| Low stock alert at | Product meta `low_stock_threshold` | Per-product override. Clearing the field falls back to the store's threshold. |
+| Stock status | `stock_status` | `instock`, `outofstock` or `onbackorder`, for a product whose units are not tracked. |
+| When sold out | *nothing* | See [Backorders](#backorders). |
 
-Variations carry their own `manage_stock`, `stock_quantity` and `stock_status`. See [Variations](/variations).
+The card's **Stock history** link opens every change to this product's stock in a drawer. See [Stock history](#stock-history).
+
+Variations carry their own `manage_stock`, `stock_quantity` and `stock_status`, and can be edited right in the product's variant list. See [Variations](/variations).
 
 ## Stock status values
 
 | Value | Meaning with tracking on | Meaning with tracking off |
 |---|---|---|
-| `instock` | Maintained automatically — set whenever the quantity is above 0 | Product is purchasable |
-| `outofstock` | Maintained automatically — set whenever the quantity reaches 0 | Product is not purchasable |
+| `instock` | Maintained automatically, set whenever the quantity is above 0 | Product is purchasable |
+| `outofstock` | Maintained automatically, set whenever the quantity reaches 0 | Product is not purchasable |
 | `onbackorder` | Overwritten by the next stock movement | Product is **not** purchasable |
 
 With tracking on, you rarely set the status yourself: every decrement and restore recalculates it in the same SQL statement.
 
-## Thresholds
+## Store-wide inventory settings
 
-| Setting | Where | Default |
+Under <span class="screen-path">Ambikly → Settings → Products &amp; inventory → Inventory</span>:
+
+| Setting | Default | What it does |
 |---|---|---|
-| Global low-stock threshold | <span class="screen-path">Ambikly → Settings → Store</span> → Low Stock Threshold | `5` |
-| Per-product threshold | Product editor → Inventory & stock → Low stock alert | Falls back to the global value |
+| **Track stock on new products** | On | New products start with stock tracking on. Each product can still turn it off; products already made keep what they have. |
+| **Low stock threshold** | `5` | At or below this many units a product is low on stock: the Products list badge, "Only 3 left" on the product page and the low-stock email. A product's own **Low stock alert at** wins. |
+| **Out-of-stock products in the shop** | Show them, marked out of stock | Or **Hide them from the shop**. Hidden products stay reachable by their own link and come back when restocked. |
+| **Keep stock history for** | 365 days | Days each stock change stays in Stock & prices → History and on the product. Minimum 30. Older changes are removed once a day. |
+| **Hold stock for unpaid orders** | Off | See [Holding stock for unpaid orders](#holding-stock-for-unpaid-orders). |
 
-The threshold drives the low-stock **email alert** only. It does not gate purchases, and it is not what the Products list's "Low" badge uses — that badge is hard-coded to highlight anything below 10.
+The threshold does not gate purchases. It decides when a product counts as low.
 
-<div class="ui-warn"><strong>Careful:</strong> three other fields in the same Settings panel are stored but never read by anything: <strong>Enable Stock Management</strong>, <strong>Out of Stock Threshold</strong> and <strong>Hold Stock (minutes)</strong>. Turning Enable Stock Management off does not disable per-product tracking, no out-of-stock threshold other than zero is honored, and there is no stock-holding or reservation window at checkout. Only Low Stock Threshold has a reader.</div>
+## Holding stock for unpaid orders
+
+An order takes its stock when it is placed. With **Hold stock for unpaid orders** on, an order still unpaid after **Minutes to hold** (60 by default) is cancelled and its stock put back. Card and PayPal orders are covered; cash on delivery and company invoices never are. Check and bank transfer orders are left alone unless you tick them under **Also cancel unpaid orders paid by**, because those payments often take days to arrive.
 
 ## When stock moves
 
@@ -76,11 +85,12 @@ The threshold drives the low-stock **email alert** only. It does not gate purcha
 |---|---|
 | `ambikly_order_created` | Stock is decremented for every non-downloadable line item |
 | Status changes from `pending`, `processing`, `on-hold` or `completed` to `cancelled` or `failed` | Stock is restored, once |
-| `ambikly_order_refunded` with payment status `refunded` | Stock is restored, once |
+| The order is fully refunded | Stock still held by the order is restored, once |
+| A refund of individual lines | Those units go back on sale when the refund says to restock them; see [Refunds & cancellations](/refunds) |
 
 Stock leaves your inventory the moment the order row exists, before payment clears. A customer who abandons a redirect gateway has already taken the stock until the order is moved to `failed` or `cancelled`.
 
-Partial refunds do **not** restore stock. Only a full refund does.
+A whole-order restore never gives back units that a line refund already dealt with, so nothing is restocked twice.
 
 ### What is skipped
 
@@ -132,75 +142,77 @@ A restore also logs `Stock restored for order #1024.`
 
 <div class="ui-warn"><strong>Careful:</strong> backorders are not implemented in the free core.
 <br><br>
-The product editor's <strong>When sold out</strong> dropdown (Block purchase / Allow, warn customer / Allow silently) is sent on save as <code>backorders</code>, but there is no such column and nothing reads the value.
+The product editor's <strong>When sold out</strong> dropdown (Stop selling / Keep selling, and tell the customer it is on backorder / Keep selling) is sent on save as <code>backorders</code>, but there is no such column and nothing on the server reads the value.
 <br><br>
-The <strong>Enable Backorders</strong> toggle in <span class="screen-path">Ambikly → Settings → Store</span> is stored and never read.
-<br><br>
-The <code>onbackorder</code> stock status saves and round-trips, but it does not make a product purchasable — with tracking off, only <code>instock</code> is purchasable, and with tracking on the quantity decides. With tracking on, the next stock movement overwrites <code>onbackorder</code> anyway.</div>
+The <code>onbackorder</code> stock status saves and round-trips, but it does not make a product purchasable: with tracking off, only <code>instock</code> is purchasable, and with tracking on the quantity decides. With tracking on, the next stock movement overwrites <code>onbackorder</code> anyway.</div>
 
-If you need to keep selling past zero today, turn **Track stock levels** off for that product and set the status by hand.
+If you need to keep selling past zero today, turn stock tracking off for that product and set the status by hand.
 
 ## Low-stock and out-of-stock alerts
 
-Alerts fire on `ambikly_order_paid`, after the decrement has already happened on order creation. For each line item on the paid order Ambikly:
+Alerts are checked when an order takes stock (`ambikly_order_created`). For each line that tracks stock (a variation's own stock for a variation line), Ambikly compares the new quantity with the threshold, the product's own **Low stock alert at** if set, otherwise the store's **Low stock threshold**, and sends:
 
-<ol class="step-list">
-  <li>Skips the item if it is downloadable or has no product.</li>
-  <li>Loads the product and skips it if <strong>Track stock levels</strong> is off.</li>
-  <li>Resolves the threshold: the product's own <code>low_stock_threshold</code> meta if set, otherwise the global Settings value.</li>
-  <li>Sends an <strong>out of stock</strong> alert when the quantity is 0 or below, or a <strong>low stock</strong> alert when the quantity is above 0 and at or below the threshold.</li>
-</ol>
+| Email | When | Default subject |
+|---|---|---|
+| **Out of stock** | The quantity is 0 or below | `[Your Store] Out of stock: Blue Hoodie` |
+| **Low stock** | The quantity is above 0 and at or below the threshold | `[Your Store] Low stock: Blue Hoodie (3 left)` |
 
-### The emails
-
-| Level | Subject |
-|---|---|
-| Out of stock | `[Your Store] Out of stock: Blue Hoodie` |
-| Low stock | `[Your Store] Low stock: Blue Hoodie (3 left)` |
-
-The body reads *Stock level for "Blue Hoodie" (SKU AK-1042) is now 3.* followed by a **Manage product** link straight into the product editor. Both are sent as HTML from the store's configured From name and address.
-
-<div class="ui-warn"><strong>Careful:</strong> these two alerts are hard-coded. They are not among the four editable transactional templates in <span class="screen-path">Ambikly → Emails</span> and cannot be re-worded or re-designed there. See <a href="/emails">Emails</a>.</div>
+Both are store emails on <span class="screen-path">Ambikly → Settings → Emails &amp; notifications</span>, each with its own switch, subject, wording, preview and test send. They obey **Disable all emails**, use the store's header and sender, and are written in the activity log. Both are on by default. See [Emails](/emails).
 
 ### The throttle
 
-Before sending, Ambikly checks a transient named `ambikly_low_stock_sent_{level}_{productId}` and skips the send if it exists. After sending, it sets that transient for **6 hours**.
-
-The key includes the level, so one product can emit at most one low-stock email and one out-of-stock email per 6 hours. A flurry of orders on the same product produces one alert, not one per order.
-
-A successful send fires `do_action('ambikly_inventory_alert_sent', $level, $product, $qty)`.
+At most one low-stock email and one out-of-stock email per product (or variation) every **6 hours**, so a run of orders on the same product sends one alert, not one per order. A successful send fires `do_action('ambikly_inventory_alert_sent', $level, $product, $qty)`.
 
 ### Who receives them
 
-Resolution order:
+The store's admin email recipient from the Emails screen. An older `inventory` settings group, which has no screen, is still read: its `recipient` sends the alerts to that address instead, and `send_low_stock` or `send_out_of_stock` set to `false` keeps them off.
 
-1. `ambikly_settings_inventory` → `recipient`
-2. `ambikly_settings_emails` → `admin_email`
-3. WordPress's own `admin_email` option
+Any error inside the check is logged and swallowed, so a mail failure never breaks an order.
 
-<div class="ui-warn"><strong>Careful:</strong> the <code>inventory</code> settings group has no admin screen at all. Its <code>recipient</code>, <code>send_low_stock</code> and <code>send_out_of_stock</code> values can only be written directly to the database. Left alone, both alert types are on and mail goes to the address from <span class="screen-path">Ambikly → Settings → Emails</span>, or failing that WordPress's admin email.</div>
+## Stock & prices
 
-If no recipient resolves at all, the scan exits without sending. Any error inside the scan is logged and swallowed, so a mail failure never breaks an order.
+<span class="screen-path">Ambikly → Products → Stock &amp; prices</span> lists every product and variant in one grid: product, SKU, price, sale price, **Track stock** and stock (or availability, for an untracked row). Filter by **All**, **Low stock**, **Out of stock** or **Not tracked**, or search by name or SKU.
 
-## Editing stock in bulk
+<ol class="step-list">
+  <li>Type new prices, SKUs and stock straight into the grid. A variable product's own row says "Prices and stock are set on each variant below"; a digital product's price says "Set on its plans".</li>
+  <li>The save button counts your edits: <strong>Save 3 changes</strong>. <strong>Discard changes</strong> drops them.</li>
+  <li>Each edit is checked before saving: a price like 19.99, a sale price lower than the price, a whole number of stock. If anything fails, <strong>Nothing was saved</strong> says why.</li>
+</ol>
 
-There is no bulk stock editor on the Products screen — its bulk actions are limited to status changes, export and delete.
+Stock is saved as a **change from the number the grid showed**, not as a fixed number. If two units sell while the grid is open and you type 10 over a shown 12, the product ends at 8: the two units sold are kept, and the difference you typed is added or taken away.
 
-Two practical routes:
+### Stock history
 
+Switch the grid to **History** (the **Stock & prices / History** control at the top) for every change to a tracked stock count, store-wide. A product's own history is under **Stock history** in its Inventory card.
+
+| Column | What it shows |
+|---|---|
+| Product / Date | Which product (store-wide view) and when |
+| Variant | Which variant, when the product has variants |
+| Changed by | What made the change: Order placed, Order cancelled, Order refunded, Refund restock, Order edited, Product editor, Product created, Stock & prices, Bulk edit, Import, Migration, REST API, WP-CLI, Add-on or Other, with the person when there was one |
+| Change | Units added or removed |
+| Stock | The count before and after |
+| Order | The order, when an order moved the stock |
+| Note | Any note recorded with the change |
+
+Filter by variant, by **Changed by**, by **All changes / Added / Removed**, by a **From** and **To** date, or search by product, SKU or note. **Export CSV** downloads up to 5,000 rows, newest first. Changes are kept for 365 days by default; set **Keep stock history for** under <span class="screen-path">Ambikly → Settings → Products &amp; inventory</span>.
+
+### Other bulk routes
+
+- **Bulk edit** on the Products screen changes stock and prices for the selected products. See [Products](/products#bulk-actions).
 - **CSV round-trip.** Export the catalog, edit `stock_quantity`, `stock_status` and `manage_stock` in a spreadsheet, and re-import. Rows match by SKU. See [Import & export (CSV)](/import-export).
-- **The API.** `PUT /ambikly/v1/products/{id}` accepts `stock_quantity`, `stock_status`, `manage_stock` and `low_stock_threshold`. For variations, `PUT /ambikly/v1/products/{product_id}/variations/{id}`.
+- **The API.** `PUT /ambikly/v1/products/{id}` accepts `stock_quantity`, `stock_status`, `manage_stock` and `low_stock_threshold`. For variations, `PUT /ambikly/v1/products/{product_id}/variations/{id}`. AI agents use the **Update stock** ability; see [AI agents & MCP](/ai-agents).
 
-<div class="ui-warn"><strong>Careful:</strong> a CSV import or a <code>PUT</code> writes the quantity directly. Neither goes through the atomic adjust path, so an import that lands at the same moment as a checkout can overwrite a decrement. Import stock changes when the store is quiet.</div>
+<div class="ui-warn"><strong>Careful:</strong> a CSV import or a <code>PUT</code> writes the quantity directly, unlike the Stock &amp; prices grid. An import that lands at the same moment as a checkout can overwrite a decrement. Import stock changes when the store is quiet.</div>
 
 ## Reading stock
 
 | Where | What it shows |
 |---|---|
-| Products list, Stock column | In Stock / Out of Stock / Low (n) / In Stock (n) — the "Low" cut-off is hard-coded at 10 |
-| Product editor, Inventory row summary | "N units in stock", "Stock tracking on", or "Not tracking stock", plus an **Out of stock** badge at zero |
+| Products list, Stock column | In stock, Low stock or Out of stock, using the product's threshold or the store's |
+| Stock & prices | Every product and variant, with its stock and status |
 | `GET /ambikly/v1/products` | `stock_quantity`, `stock_status`, `manage_stock` and the resolved `low_stock_threshold` |
-| Storefront product card | Add to Cart is disabled and relabelled **Out of stock** |
+| Storefront product card | Add to Cart is disabled and relabeled **Out of stock** |
 | Storefront product page | Same, plus `schema.org` availability of `InStock` or `OutOfStock` |
 
 ## For developers
@@ -217,15 +229,15 @@ See [Hooks & filters](/developers/hooks) for `ambikly_order_created`, `ambikly_o
 |---|---|
 | Stock dropped before the customer paid | By design. The decrement runs on order creation. Move abandoned orders to `failed` or `cancelled` to get the stock back. |
 | Stock did not come back after a cancellation | The transition must come **from** `pending`, `processing`, `on-hold` or `completed`. Cancelling an already-cancelled or already-failed order does nothing. |
-| Stock did not come back after a refund | Only a full refund restores. Partial refunds do not. |
+| Stock did not come back after a refund | A line refund restocks only when it is told to. A full refund restores what the order still holds. |
 | Restore ran only once across several cancel cycles | Correct. The `stock_restored` order-meta flag guarantees one restore per order. |
 | Quantity went negative | It cannot. A decrement past zero is clamped to zero and an oversold order note is written. |
-| Low-stock email never arrived | Tracking is off for that product, the quantity is above the threshold, the 6-hour throttle is still live, no recipient resolved, or the order never reached `paid`. |
+| Low-stock email never arrived | Tracking is off for that product, the quantity is above the threshold, the 6-hour throttle is still live, or the email is switched off on the Emails screen. |
 | Changing the global threshold changed nothing | Check for a per-product **Low stock alert** value — it wins over the global. |
-| A product shows Low in the list but sends no alert | The list badge uses a fixed cut-off of 10; alerts use the threshold. |
 
 ## Next
 
 - [Import & export (CSV)](/import-export) — bulk stock edits through a spreadsheet.
+- [Settings reference](/settings) — the Products & inventory screen.
 - [Orders](/orders) — the statuses that move stock.
 - [Refunds & cancellations](/refunds) — when a refund restores stock.

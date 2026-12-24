@@ -18,7 +18,7 @@ const { addons, categories } = JSON.parse(readFileSync(resolve(root, 'data/addon
 const outDir = resolve(root, 'docs/addons')
 mkdirSync(outDir, { recursive: true })
 
-const PRICE = { yearly: '199', lifetime: '549' }
+const PRICE = { yearly: '99', lifetime: '199', agencyYearly: '249', agencyLifetime: '599' }
 
 /** Escape for a YAML double-quoted scalar. */
 const yaml = (s) => String(s).replace(/\\/g, '\\\\').replace(/"/g, '\\"')
@@ -74,7 +74,9 @@ description: "${yaml(desc)}"
   md += `  <li>Make sure <strong>Ambikly Pro</strong> is active and your license is activated under <span class="screen-path">Ambikly → Settings → License</span>.</li>\n`
   md += `  <li>Go to <span class="screen-path">Ambikly → Add-ons</span>, find <strong>${a.name}</strong> and switch it on. There is nothing else to install.</li>\n`
   if (a.settings?.length) {
-    md += `  <li>Open its settings panel and set the options listed below.</li>\n`
+    md += a.settingsAt
+      ? `  <li>Go to <span class="screen-path">${a.settingsAt}</span> and set the options listed below.</li>\n`
+      : `  <li>Open its settings panel and set the options listed below.</li>\n`
   }
   if (a.storefront?.length) {
     md += `  <li>Visit your storefront to confirm the new surface appears: ${a.storefront[0].toLowerCase()}.</li>\n`
@@ -86,7 +88,9 @@ description: "${yaml(desc)}"
     // A table with a filler second column reads worse than a plain list.
     const described = a.settings.filter((s) => /\s+—\s+|:\s+/.test(s))
     md += `## Settings\n\n`
-    md += `Open the add-on's settings panel from <span class="screen-path">Ambikly → Add-ons → ${a.name}</span>.\n\n`
+    md += a.settingsAt
+      ? `After switching it on, set it up under <span class="screen-path">${a.settingsAt}</span>.\n\n`
+      : `Open the add-on's settings panel from <span class="screen-path">Ambikly → Add-ons → ${a.name}</span>.\n\n`
     if (described.length === a.settings.length) {
       md += `| Setting | What it controls |\n| --- | --- |\n`
       a.settings.forEach((s) => {
@@ -157,7 +161,7 @@ description: "${yaml(desc)}"
   md += `## Turning it off\n\n`
   md += `Switch the add-on off from <span class="screen-path">Ambikly → Add-ons</span>. Its settings and data stay in the database, so turning it back on restores exactly what you had. A lapsed license pauses it the same way — the store keeps selling on the free core, and nothing is deleted.\n\n`
 
-  md += `<div class="pro-callout">\n  <div class="pro-callout__head"><span class="pro-callout__badge">PRO</span><span class="pro-callout__title">${a.name} is part of Ambikly Pro</span></div>\n  <p class="pro-callout__desc">One license covers all ${addons.length} add-ons — $${PRICE.yearly} a year or $${PRICE.lifetime} once for a single site. Nothing here is sold separately.</p>\n  <a class="pro-callout__cta" href="https://ambikly.com/pricing/">See pricing →</a>\n</div>\n`
+  md += `<div class="pro-callout">\n  <div class="pro-callout__head"><span class="pro-callout__badge">PRO</span><span class="pro-callout__title">${a.name} is part of Ambikly Pro</span></div>\n  <p class="pro-callout__desc">One license covers all ${addons.length} add-ons — $${PRICE.yearly} a year or $${PRICE.lifetime} once for one site, or $${PRICE.agencyYearly} a year or $${PRICE.agencyLifetime} once for up to 10 sites with Agency. Nothing here is sold separately.</p>\n  <a class="pro-callout__cta" href="https://ambikly.com/pricing/">See pricing →</a>\n</div>\n`
 
   writeFileSync(resolve(outDir, `${a.slug}.md`), md)
 })

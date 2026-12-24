@@ -13,23 +13,23 @@ next:
 
 Everything you sell lives on one screen. This page covers the Products list — columns, search, filters, bulk actions — and every field in the product editor, for both product types that have an admin interface.
 
-Prices in examples use `$`. Your store's currency is set once in <span class="screen-path">Ambikly → Settings → Store</span> and every price field follows it.
+Prices in examples use `$`. Your store's currency is set once in <span class="screen-path">Ambikly → Settings → Store details</span> and every price field follows it.
 
 ## The Products screen
 
-Open <span class="screen-path">Ambikly → Products</span>. The list shows 50 products per page, newest first.
+Open <span class="screen-path">Ambikly → Products</span>. The list shows 50 products per page by default, newest first. Under the table, **Per page** sets 25, 50 or 100 rows and **Page** jumps straight to a page number.
+
+The status tabs above the list are **All**, **Published**, **Drafts** and, once something has been deleted, **Trash**, each with its count.
 
 ### Toolbar
 
 | Control | What it does |
 |---|---|
-| Search | Matches `name`, `sku`, `description` and `short_description`. Waits 500 ms after you stop typing, then resets to page 1. |
-| All Categories | Filters by the product's single category. |
-| All Types | `Physical` or `Digital` only. No other type is offered here. |
-| All Status | `Published` or `Draft`. |
+| Search | Matches name, SKU and description. Waits until you stop typing, then resets to page 1. |
+| Filters | Category (**All categories**), product type (**All types**, Physical, Digital) and stock (**All stock**, In stock, Low stock, Out of stock). Each active filter shows as a chip you can remove. |
 | Columns | Toggles optional columns on and off. |
-| Export | Downloads a product CSV using the Status and Type filters currently set. See [Import & export (CSV)](/import-export). |
-| Add New Product | Opens the "What are you selling?" dialog. |
+| Export | Downloads a product CSV using the filters currently set. See [Import & export (CSV)](/import-export). |
+| Add product | Opens the "What are you selling?" dialog. |
 
 ### Columns
 
@@ -37,54 +37,54 @@ Open <span class="screen-path">Ambikly → Products</span>. The list shows 50 pr
 |---|---|---|---|
 | Product | Yes (always) | Yes | Thumbnail, name, and the short description underneath. |
 | SKU | Yes | Yes | `—` when the product has none. |
-| Type | Yes | Yes | Badge showing the stored `type` value. |
-| Price | Yes | Yes | Strikes the regular price and shows the sale price in red when a sale price is lower. |
-| Stock | Yes | Yes | See the badge rules below. |
+| Type | Yes | Yes | Badge showing the product's type. |
+| Price | Yes | Yes | Strikes the regular price and shows the sale price when a sale price is lower. A product with options shows its price range. |
+| Stock | Yes | Yes | In stock, Low stock or Out of stock. |
 | Status | No | Yes | Published / Draft pill. |
 | Category | No | No | Resolved from the category list. |
 | Date | No | No | Created date. |
 
-Your column choices are stored in your own browser under `ambikly_products_visible_columns`. They are per-browser, not per-user-account, and do not sync to another machine.
+Your column choices are stored in your own browser. They are per-browser, not per-user-account, and do not sync to another machine.
 
-The Stock badge reads:
-
-| Condition | Badge |
-|---|---|
-| Stock tracking off, or stock status is `instock` | In Stock |
-| Quantity is 0 | Out of Stock |
-| Quantity is below 10 | Low (n) |
-| Anything else | In Stock (n) |
-
-<div class="ui-warn"><strong>Careful:</strong> the "Low" cut-off in this badge is hard-coded at 10. It ignores both the per-product low-stock threshold and the global one in <span class="screen-path">Ambikly → Settings → Store</span>. Those two values drive the <a href="/inventory">low-stock alert emails</a>, not this badge.</div>
+The Stock badge counts a product as **Low stock** at or below its own **Low stock alert at** value, or the store's **Low stock threshold** (5 by default, under <span class="screen-path">Ambikly → Settings → Products &amp; inventory</span>). See [Inventory & stock](/inventory).
 
 ### Row actions
 
-Each row has View, Edit and Delete.
+Each row has **View details**, **Quick edit**, **View on site**, **Duplicate** and **Move to Trash** (some sit under the row's More actions menu). In the Trash the actions are **Restore** and **Delete permanently**.
 
-Delete asks for confirmation first. While the dialog opens, Ambikly calls `GET /products/{id}/usage` in the background and upgrades the message once the answer arrives: if the product appears on past orders, the dialog names the number of orders and warns that deleting it will not change those orders' totals but will break the link back to the product from them.
+### The product Trash
 
-Deleting a product also removes its rows from every child table: pricing plans, downloadable files, attributes, attribute values, variations, grouped-product links, product meta, product relationships, product terms, reviews, bundle rows and license keys. This is not reversible.
+Deleting a product moves it to the Trash first, as WordPress does with posts.
+
+- **A trashed product is off your store at once**: the shop, search, the product feeds, the sitemap and the public API no longer list it. Orders that include it keep working, because their lines carry their own name, SKU and price.
+- **Undo.** The "moved to the Trash" notice has an **Undo** button that restores it on the spot.
+- **Restore** puts back the status it had (published or draft). Its web address and SKU are freed while it is in the Trash, so you can reuse them for a new product; Restore puts each back when it is still free.
+- **Delete permanently** removes the product with its variants, files and reviews. It cannot be undone. **Empty Trash** does that for everything in the Trash.
+- **The Trash empties itself.** Each product is deleted for good 30 days after it was trashed; the list and the product page show the date. The period follows WordPress's `EMPTY_TRASH_DAYS` and the `ambikly_product_trash_days` filter. With `EMPTY_TRASH_DAYS` set to 0 a delete is permanent straight away.
 
 ### Bulk actions
 
-Select one or more rows and a bar appears under the filters.
+Select one or more rows and a bar appears under the list.
 
 | Action | What it does |
 |---|---|
-| Set to Published | Sets `status = published` on every selected product. |
-| Set to Draft | Sets `status = draft`. |
-| Export Selected | Exports only the selected product IDs to CSV. |
-| Delete Selected | Permanently deletes the selected products and all their child rows. |
+| Bulk edit | Changes the selected products together: regular price (set, or up or down by a percent or an amount), sale price (set, regular price minus a percent, or remove), stock (set, add or remove), status, featured and category. |
+| Set to published | Sets `status = published` on every selected product. |
+| Set to draft | Sets `status = draft`. |
+| Export selected | Exports only the selected products to CSV. |
+| Move to Trash | Moves the selected products to the Trash, with **Undo** in the notice. |
 
-Bulk delete asks for confirmation but does not run the order-usage check that a single delete does.
+In the Trash view the bulk actions are **Restore** and **Delete permanently**.
+
+For prices and stock across the whole catalog, including every variant, use <span class="screen-path">Ambikly → Products → Stock &amp; prices</span>. See [Inventory & stock](/inventory#stock-prices).
 
 ## Creating a product
 
 <ol class="step-list">
-  <li>Go to <span class="screen-path">Ambikly → Products</span> and click <strong>Add New Product</strong>.</li>
+  <li>Go to <span class="screen-path">Ambikly → Products</span> and click <strong>Add product</strong>.</li>
   <li>Type the product name. The field caps at 200 characters and shows a counter.</li>
   <li>Choose <strong>Physical product</strong> or <strong>Digital product</strong>.</li>
-  <li>Click <strong>Continue</strong>. Ambikly creates the product immediately as a draft and opens the editor.</li>
+  <li>Click <strong>Continue →</strong>. Ambikly creates the product immediately as a draft and opens the editor.</li>
 </ol>
 
 The product exists from that moment, as a draft. If you close the tab the draft stays in the list.
@@ -95,9 +95,9 @@ The `ambikly_products` table stores two separate fields: `type` is the base natu
 
 | `type` | `sub_type` | Admin UI | How to create it |
 |---|---|---|---|
-| `physical` | `simple` | Yes | Add New Product → Physical product |
+| `physical` | `simple` | Yes | Add product → Physical product |
 | `physical` | `variable` | Yes | Physical product, then switch Product type to "Product with variants" |
-| `digital` | `simple` | Yes | Add New Product → Digital product |
+| `digital` | `simple` | Yes | Add product → Digital product |
 | `external` | — | **No** | CSV import or the REST API only |
 | `grouped` | — | **No** | CSV import or the REST API only |
 | `bundle` | — | No | CSV import or the REST API only (the Bundles Pro add-on manages these) |
@@ -109,7 +109,7 @@ Switching an existing physical product between "Single product" and "Product wit
 
 ## The physical product editor
 
-The editor is one page. The main column holds cards; four of them open as side drawers.
+The editor is one page of cards: the main column holds the product's content, the right-hand column its status and organization.
 
 ### Product name
 
@@ -148,35 +148,37 @@ For a variable product, the base price is optional. Each variation carries its o
 
 With Ambikly Pro and the [AI Descriptions](/addons/ai-descriptions) add-on active, a generate card appears above the description fields.
 
-### Inventory & stock (drawer)
+### Inventory
 
 | Field | Stored as | Notes |
 |---|---|---|
-| Track stock levels | `manage_stock` | On by default. Off means the Stock status field alone decides availability. |
-| Quantity in stock | `stock_quantity` | Only shown when tracking is on. |
-| Low stock alert | Product meta `low_stock_threshold` | Per-product override of the global threshold. Clearing it deletes the meta row and falls back to the global value. |
-| Stock status | `stock_status` | `instock`, `outofstock` or `onbackorder`. |
+| SKU (product code) | `sku` | Your own reference. Customers never see it. Leave blank and Ambikly generates `SKU-000123` from the new row's ID. Unique across all products. |
+| Track stock | `manage_stock` | On by default for new products. Off means the stock status alone decides availability. |
+| Quantity | `stock_quantity` | Only shown when tracking is on. |
+| Low stock alert at | Product meta `low_stock_threshold` | Per-product override of the store's threshold. Clearing it falls back to the store's value. |
+| Stock status | `stock_status` | `instock`, `outofstock` or `onbackorder`, for a product that does not track units. |
 | When sold out | **Not stored** | See the warning below. |
 
-<div class="ui-warn"><strong>Careful:</strong> the "When sold out" dropdown (Block purchase / Allow, warn customer / Allow silently) is sent on save as <code>backorders</code>, but there is no <code>backorders</code> column and nothing on the server reads the value. Backorders are not implemented in the free core. The <code>onbackorder</code> stock status value saves and round-trips, but it does not make an out-of-stock product purchasable.</div>
+The card's **Stock history** link opens every change to this product's stock: what made it, the count before and after, who and when. See [Inventory & stock](/inventory#stock-history).
+
+<div class="ui-warn"><strong>Careful:</strong> the "When sold out" dropdown (Stop selling / Keep selling, and tell the customer it is on backorder / Keep selling) is sent on save as <code>backorders</code>, but there is no <code>backorders</code> column and nothing on the server reads the value. Backorders are not implemented in the free core. The <code>onbackorder</code> stock status value saves and round-trips, but it does not make an out-of-stock product purchasable.</div>
 
 Full behavior is on [Inventory & stock](/inventory).
 
-### Shipping (drawer)
+### Shipping
+
+"Used for shipping rates, the packing slip and the box an order goes in."
 
 | Field | Stored as | Notes |
 |---|---|---|
-| Weight | `weight`, decimal(8,2) | Label reads **lbs**. |
-| Length / Width / Height | `length` / `width` / `height`, decimal(8,2) | Label reads **inches**. |
-| Shipping class | **Not stored** | See the warning below. |
+| Weight | `weight` | In the store's weight unit, shown beside the field. |
+| Length / Width / Height | `length` / `width` / `height` | In the store's dimension unit. |
+| Shipping class | Product meta `shipping_class` | One of the classes you add under <span class="screen-path">Ambikly → Settings → Shipping</span>. A flat rate can charge extra for a class. |
+| Ships in | The packaging box | One of the boxes under <span class="screen-path">Settings → Shipping → Packaging</span>, or the store's default box. The order screen and packing slip show it with the packed weight. |
 
-<div class="ui-warn"><strong>Careful:</strong> two things in this drawer do not behave the way the labels suggest.
-<br><br>
-The unit labels are hard-coded to lbs and inches. The store's own <code>weight_unit</code> and <code>dimension_unit</code> (set in the setup wizard, defaults <code>kg</code> and <code>cm</code>) are ignored here. The numbers you type are stored raw, so decide on one unit and use it consistently.
-<br><br>
-The Shipping class dropdown is a fixed list of five options (No class, Standard, Express, Fragile, Oversized). It is sent as <code>shipping_class</code> on save, but there is no column for it and <code>ShippingService</code> never reads it. Choosing a class changes nothing about the rate a customer pays. See <a href="/shipping">Shipping</a> for what does affect rates.</div>
+A product with variants ships every variant in the same box unless you tick **Choose a box per variant** and pick a **Box per variant** for the ones that need another size ("Same as the product" keeps the product's box). Packaging presets, the default box and moving up to a bigger box are covered in [Shipping](/shipping).
 
-### Search engine optimisation (drawer)
+### Search engine listing
 
 | Field | Stored as | Front-end effect |
 |---|---|---|
@@ -193,16 +195,15 @@ Ambikly also prints a `<link rel="canonical">` pointing at the product's own `?a
 | Card | Field | Stored as | Notes |
 |---|---|---|---|
 | Status | Live / Draft | `status` | `published` or `draft`. Draft products 404 on the storefront. |
-| Category | Dropdown | `category_id` | Exactly one category per product, or none. Only appears when at least one category exists. See [Categories, tags & brands](/categories). |
-| Product code (SKU) | Text | `sku` | Leave blank and Ambikly generates `SKU-000123` from the new row's ID after insert. Unique across all products. |
-| Visibility | Featured product | `featured` | Pins the product to featured sections. Read by the shop grid and the `featured` filter. |
-| Visibility | Where customers can find it | **Not stored** | See the warning below. |
+| Organization | Category | `category_id` | Exactly one category per product, or none. The same card holds **Product type** (Single product or Product with variants) for a physical product. See [Categories, tags & brands](/categories). |
+| Visibility & rules | Featured product | `featured` | Pins the product to featured sections. Read by the shop grid and the `featured` filter. |
+| Visibility & rules | Where customers can find it | **Not stored** | See the warning below. |
 
-<div class="ui-warn"><strong>Careful:</strong> the "Where customers can find it" dropdown (Everywhere / Shop listings only / Search results only / Hidden) is sent as <code>catalog_visibility</code>, but there is no column and nothing reads it. Every published product appears everywhere. To hide a product, set it to Draft.</div>
+<div class="ui-warn"><strong>Careful:</strong> the "Where customers can find it" dropdown (Everywhere (recommended) / Shop listings only / Search results only / Hidden — direct link only) is sent as <code>catalog_visibility</code>, but there is no column and nothing reads it. Every published product appears everywhere. To hide a product, set it to Draft.</div>
 
 ## The digital product editor
 
-A digital product uses a different layout. It has no Pricing card, no Inventory drawer and no Shipping drawer, because price and delivery both live on pricing plans.
+A digital product uses a different layout. It has no Pricing card, no Inventory card and no Shipping card, because price and delivery both live on pricing plans.
 
 | Card | Purpose |
 |---|---|
@@ -211,9 +212,9 @@ A digital product uses a different layout. It has no Pricing card, no Inventory 
 | Description | Full description and short tagline, both required to publish. |
 | Downloadable files | The shared file pool, each file with its own version string. |
 | Pricing plans | One or more plans, each with a price and optional recurring billing. |
-| Search engine optimisation | Same three fields as the physical editor. |
+| Search engine listing | Same fields as the physical editor. |
 
-The right-hand column carries Status, Category, Product code (SKU), License keys and Visibility.
+The right-hand column carries Status, Organization, License keys and Visibility & rules.
 
 Digital products never track stock: the editor sends `manage_stock = 0`, `stock_quantity = null` and `stock_status = instock` on every save regardless of what is in the database.
 
@@ -241,6 +242,30 @@ A variable product's own base price is deliberately **not** required.
 Drafts are exempt from all of these except the name, so you can park incomplete work.
 
 After the first publish of a new product the URL switches to edit mode and the product ID appears in the address bar. Leaving the page with unsaved changes prompts for confirmation.
+
+## On the storefront
+
+### Price ranges
+
+A product priced by its variants shows what it costs before an option is chosen:
+
+| Where | Shows |
+|---|---|
+| Product page, quick view | The whole span, such as **$16.99 – $24.99** |
+| Shop cards, product blocks and widgets | Where it starts, such as **From $16.99** |
+| Every variant at one price | Just that price |
+
+Each variant counts at what the cart charges for it today, its sale price while a sale runs. A variant with no price of its own sells at the product's price. With Pro's Multi-Currency on, each variant is converted on its own, so the ends of the range are prices a variant really sells at.
+
+Once the shopper picks every option, the price switches to that variant's price. A **Clear selection** link under the options undoes the choice and brings the range back. Search engines get the range as a schema.org `AggregateOffer` (low and high price) instead of a single `Offer`. See [Variations](/variations#price-ranges).
+
+### The full-screen image viewer
+
+On the product page, a click on the main picture, or on its enlarge button (labeled "Enlarge image" for screen readers), opens it full size in a viewer. **Previous** and **Next** step through the gallery, as do the arrow keys. It works the same on phones. Escape, the **Close** button or a click beside the picture shuts it, and focus goes back to where it was.
+
+### A product page of your own design
+
+Out of the box a product opens inside the shop page, drawn by the store. To design the product page yourself, build a page from the product blocks or page-builder widgets and choose it as **Product page layout** under <span class="screen-path">Ambikly → Settings → Products &amp; inventory</span>. See [Page builders](/page-builders) and [Blocks](/blocks).
 
 ## Fields the editor does not expose
 

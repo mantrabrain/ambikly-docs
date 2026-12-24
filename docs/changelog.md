@@ -16,81 +16,147 @@ reach your site, and the order to apply them in without breaking a live store.
 
 ## Current versions
 
-| Plugin | Version | Requires WordPress | Requires PHP | Also requires |
-|---|---|---|---|---|
-| Ambikly (free core) | **0.0.10 or newer** | 5.4+ | 7.4+ | — |
-| Ambikly Pro | **0.0.1** | 5.4+ | 7.4+ in practice | Ambikly free core `0.0.10` or newer |
+| Plugin | Version | Requires WordPress | Requires PHP | Tested with | Also requires |
+|---|---|---|---|---|---|
+| Ambikly (free core) | **1.2.0** | 5.4+ | 7.4+ | WordPress 7.2, PHP 7.4 to 8.5 | — |
+| Ambikly Pro | **1.2.0** | 5.4+ | 7.4+ | WordPress 7.2, PHP 7.4 to 8.5 | Ambikly free core `1.2.0` or newer |
 
-The free core's plugin header reads `0.0.10`. The WordPress.org listing may show a slightly newer
-patch release — install whatever WordPress.org offers you and treat `0.0.10` as the floor.
-
-Ambikly Pro's own readme declares a PHP floor of 5.6, but it cannot run without the free core,
-which requires 7.4. The effective requirement for a site running Pro is therefore PHP 7.4 or newer.
+Ambikly 1.2.0 is the current release on [WordPress.org](https://wordpress.org/plugins/ambikly/),
+published on December 24, 2026. Ambikly Pro 1.2.0 is available from your account at
+[store.ambikly.com](https://store.ambikly.com/account/). The free core's database schema version
+is `2.24.0`.
 
 <div class="ui-tip"><strong>Tip:</strong> The version actually running on your site is in the system status report, along with the database version it expects. See <a href="/system-status">System status</a>.</div>
 
 ### Version compatibility between the two plugins
 
-Ambikly Pro hard-checks the free core's version at load time and requires `0.0.10` or newer. Below
-that, Pro does not boot at all — no add-ons, no Pro routes, no License screen behavior. The system
-status report shows `pro_active: false` in that case even though the plugin is activated in
-WordPress.
+Ambikly Pro checks the free core's version at load time and requires `1.2.0` or newer. Below that,
+Pro does not boot at all (no add-ons, no Pro routes, no License screen) and the admin shows the
+notice "Ambikly Pro requires Ambikly 1.2.0 or higher. Please update the free plugin." Pro 1.2.0
+uses core classes that first ship in Ambikly 1.2.0, so an older core cannot run it.
 
-Pro also declares the free plugin as a required plugin in its header, so WordPress itself will
-warn you if you try to activate Pro without the core installed.
+Pro also checks PHP itself: on a host below PHP 7.4 it shows a notice and stays off. Pro 1.2.0
+runs on PHP 7.4 and newer, the same range as the free plugin (earlier Pro releases needed PHP 8.0).
+
+Pro declares the free plugin as a required plugin in its header (`Requires Plugins: ambikly`), so
+WordPress itself refuses to activate Pro without the core installed.
 
 ## Release history
 
-### Ambikly (free core)
+### Ambikly 1.2.0 (free core)
 
-| Version | Contents |
-|---|---|
-| 0.0.10 | Ongoing pre-release development |
+The full list is in the plugin's [WordPress.org changelog](https://wordpress.org/plugins/ambikly/#developers).
+The main changes:
 
-That is the entire changelog the plugin's readme records. Both plugins are pre-1.0, and neither
-readme carries dated per-release notes yet.
+**New features**
 
-**What 0.0.10 contains**, from the plugin's own feature list:
+- **Page builders.** 36 native widgets for Elementor, Bricks (with a query loop and dynamic
+  tags), Divi 4 and 5 and Beaver Builder, or 46 with Pro. Design one page as the product page in
+  any builder and every product uses it. See [Page builders](/page-builders).
+- **More blocks.** Ten new blocks, among them a shop with filters, a category grid and a single
+  product with its parts: 18 blocks in the free core, 28 with Pro. See [Blocks](/blocks).
+- **AI agents.** 32 abilities on the WordPress Abilities API let an AI agent connected through the
+  WordPress MCP Adapter (at `/wp-json/ambikly/mcp`) search products, look up orders, add notes and
+  more, within the staff member's own permissions. Refunds need a second confirming step. An
+  **AI agents** card under <span class="screen-path">Settings → Advanced</span> shows the status,
+  the MCP address and every ability. See [AI agents & MCP](/ai-agents).
+- **Product Trash.** A deleted product goes to the Trash first and can be restored, one at a
+  time, in bulk, or from the undo notice. The Trash empties itself after 30 days.
+- **Six more payment gateways.** Mollie, Razorpay, Paystack, Mercado Pago, Flutterwave and
+  SSLCommerz, for 13 built-in payment methods in total. Each sends the buyer to the provider's
+  own payment page, and the order is marked paid only when the provider confirms it. See
+  [Hosted gateways](/payments-hosted).
+- **Stock history and Stock & prices.** Every change to a tracked stock count is recorded, with
+  what made it, the count before and after, who and when (kept 365 days by default). A grid edits
+  the stock and prices of every product and variant in place. See [Inventory](/inventory).
+- **Checkout fields.** Under <span class="screen-path">Settings → Checkout</span>, set each
+  built-in checkout field to Required, Optional or Hidden and change their order. See
+  [Cart & checkout](/cart-checkout#checkout-fields).
+- **Dashboard activity and setup.** A Recent activity card and a five-step setup list for a new
+  store. The sales chart shows refunds as their own columns. See [A tour of the admin](/admin-tour).
+- **Custom roles.** Under <span class="screen-path">Settings → Team & roles</span>, build a role
+  from the areas of the store, each set to Manage, View or No access, including read-only staff
+  roles. See [Roles & permissions](/roles).
+- **Price ranges and the review summary.** Products with options show their price range until
+  an option is chosen and "From" on shop cards. The review summary counts reviews per star
+  rating and filters by rating.
+- **Shop filters and the added-to-cart notice.** Shop filters in a left sidebar or a panel above
+  the products, and a choice between staying on the page with a notice or going straight to the
+  cart. See [Store pages](/store-pages).
+- **Coupons.** A Generate button for a random code and a plain-words summary of a coupon's rules.
+  See [Coupons](/coupons).
+- **And more:** AND/OR filters and saved views on Orders and Customers, XRechnung e-invoices,
+  packaging presets, S3-compatible file storage with signed download links, "Set prices by
+  option", editing the items of an unpaid order, the Compare products and Order sources reports,
+  theme template overrides in `yourtheme/ambikly/`, a floating cart button and a full-screen
+  product image viewer.
 
-- Physical and digital products, including variable products with per-variant pricing and stock
-- Cart, checkout, and a customer account area covering orders, downloads, addresses and profile
-- Orders with line items, notes, refunds, a status workflow and printable invoices
-- Coupons with usage limits, per-product restrictions and free-shipping rules
-- Shipping zones and methods: flat rate, free shipping, local pickup
-- Tax rates by country, state and postcode, with tax-inclusive or tax-exclusive pricing
-- Seven payment gateways: Stripe, PayPal, Cash on Delivery, Direct Bank Transfer, Check Payments,
-  Manual and Net Terms
-- Business accounts: companies with net-terms billing and multiple buyers per account
-- Product reviews with admin moderation
-- Transactional emails with editable templates, smart tags and a live preview
-- Outgoing webhooks with HMAC-signed deliveries, retries and a delivery log
-- A REST API under `/wp-json/ambikly/v1/`
-- Dark mode and a mobile-responsive admin
+**Redesigned admin.** A light sidebar with an icon for every screen. Settings is one list in four
+groups: Store, Money, Operations and Developer. The old Store details screen is now three: Store
+details, Checkout, and Products & inventory. See [Settings](/settings).
 
-Two items in that list deserve a caveat, because the plugin ships them in a narrower form than the
-summary implies:
+**Fixes worth knowing about**
 
-- **Coupons have no category restriction.** Product include and exclude lists and email
-  restrictions work; category restriction does not exist. See [Coupons](/coupons).
-- **Only four transactional emails are editable** — order notification and order status change,
-  each in a customer and an admin version. See [Emails](/emails).
+- The title and description set for a payment method under
+  <span class="screen-path">Settings → Payments</span> are now what the shopper sees at checkout
+  and what the order records.
+- A pricing plan whose **Activations per key** is left empty now issues license keys for
+  unlimited sites, as the plan editor says, instead of one site.
+- Page caches (LiteSpeed Cache, WP Rocket, W3 Total Cache, WP Super Cache, host and Cloudflare
+  caches) are told not to cache the cart, checkout, account and order-received pages or any page
+  that shows a shopper's own cart.
+- Store pages make a quarter to a third fewer database queries.
+- The admin uses the copy of React that ships with WordPress instead of an outside CDN.
 
-### Ambikly Pro
+### Ambikly Pro 1.2.0
 
-Ambikly Pro's readme carries **no changelog entries**. The released version is `0.0.1`, which is
-the initial release of the 35 add-ons under a single license.
+**New add-ons** (41 in total, up from 35):
 
-Per-add-on behavior and its own limitations are documented on each add-on's page. See
-[All add-ons](/addons/).
+- **[Multi-Currency](/addons/multi-currency).** Shoppers see prices, pay and get their emails in
+  their own currency. Daily European Central Bank rates or manual rates, rounding rules, fixed
+  prices per product, variation or plan, currency by country, payment methods per currency.
+  Each order keeps its rate, and reports add up in the store currency.
+- **[Integrations](/addons/integrations).** Paid orders enroll the customer in LearnDash,
+  LifterLMS, Tutor LMS, LearnPress or MasterStudy, open FluentCommunity spaces and courses, or
+  give a WordPress role, and a refund, cancellation or ended subscription takes it back.
+  FluentCRM gets tags, lists, nine automation triggers and a purchase history tab; Fluent Support
+  shows the customer's orders beside each ticket.
+- **Four Pro payment gateways**, each its own add-on and set up under
+  <span class="screen-path">Settings → Payments</span>:
+  [Square](/addons/gateway-square), [Authorize.Net](/addons/gateway-authorize-net),
+  [Paddle](/addons/gateway-paddle) (merchant of record) and [Airwallex](/addons/gateway-airwallex).
 
-Two Pro caveats to carry into any upgrade planning:
+**Improvements to existing add-ons**
 
-- **The Checkout Field Editor stores a schema that the core checkout does not consume**, so its
-  configuration does not yet change what a customer sees. See
-  [/addons/checkout-field-editor](/addons/checkout-field-editor).
-- **`subscription.*` webhook events only fire when the subscriptions add-on is enabled and
-  licensed**, even though they can be subscribed to from the free core. See
-  [Webhooks](/developers/webhooks).
+- **Subscriptions:** coupons on renewals (first payment only, a set number of renewals, or
+  forever), and paying off an installment plan in one charge.
+- **Software Licensing Pro:** a Licenses report. A key with no site limit activates on any number
+  of sites, and leaving **Sites allowed** empty on a key means no limit.
+- **Flash Sales:** campaigns over chosen products, whole categories or the entire store.
+- **Advanced Shipping:** several options at once, conditions on state, postcode and quantity, and
+  a tax status per rule.
+- **Gift Cards:** send a card to someone else, with the recipient's own email.
+- **Wishlist:** share by link, and add every saved item to the cart in one step.
+- **Abandoned Cart Recovery:** the Abandoned carts screen shows reminders sent and carts recovered.
+- **Loyalty Points:** points for signing up and for reviews, a line on the product page, and
+  points earned on goods only.
+- **Checkout Field Editor:** builds on the free plugin's checkout field settings and adds custom
+  fields to the same list.
+- **Post-purchase Upsells:** placed on the order-received page automatically, without a shortcode.
+- The License screen says when a license has expired and is in its grace period.
+- Faster store pages with every add-on on: a guest checkout went from 118 to 95 queries.
+
+### Earlier releases
+
+| Plugin | Version | Highlights |
+|---|---|---|
+| Ambikly | 1.1.1 | Tax on discounted carts of mixed tax classes, the Tax tab switching tax on by itself, shipping zones for addresses without a state, the email From name and address |
+| Ambikly | 1.1.0 | Audit Log, a separate finance permission, per-product tax classes |
+| Ambikly | 1.0.5 | Blocks offered in the block inserter |
+| Ambikly | 1.0.0 to 1.0.4 | First stable release and follow-up fixes |
+| Ambikly Pro | 1.1.1 | PDF stamping path containment (security), subscriptions anchored to the 31st |
+| Ambikly Pro | 1.1.0 | License API rate limiter (security), popup campaign audiences, finance permission on money-moving routes |
+| Ambikly Pro | 1.0.0 | First stable release |
 
 ## Versioning policy
 
@@ -109,8 +175,8 @@ Two consequences worth spelling out:
 - **A minor release may add database tables or columns.** That is why the schema migrates itself
   on update, and why the system status report compares expected and actual database versions.
 
-While both plugins are below `1.0`, treat every update as capable of changing behavior, and test
-on staging before applying to a store that is taking orders.
+Even for a minor release, test on staging first if the store is taking orders and runs custom
+code against Ambikly's hooks or REST API.
 
 ## How updates reach your site
 
@@ -141,7 +207,7 @@ This means:
   the license before expecting updates. See [Install & activate a license](/pro-install).
 - The license is revalidated in the background once a day, so a renewal completed at the store may
   take until the next check to be reflected locally. Re-activating from
-  <span class="screen-path">Ambikly → License</span> applies immediately.
+  <span class="screen-path">Ambikly → Settings → License</span> applies immediately.
 
 <div class="ui-warn"><strong>Careful:</strong> Deactivating a license leaves the stored key in place and clears only the cached details. That is convenient for moving a site, but it also means "the key is still in the field" is not evidence that the license is currently valid. Check the status shown on the License screen.</div>
 
@@ -167,10 +233,10 @@ their state in the same `ambikly_db_version` option:
 
 | Owner | Tables | Expected version |
 |---|---|---|
-| `Schema` | 35 | `2.11.0` |
+| `Schema` | 47 | `2.24.0` |
 | `Install` | 10 | `1.2.1` |
 
-All 45 tables are prefixed `{wp_prefix}ambikly_`. The system status report shows the stored
+All 57 tables are prefixed `{wp_prefix}ambikly_`. The system status report shows the stored
 `db_version` next to `expected_db_version` — that comparison is the one to act on.
 
 See [Database schema](/developers/database).
@@ -186,7 +252,7 @@ wp ambikly upgrade-db
 It reports either `Database already at version X` or `Migrated database: X → Y`. If it fails, the
 database user most likely lacks `CREATE TABLE` or `ALTER` — ask your host.
 
-<div class="ui-warn"><strong>Careful:</strong> Table creation will drop and recreate the <code>ambikly_categories</code> table if it exists with missing columns. That is a real data-loss path on a site whose schema was left half-migrated or partially restored from a backup. Take a database backup before any update, and especially before re-running table creation on a site you suspect is in an inconsistent state.</div>
+<div class="ui-warn"><strong>Careful:</strong> Migrations add missing tables, columns and indexes in place and never drop a table. They cannot repair data that was lost or half-restored from a backup, so take a database backup before any update.</div>
 
 ## Recommended update order
 
@@ -211,7 +277,7 @@ For a store that is taking real orders, apply updates in this order.
 | Order reached its paid status | <span class="screen-path">Ambikly → Orders</span> |
 | Confirmation email arrived | Customer inbox, and the admin recipient list |
 | Download links work, for a digital product | The customer account area |
-| Webhooks delivered | The delivery log under <span class="screen-path">Ambikly → Webhooks</span> |
+| Webhooks delivered | The delivery log under <span class="screen-path">Ambikly → Settings → Webhooks</span> |
 | No failed background jobs | `GET /wp-json/ambikly/v1/jobs/failed` |
 
 If anything in that list is wrong, [Troubleshooting](/troubleshooting) covers each symptom.

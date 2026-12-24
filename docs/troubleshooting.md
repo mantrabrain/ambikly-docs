@@ -1,6 +1,6 @@
 ---
 title: Troubleshooting
-description: Symptom-first fixes for the problems Ambikly stores actually hit — blank store pages, REST 404s, pending card orders, PayPal sandbox, missing emails, tax, shipping, jobs and webhooks.
+description: Symptom-first fixes for the problems Ambikly stores actually hit — blank store pages, REST 404s, pending card orders, test-mode payments, missing emails, tax, shipping, jobs and webhooks.
 prev:
   text: Addon SDK
   link: /developers/addon-sdk
@@ -20,8 +20,9 @@ which gateways are actually available, which add-ons are enabled. See
 [System status](/system-status).
 
 ::: tip Not everything here is a bug
-Several items on this page are features with no admin UI yet — PayPal's sandbox mode and the
-Stripe webhook secret above all. Those sections say so plainly.
+Several items on this page are settings that are easy to miss — a gateway left in test mode, a
+webhook signing secret never pasted in, a payment method switched on but not saved. Those sections
+say so plainly.
 :::
 
 ## Storefront
@@ -54,6 +55,11 @@ silently taken over, but neither is a page you created by hand.
 
 <div class="ui-warn"><strong>Careful:</strong> <code>ambikly_settings_pages</code> has no admin screen. It is written by the setup wizard's Pages step and by the defaults seeder, and nowhere else. Re-pointing the store at a different page means editing that option directly — through WP-CLI or <code>update_option()</code> — not through a settings field.</div>
 
+If another plugin shows its own products at the address of an Ambikly store page (WooCommerce does
+at `/shop/`), the Plugins and Dashboard screens say so, and the store checks under
+<span class="screen-path">Ambikly → Tools</span> name the page and how to fix it — usually giving
+your page a new slug, or deactivating the other plugin once you have moved across.
+
 Also check what is on the page. `[ambikly_shop]` switches to the single-product view when
 `?ambikly_product=` is present; the `ambikly/product-grid` block never does. Replacing the
 shortcode with that block breaks every product URL on the site.
@@ -66,6 +72,11 @@ Product URLs are query-string based: `{shop page}?ambikly_product={slug}`. There
 permalink rewrite in the free core. A 404 means the shop page slug in the link no longer resolves —
 check that page still exists and is published, and link to the shop page rather than hard-coding
 product URLs.
+
+If you chose a **Product page layout** under <span class="screen-path">Settings → Products &
+inventory</span>, product links point at that page instead, and old shop links are redirected to
+it. The layout page must stay published. A product slug that does not exist, or a draft product,
+answers with the theme's 404 page on purpose.
 
 See [Store pages](/store-pages).
 
@@ -112,31 +123,21 @@ See [REST API](/developers/rest-api).
 
 ## Payments
 
-### PayPal takes no real money
+### A gateway takes no real money
 
-::: danger PayPal runs in sandbox until the option is set in the database
-The PayPal gateway's `mode` setting defaults to `sandbox` and **there is no sandbox/live switch
-in the admin UI**. Entering live credentials on
-<span class="screen-path">Ambikly → Settings → Payment Settings</span> is not enough — the gateway
-still talks to `api-m.sandbox.paypal.com`, so orders complete, the customer sees a success page,
-and no real money moves.
-:::
+Each online gateway has its own test or sandbox mode, set on its own card under
+<span class="screen-path">Ambikly → Settings → Payments</span>. There is no store-wide test mode.
+PayPal's card has a **Mode** field, **Sandbox (test payments)** or **Live (real payments)**; the
+card's badge reads **Test mode: no real money moves** or **Live mode: real payments**.
 
-**What to check.** Place a small test order through PayPal and look for the payment in your live
-PayPal account. If the order is marked paid in Ambikly but nothing appears in PayPal, you are in
-sandbox.
+**What to check.** Open the gateway's card and read the badge. Then place a small real order and
+look for the payment in your live provider account. If the order is marked paid in Ambikly but
+nothing appears there, the gateway is still in test mode, or you entered test credentials.
 
-**Why it happens.** The gateway selects the live API host only when `mode` is exactly `live`. No
-admin field writes that value, so on a fresh install it is absent and the sandbox default applies.
+**The fix.** Switch the gateway to live, enter the live credentials, click that card's **Save**,
+and place a real test order before you announce the store.
 
-**The fix.** Set `mode` to `live` in the payments settings group directly — through the settings
-REST endpoint or a one-off `update_option()` against `ambikly_settings_payments`. Then place a real
-test order and confirm the payment lands in your live PayPal account before you announce the store.
-
-Until then, treat PayPal as disabled for real trading. To take card payments today, use
-[Stripe](/payments-stripe) or an [offline method](/payments-offline).
-
-See [PayPal](/payments-paypal).
+See [Payments overview](/payments) and [PayPal](/payments-paypal).
 
 ### An order is stuck in Pending after a card payment
 
@@ -160,19 +161,18 @@ without it, anyone who knows your site URL could forge a successful payment.
 | `503 Webhook secret not configured` | No signing secret is stored, so Ambikly refuses the request outright |
 | `400 Invalid signature` | A secret is stored, but it does not match the endpoint that sent the event |
 
-::: warning The Stripe signing secret has no field in the admin UI
-The payments screen exposes only the publishable key and the secret key. The webhook signing
-secret is read from `webhook_secret` inside the `stripe` entry of the payments settings group and
-must be written there directly — through the settings REST endpoint or `update_option()` against
-`ambikly_settings_payments`. Until it is set, the webhook returns `503` and card orders never
-leave Pending.
+::: warning Paste the Stripe signing secret in
+Stripe's card under <span class="screen-path">Settings → Payments</span> has three fields:
+**Publishable key**, **Secret key** and **Webhook signing secret** (`whsec_…`). Until the signing
+secret is saved, the webhook returns `503` and card orders never leave Pending. The card also shows
+the **Webhook URL** to add in Stripe, with a copy button and the events to send.
 :::
 
 **The fix**
 
 <ol class="step-list">
   <li>Create the webhook endpoint in Stripe pointing at <code>https://your-site/wp-json/ambikly/v1/stripe/webhook</code>.</li>
-  <li>Copy its signing secret and store it as <code>webhook_secret</code> under the <code>stripe</code> key in the payments settings group.</li>
+  <li>Copy its signing secret into <strong>Webhook signing secret</strong> on Stripe's card and click <strong>Save</strong>.</li>
   <li>Re-send the failed event from Stripe and confirm the order flips to paid.</li>
 </ol>
 
@@ -182,15 +182,14 @@ See [Stripe](/payments-stripe).
 
 ### A gateway you switched on is not offered at checkout
 
-::: danger The enable toggle alone saves nothing
-On <span class="screen-path">Ambikly → Settings → Payment Settings</span>, flipping a gateway's
-on/off toggle only changes the screen. Nothing is written until you open that gateway's
-**Configure** panel and click **Save Gateway**. Leave the page after toggling and the change is
-gone — which is an easy way to launch a store with the wrong gateways live.
+::: danger Each payment method saves on its own
+On <span class="screen-path">Ambikly → Settings → Payments</span>, each method is set up and saved
+on its own. Switching on **Enable** for a method only changes the screen until you click that
+method's **Save**; until then it shows **Unsaved changes**.
 :::
 
-Toggle the gateway, open **Configure**, click **Save Gateway**, then reload the screen and confirm
-the badge still reads ACTIVE. The `available_gateways` field in the system status report is the
+Switch the method on, fill in its fields, click its **Save**, then reload the screen and confirm it
+is still on. The `available_gateways` field in the system status report is the
 authoritative list — it is what the server actually offers at checkout. Checkout separately rejects
 an order with *"Selected payment method is not available"* when the chosen gateway left that set
 between the customer loading the page and submitting.
@@ -204,20 +203,19 @@ See [Payments overview](/payments) and [System status](/system-status).
 Work through these in order — the first two are far more common than the rest.
 
 <ol class="step-list">
-  <li><strong>The kill switch.</strong> <span class="screen-path">Ambikly → Emails → General</span> has a <strong>Disable all emails</strong> toggle. When it is on, every Ambikly transactional email is suppressed before it reaches WordPress. It is meant for testing and staging, and it is easy to leave on.</li>
+  <li><strong>The kill switch.</strong> The General settings on <span class="screen-path">Ambikly → Settings → Emails &amp; notifications</span> have a <strong>Disable all emails</strong> toggle. When it is on, every Ambikly transactional email is suppressed before it reaches WordPress. It is meant for testing and staging, and it is easy to leave on.</li>
   <li><strong>The per-event toggle.</strong> Each event has its own customer and admin enable flag. They default to on, so if one is off somebody turned it off.</li>
-  <li><strong>The "From" address.</strong> An empty or invalid From name/address makes PHPMailer reject the message outright, and nothing surfaces the cause in the admin. Set both under <span class="screen-path">Ambikly → Emails → General</span>.</li>
+  <li><strong>The "From" address.</strong> An empty or invalid From name/address makes PHPMailer reject the message outright, and nothing surfaces the cause in the admin. Set both in the General settings on the Emails & notifications screen.</li>
   <li><strong>Your host.</strong> Many hosts block or silently drop <code>wp_mail()</code>. Install an SMTP plugin and send a test message that has nothing to do with Ambikly. If that does not arrive either, the problem is the host, not the store.</li>
-  <li><strong>Admin recipients.</strong> Admin-targeted emails go to the newline-separated list under <span class="screen-path">Ambikly → Emails → General</span>. If the list is empty, WordPress's own administration email address is used as a fallback — so an empty list is not the cause, but a list containing one stale address is.</li>
+  <li><strong>Admin recipients.</strong> Admin-targeted emails go to the newline-separated list in the General settings on the Emails & notifications screen. If the list is empty, WordPress's own administration email address is used as a fallback — so an empty list is not the cause, but a list containing one stale address is.</li>
 </ol>
 
-**What Ambikly can and cannot send.** Only four transactional emails are editable: order
-notification and order status change, each in a customer and an admin version. There are no
-shipping-notification, cancelled-order or refund-notification emails in the free core, so "the
-refund email never arrived" is expected — that email does not exist. Two further emails are
-hard-coded: the low-stock alert and the company buyer invitation. **Both call WordPress's mail
-function directly and therefore bypass the "Disable all emails" switch**, which is why they still
-go out on a staging site with everything supposedly off.
+**What Ambikly can and cannot send.** The Emails & notifications screen lists every email the
+store sends: order notification, order status change and order refund (each with a customer and an
+admin copy), low stock, out of stock and the store digest, plus any a Pro add-on adds. There is no
+shipping-notification email in the free core. One email is hard-coded: the company buyer
+invitation. **It calls WordPress's mail function directly and therefore bypasses the "Disable all
+emails" switch**, which is why it still goes out on a staging site with everything supposedly off.
 
 See [Emails](/emails).
 
@@ -246,19 +244,21 @@ a failed gateway response or an offline order awaiting a bank transfer all hold 
 meanwhile. Cancel or delete a pending order that will never be paid to release it — on a low-stock
 product, a handful of abandoned checkouts can make a product look sold out.
 
+To do this automatically, switch on **Hold stock for unpaid orders** under
+<span class="screen-path">Settings → Products & inventory</span> and set **Minutes to hold**: an
+order still unpaid after that time is cancelled and its stock put back. Card and PayPal orders are
+covered; cash on delivery and company invoices never are, and check and bank transfer only if you
+tick them.
+
 See [Inventory & stock](/inventory).
 
-### A refund did not restock, and the customer heard nothing
-
-Three separate behaviors, all expected:
+### A refund did not restock, or the customer heard nothing
 
 | What you noticed | Why |
 |---|---|
-| No email reached the customer | Refunds do not go through the status-change path, so no status-change email fires — and no refund email template exists |
-| A partial refund did not restock | Stock is restored only on a **full** refund |
+| No email reached the customer | The **Order refund** email to the customer is switched off on the Emails & notifications screen, the order has no customer email, or the site cannot send mail |
+| A partial refund did not restock | In the Refund dialog, stock comes back only for the items you chose with **Put these items back in stock** ticked |
 | Download links still work after a partial refund | A partial refund leaves the order's grants in place; only a full refund or a cancellation revokes access |
-
-Tell the customer yourself, and adjust stock by hand after a partial refund.
 
 See [Refunds & cancellations](/refunds) and [Emails](/emails).
 
@@ -277,9 +277,9 @@ Each refusal has a distinct message, and each maps to one rule:
 | Coupon not valid for this email | The allowed-emails restriction |
 | Coupons are not currently accepted | Coupons are switched off for the store |
 
-Product include and exclude restrictions and the email restriction both work. **Category
-restriction does not exist** — if you expected a coupon to apply only to one category, it will
-not, regardless of what you configured elsewhere.
+Product include and exclude restrictions and the email restriction both work. **There is no
+category restriction** and no automatic apply — a coupon applies only when the shopper enters its
+code.
 
 See [Coupons](/coupons).
 
@@ -299,7 +299,7 @@ Expiry and limit are stamped onto the grant when the order is paid, from the pro
 at that moment — changing the product later does not change grants already issued, so reissue the
 grant instead.
 
-<div class="ui-warn"><strong>Careful:</strong> The product editor has no input for the download limit or the expiry window, even though both columns exist and are enforced. Unless a value was set out of band — through the REST API or directly in the database — a download is unlimited and never expires. "The limit isn't being applied" usually means no limit was ever stored, not that enforcement is broken.</div>
+<div class="ui-tip"><strong>Tip:</strong> Set the limit and the expiry on a digital product's <strong>Download limits</strong> card in the product editor. Left blank, a download is unlimited and never expires — so "the limit isn't being applied" usually means no limit was stored for that product when the order was paid.</div>
 
 See [Digital downloads](/digital-downloads).
 
@@ -310,7 +310,7 @@ See [Digital downloads](/digital-downloads).
 **What to check**
 
 <ol class="step-list">
-  <li><span class="screen-path">Ambikly → Settings → Tax &amp; Duties</span> — taxes must be enabled. With taxes off, calculation returns zero no matter how many rates exist.</li>
+  <li><span class="screen-path">Ambikly → Settings → Tax &amp; duties</span> — taxes must be enabled. With taxes off, calculation returns zero no matter how many rates exist.</li>
   <li>The rate rows: country, state, postcode and city all have to match the customer's address.</li>
   <li>Which address is used — calculation is by the shipping or the billing address.</li>
 </ol>
@@ -326,8 +326,8 @@ list. **Neither is implemented.** The lookup does a plain equality match plus `*
 containing a range or a list matches nobody, and the tax silently never applies.
 :::
 
-Two more limits: the **Store Address** calculation option has no backend behavior, so calculation
-is by shipping or billing address only; and the rate table's `city` column exists in the data model
+Two more limits: **Calculate tax based on** offers the customer's shipping or billing address only
+(an order with nothing to ship always uses the billing address); and the rate table's `city` column exists in the data model
 but has no column in the admin table, so you cannot edit it from the screen.
 
 **The fix.** Replace ranges and lists with one row per exact postcode, or a single row with `*` in
@@ -341,21 +341,20 @@ See [Tax](/tax).
 
 Zones are evaluated in their stored order — position first, then id — and the **first** zone whose
 regions match the destination wins, so a broad zone sitting above a specific one takes every order
-the specific zone was meant to catch. There is also a fallback that surprises people: if no zone
-matches at all, the **last** zone in the list is used as a synthetic "Rest of World" zone. If your
-last zone is a domestic flat rate, international customers get the domestic rate.
+the specific zone was meant to catch. If no zone matches at all, no shipping is offered and an
+order with physical products cannot be placed — there is no fallback to the last zone. Zones match
+by country and state only; there are no postcode-based zones.
 
 **The fix**
 
 <ol class="step-list">
   <li>Order zones from most specific to least specific.</li>
-  <li>Make the last zone in the list a deliberate catch-all — a Rest of World zone with rates you are happy to charge anyone.</li>
+  <li>If you ship everywhere, make the last zone a deliberate catch-all — a Rest of World zone covering any country, with rates you are happy to charge anyone.</li>
   <li>Check free shipping minimums: a free-shipping method is hidden entirely, not shown at full price, when the cart subtotal is below its minimum.</li>
 </ol>
 
-Two limits: the flat-rate **per-item cost has no admin field** — only Title, Cost and Enabled are
-editable, and per-item is created as 0 — and **product shipping classes are cosmetic**, a
-hard-coded list that is never read when rates are calculated.
+A flat rate can add **Plus per item** and **Costs by shipping class** on top of its cost; check
+both if a rate is higher than you expected. There are no weight-based rates in the free core.
 
 See [Shipping](/shipping).
 
@@ -433,8 +432,8 @@ See [Webhooks](/developers/webhooks).
 **What to check**
 
 <ol class="step-list">
-  <li><span class="screen-path">Ambikly → License</span> — the license status must read valid.</li>
-  <li><span class="screen-path">Ambikly → Addons</span> — the add-on must be enabled.</li>
+  <li><span class="screen-path">Ambikly → Settings → License</span> — the license status must read Active.</li>
+  <li><span class="screen-path">Ambikly → Add-ons</span> — the add-on must be enabled.</li>
   <li>The System status report's <code>addons</code> list, which shows slug, version and enabled flag as stored.</li>
 </ol>
 
@@ -445,7 +444,7 @@ Add-ons are gated on the license twice. Enabling one without a valid license is 
 license that later expires or is deactivated leaves the enabled flag alone but stops the add-on's
 hooks and routes from registering — so it stops acting, and store staff see an admin notice saying
 how many add-ons are paused. Settings and data are untouched. Also check the free core's version:
-Ambikly Pro hard-checks for `0.0.10` or newer and does not load at all below that.
+Ambikly Pro 1.2.0 hard-checks for free core `1.2.0` or newer and does not load at all below that.
 
 **The fix.** Reactivate or renew the license, then reload the admin. Nothing needs re-enabling.
 
@@ -465,7 +464,7 @@ is usually still in the field.
 
 <ol class="step-list">
   <li>On the old domain, deactivate the license if that site is still reachable — this frees a site slot.</li>
-  <li>On the new domain, open <span class="screen-path">Ambikly → License</span> and activate the same key again.</li>
+  <li>On the new domain, open <span class="screen-path">Ambikly → Settings → License</span> and activate the same key again.</li>
   <li>Reload the admin and confirm the paused-add-ons notice is gone.</li>
 </ol>
 

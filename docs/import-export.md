@@ -1,6 +1,6 @@
 ---
 title: Import & export (CSV)
-description: The Ambikly Tools screen — product and order CSV exports, the product importer, the full column reference, error reporting and the WP-CLI equivalents.
+description: The Ambikly Tools screen — product and order CSV exports, the product importer, moving from WooCommerce or Easy Digital Downloads, the full column reference, error reporting and the WP-CLI equivalents.
 prev:
   text: Inventory & stock
   link: /inventory
@@ -17,16 +17,21 @@ Ambikly moves products and orders in and out as CSV. Exports stream row by row, 
 
 <div class="ui-warn"><strong>Careful:</strong> Tools is not in the sidebar. Open it with the wrench icon in the top header of any Ambikly admin screen, next to the theme toggle.</div>
 
-<span class="screen-path">Ambikly → Tools</span> holds four cards:
+<span class="screen-path">Ambikly → Tools</span> holds these cards, in four groups:
 
-| Card | What it does |
-|---|---|
-| Export products | Downloads a product CSV, optionally filtered. |
-| Export orders | Downloads an order CSV for a date range. |
-| Import products | Uploads a product CSV and reports per-row results. |
-| System status | Diagnostic JSON you can copy into a support ticket. See [System status](/system-status). |
+| Group | Card | What it does |
+|---|---|---|
+| Get started | Add sample products | Adds a few sample products. Safe to click more than once — existing samples are never duplicated. |
+| Get started | Setup wizard | Reopens the setup wizard, pre-filled with your current settings. Nothing is reset. |
+| Export | Export products | Downloads a product CSV, optionally filtered. |
+| Export | Export orders | Downloads an order CSV for a date range. |
+| Export | Product feed | One URL that lists your published products for Google Merchant Center, Meta and Pinterest catalogs. |
+| Import | Import products | Uploads a product CSV and reports per-row results. |
+| Import | Move from another store | Imports WooCommerce or Easy Digital Downloads data from this site. See [below](#moving-from-woocommerce-or-easy-digital-downloads). |
+| Diagnostics | System status | Diagnostic JSON you can copy into a support ticket. See [System status](/system-status). |
+| Diagnostics | Store checks and Theme templates | Other plugins using the store's pages, and theme template copies made for an older version. |
 
-All four import and export routes require full WordPress administrator access (`manage_options`). A Store Manager cannot reach them. See [Roles & permissions](/roles).
+The import, export and migration routes require full WordPress administrator access (`manage_options`). A Store Manager cannot reach them. See [Roles & permissions](/roles).
 
 ## Exporting products
 
@@ -151,7 +156,22 @@ The product CSV covers the `ambikly_products` row and nothing else. None of the 
 - Images beyond storing the URL strings you supply — nothing is side-loaded into the media library.
 - Reviews.
 
-<div class="ui-warn"><strong>Careful:</strong> orders, customers and active subscriptions do not import at all — not from a CSV and not from another plugin. Products import by CSV only. Plan a migration around that: move the catalog, then take orders forward from the switchover date.</div>
+<div class="ui-warn"><strong>Careful:</strong> orders, customers and active subscriptions do not import from a CSV. To bring them across from WooCommerce or Easy Digital Downloads on the same site, use the migrator below.</div>
+
+## Moving from WooCommerce or Easy Digital Downloads
+
+The **Move from another store** card brings WooCommerce or Easy Digital Downloads products, variations, customers, orders, coupons, subscriptions and EDD license keys into Ambikly, with redirects from the old product links. It reads the other store's data from this WordPress database — WooCommerce does not have to be active, and both HPOS and legacy post orders are read.
+
+<ol class="step-list">
+  <li>Click <strong>Find stores to import</strong>.</li>
+  <li>Choose the <strong>Source store</strong>. A table shows, for each kind of data, how much was found and how much is already imported.</li>
+  <li>Click <strong>Preview import</strong>. It shows what <strong>Will create</strong>, what is <strong>Matched</strong> to something already in Ambikly, and what is <strong>Skipped</strong>. Nothing is changed yet.</li>
+  <li>Click <strong>Import now</strong>, which unlocks once you have seen the preview. It works in small batches with a progress bar, so no request outlives a PHP timeout.</li>
+</ol>
+
+The old store is only read, no emails are sent, and running it twice never creates duplicates: anything already imported is recognized and left alone. If a run is interrupted, run it again to carry on. From the command line, `wp ambikly migrate woocommerce` or `wp ambikly migrate edd`, with `--dry-run` for a preview. See [WP-CLI](/developers/wp-cli).
+
+Moving from a store on another site or platform still goes through CSV.
 
 ### Error reporting
 

@@ -1,6 +1,6 @@
 ---
 title: Template overrides
-description: How ambikly_locate_template and ambikly_get_template resolve files, the three overridable email templates, and why the storefront, invoice and packing slip are customized differently.
+description: The seven templates a theme can override (the product card, four email templates, the invoice and the packing slip), how the lookup resolves them, @version and the outdated-copy check, and what is customized another way.
 prev:
   text: Database schema
   link: /developers/database
@@ -13,21 +13,68 @@ next:
 
 Ambikly ships a small template system borrowed from the familiar WooCommerce pattern: a helper looks for your file in the theme first and falls back to the plugin's own copy.
 
-It covers **three files, all email**. Everything else in Ambikly is customized a different way, and this page is explicit about which is which so you do not spend an afternoon creating a `wp-content/themes/your-theme/ambikly/checkout.php` that will never be read.
+As of Ambikly 1.2.0 it covers **seven files**: the product card used in every product grid, the four email templates, the invoice and the packing slip. Everything else is customized a different way, and this page is explicit about which is which so you do not spend an afternoon creating a `wp-content/themes/your-theme/ambikly/checkout.php` that will never be read.
 
 ## What is overridable
 
-| Plugin file | Copy to | Renders |
-|---|---|---|
-| `templates/emails/header.php` | `{theme}/ambikly/emails/header.php` | The opening HTML document and inline styles shared by every transactional email |
-| `templates/emails/footer.php` | `{theme}/ambikly/emails/footer.php` | The closing container and footer for every transactional email |
-| `templates/emails/order/notification.php` | `{theme}/ambikly/emails/order/notification.php` | The body of the order notification email, to the customer and to the admin |
+The list lives in `Ambikly\Support\Templates::CORE`.
 
-That is the complete list. There are no other files in `templates/`.
+| Template name | Plugin file | Copy to | Renders |
+|---|---|---|---|
+| `shop/product-card.php` | `templates/shop/product-card.php` | `{theme}/ambikly/shop/product-card.php` | One product in a grid: the shop, search results, categories, related products, the product grid and featured product blocks, recently viewed |
+| `emails/header.php` | `templates/emails/header.php` | `{theme}/ambikly/emails/header.php` | The opening HTML document and inline styles shared by every transactional email |
+| `emails/footer.php` | `templates/emails/footer.php` | `{theme}/ambikly/emails/footer.php` | The closing container and footer for every transactional email |
+| `emails/order/notification.php` | `templates/emails/order/notification.php` | `{theme}/ambikly/emails/order/notification.php` | The body of every order email, to the customer and to the admin |
+| `emails/store/notification.php` | `templates/emails/store/notification.php` | `{theme}/ambikly/emails/store/notification.php` | The body of an add-on's email (an affiliate application, a vendor payout, an abandoned-cart reminder), with its own optional button |
+| `documents/invoice.php` | `src/Templates/invoice.php` | `{theme}/ambikly/documents/invoice.php` | The printable invoice |
+| `documents/packing-slip.php` | `src/Templates/packing-slip.php` | `{theme}/ambikly/documents/packing-slip.php` | The packing slip |
+
+Note the two documents: the plugin keeps them under `src/Templates/`, but the theme copy goes under `ambikly/documents/`.
+
+::: warning Keep the product card's hooks
+The product card's class names and `data-ambikly-*` attributes are how the add-to-cart button, Quick View, Compare and Wishlist find the card. Keep them in your copy. The variables it receives (`$product`, `$url`, `$inStock`, `$onSale`, `$badges`, `$extras` and the rest) are listed in the file's docblock.
+:::
+
+## Versions and the outdated-copy check
+
+Every template carries an `@version` line in its docblock saying when its markup last changed — `@version 1.2.0` for all seven in Ambikly 1.2.0. Keep that line in your copy, and update it when you bring the copy up to date.
+
+Ambikly scans the active theme (child first, then parent) for files under `ambikly/` and compares each copy's `@version` with the plugin's:
+
+- A copy with **no** `@version` line, or an older one, is **outdated**. Staff who can change the theme see a warning listing each outdated copy on the Plugins, Themes and Dashboard screens and on Ambikly's own screens.
+- A file under `ambikly/` that is not one of the seven is listed as **unknown** — usually a typo in the path, or a template that does not exist.
+
+The same data is available over REST for administrators:
+
+```bash
+curl -u 'admin:app password' \
+  'https://example.com/wp-json/ambikly/v1/system/template-overrides?fresh=1'
+```
+
+```json
+{
+  "success": true,
+  "data": {
+    "templates": [{ "name": "shop/product-card.php", "version": "1.2.0" }],
+    "overrides": [{
+      "template": "shop/product-card.php",
+      "theme_file": "themes/acme-child/ambikly/shop/product-card.php",
+      "theme_version": "1.1.0",
+      "core_version": "1.2.0",
+      "outdated": true,
+      "unknown": false
+    }],
+    "outdated_count": 1,
+    "theme": { "name": "Acme Child", "stylesheet": "acme-child", "template": "acme" }
+  }
+}
+```
+
+The scan is cached for a day in the `ambikly_template_overrides` transient and cleared on a theme switch and after any plugin or theme update; `?fresh=1` rescans now.
 
 ## The lookup
 
-Two global functions do the work. Both are defined in `src/Support/email-helpers.php` inside `if (!function_exists())` guards, so a child theme can replace the functions themselves if it needs to.
+The product card and the two documents resolve through `Ambikly\Support\Templates::locate()` (the card renders through `Templates::render()`). The emails resolve through two global functions, `ambikly_locate_template()` and `ambikly_get_template()`, defined in `src/Support/email-helpers.php` inside `if (!function_exists())` guards, so a child theme can replace the functions themselves if it needs to. Both paths use the same theme lookup and the same `ambikly_locate_template` filter.
 
 ### `ambikly_locate_template()`
 
@@ -76,9 +123,12 @@ Because `$args` is extracted rather than passed as an array, a template reads `$
 
 | Hook | Type | Arguments | Fires |
 |---|---|---|---|
-| `ambikly_locate_template` | filter | `string $template`, `string $template_name`, `string $theme_path`, `string $default_path` | On every lookup, before the path is returned |
-| `ambikly_before_template_part` | action | `string $template_name`, `string $located`, `array $args` | Immediately before the file is included |
-| `ambikly_after_template_part` | action | `string $template_name`, `string $located`, `array $args` | Immediately after the file is included |
+| `ambikly_locate_template` | filter | `string $template`, `string $template_name`, `string $theme_path`, `string $default_path` | On every lookup, for all seven templates, before the path is returned |
+| `ambikly_template_args` | filter | `array $args`, `string $template_name` | Before the product card renders: change the variables it receives |
+| `ambikly_before_template_part` | action | `string $template_name`, `string $located`, `array $args` | Immediately before an email template or the product card is included |
+| `ambikly_after_template_part` | action | `string $template_name`, `string $located`, `array $args` | Immediately after an email template or the product card is included |
+
+The invoice and packing slip are included directly after `Templates::locate()`, so `ambikly_template_args` and the two actions do not fire for them; use their context filters (below).
 
 ### Redirecting a template from a plugin
 
@@ -122,11 +172,11 @@ For order emails specifically, `ambikly_order_email_extras` is usually the bette
 
 ## What is **not** overridable
 
-### The storefront
+### The rest of the storefront
 
-**There is no storefront template-override system.** Shop, product detail, cart, checkout and account markup is generated inline in `src/Frontend/Storefront.php` and emitted by the blocks and shortcodes. There is no `templates/shop.php`, no `content-product.php`, no template hierarchy. Creating `{theme}/ambikly/single-product.php` will have no effect whatsoever.
+Apart from the product card, storefront markup — the product page, cart, checkout and account area — is generated in `src/Frontend/Storefront.php` and emitted by the blocks and shortcodes. There is no `templates/single-product.php`, no template hierarchy; creating `{theme}/ambikly/single-product.php` has no effect (it is listed as an unknown copy).
 
-`ambikly_locate_template()` supports `{theme}/ambikly/{template}` as a mechanism, but the plugin only ever calls it for the three email files. Nothing on the storefront goes through it.
+The cart and checkout are left out on purpose: the browser redraws them after every change, so a PHP copy would be replaced the moment a shopper touched a quantity.
 
 Customize the storefront with these, in roughly increasing order of effort:
 
@@ -135,8 +185,9 @@ Customize the storefront with these, in roughly increasing order of effort:
 | CSS in your theme | Colors, spacing, typography, hiding elements, layout tweaks |
 | Block attributes | Column counts, product counts, which sections a page shows — see [Blocks & store pages](/blocks) |
 | Shortcode attributes | The same, outside the block editor — see [Shortcodes](/shortcodes) |
-| `ambikly_*` filters | Adding badges, buttons, account tabs, extra HTML at defined points |
+| `ambikly_*` filters | Adding badges, buttons, account tabs, checkout fields, extra HTML at defined points |
 | `ambikly_product_detail_body` action | Injecting a block of markup into the product detail layout |
+| The product card template | Restructuring the card itself |
 
 The storefront markup carries stable class names, so CSS reaches most of what you would otherwise want a template for. [Themes & template overrides](/themes) covers the storefront side in more detail for non-developers.
 
@@ -167,16 +218,14 @@ add_filter('ambikly_account_tabs', function (array $tabs) {
 
 See [Hooks & filters](/developers/hooks) for the full list.
 
-### Invoices and packing slips
+### Invoices and packing slips: data first
 
-Both documents have templates, but they live under `src/Templates/`, not `templates/`, and they are included directly rather than through `ambikly_get_template()`. **A theme copy is never consulted.**
+Both documents can be copied into the theme (above), but the context filters are usually the better extension point: they receive the array that becomes the template's variables, so you add or replace data rather than maintain a copy of the markup.
 
-| Document | Template | Customize with |
-|---|---|---|
-| Invoice | `src/Templates/invoice.php` | `ambikly_invoice_context`, `ambikly_invoice_logo_url`, `ambikly_invoice_after`, `ambikly_invoice_pdf_renderer` |
-| Packing slip | `src/Templates/packing-slip.php` | `ambikly_packing_slip_context`, `ambikly_packing_slip_after` |
-
-The context filters are the intended extension point. They receive the array that becomes the template's variables, so you add or replace data rather than markup.
+| Document | Filters and actions |
+|---|---|
+| Invoice | `ambikly_invoice_context`, `ambikly_invoice_logo_url`, `ambikly_invoice_after`, `ambikly_invoice_pdf_renderer` |
+| Packing slip | `ambikly_packing_slip_context`, `ambikly_packing_slip_after` |
 
 ```php
 add_filter('ambikly_invoice_context', function (array $context) {
@@ -307,7 +356,7 @@ Smart tags such as `{{order_number}}` and `{{order_total}}` are substituted **af
 <p><?php echo esc_html__('Order', 'acme') . ' {{order_number}}'; ?></p>
 ```
 
-Available tags: `{{order_number}}`, `{{order_total}}`, `{{order_status}}`, `{{payment_method}}`, `{{customer_email}}`, `{{customer_first_name}}`, `{{customer_name}}`, `{{invoice_url}}`, `{{order_admin_url}}`, `{{home_url}}`, `{{blog_info}}`. Add your own with `ambikly_all_smart_tags`:
+Available tags on every order email: `{{order_number}}`, `{{order_total}}`, `{{order_status}}`, `{{payment_method}}`, `{{customer_email}}`, `{{customer_first_name}}`, `{{customer_name}}`, `{{order_items}}`, `{{order_details}}`, `{{order_url}}`, `{{invoice_url}}`, `{{order_admin_url}}`, `{{payment_instructions}}`, `{{payment_url}}`, `{{payment_link}}`, `{{home_url}}`, `{{blog_info}}`. The status change email adds `{{old_status}}` and `{{new_status}}`; the refund email adds `{{refund_amount}}`, `{{refund_items}}`, `{{refund_reason}}` and `{{refunded_total}}`. The Emails screen lists the tags each email takes. Add your own with `ambikly_all_smart_tags`:
 
 ```php
 add_filter('ambikly_all_smart_tags', function (array $tags, $order) {
@@ -318,11 +367,11 @@ add_filter('ambikly_all_smart_tags', function (array $tags, $order) {
 
 ### 5. Test it
 
-Send a test from <span class="screen-path">Ambikly → Emails</span>, or place a real test order. If your copy is not picked up, check the path — it must be `{theme}/ambikly/emails/order/notification.php`, and on a child theme it must be in the child, not the parent.
+Send a test from <span class="screen-path">Ambikly → Emails</span>, or place a real test order. If your copy is not picked up, check the path — it must be `{theme}/ambikly/emails/order/notification.php`. A copy in the child theme wins over the parent's. `GET /system/template-overrides` lists the copy Ambikly found, so a wrong path shows up there as an unknown file.
 
 ### 6. Keep it maintained
 
-A copied template is frozen. When a plugin update changes the original, your copy keeps the old markup, silently. Diff yours against `plugins/ambikly/templates/emails/order/notification.php` after each update:
+A copied template is frozen. When a plugin update changes the original, its `@version` goes up and Ambikly lists your copy as outdated (see [Versions and the outdated-copy check](#versions-and-the-outdated-copy-check)) — but your copy keeps the old markup until you update it. Diff yours against `plugins/ambikly/templates/emails/order/notification.php` after each update:
 
 ```bash
 diff wp-content/themes/your-child-theme/ambikly/emails/order/notification.php \
@@ -333,16 +382,17 @@ This is the reason to prefer `ambikly_order_email_extras` or `ambikly_after_temp
 
 ## Which emails exist
 
-Only four transactional emails are editable in the free core, and all four render through the same `emails/order/notification.php` body:
+The free core's editable order emails are listed on <span class="screen-path">Ambikly → Emails</span>, and all of them render through the same `emails/order/notification.php` body:
 
 | Email | Audience |
 |---|---|
-| Order notification | Customer |
-| Order notification | Admin |
-| Order status change | Customer |
-| Order status change | Admin |
+| Order notification | Customer, admin |
+| Order status change | Customer, admin |
+| Order refund | Customer, admin |
 
-There are **no** shipping-notification, cancelled-order or refund-notification emails in the free core. Low-stock alerts and company buyer invitations exist but are hard-coded and not editable. Subject and body text for the four editable ones can be changed without touching a template at all — from <span class="screen-path">Ambikly → Emails</span>, or through the eight [email filters](/developers/hooks#email-subject-and-message-filters).
+Each has its own on/off switch, subject and body, preview and test send. Subject and body text can be changed there without touching a template at all, or through the [email filters](/developers/hooks). The customer also receives a payment link email for an unpaid order, sent from the order screen.
+
+Add-on emails — Pro's affiliate, vendor, abandoned-cart and similar messages, or your own — are registered on the `ambikly_store_emails` filter and render through `emails/store/notification.php`. Once registered, they appear on the same Emails screen with the same switch, subject, body, preview and test send.
 
 ## Next
 

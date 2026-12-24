@@ -75,6 +75,21 @@ Quantities are capped at the real stock ceiling as they are added or edited. For
 
 Because a cart lives for 14 days, a price captured at add-to-cart time can go stale. Every time totals are computed, each plain product line is re-priced against the product's current effective price, so a sale that ended is not still honored at checkout. Lines that carry a pricing plan, a variation, or line metadata are skipped — their price was computed from something other than the product's base price.
 
+### Add-on details under a line
+
+What an add-on records on a cart line — a gift card's recipient and message, for example — is shown as plain rows under the item: in the cart, in the checkout summary, in the order emails, in the customer's account and on the admin order screen. A variation's own options (Size, Color) are printed by the cart as before; only an add-on's extra values go through this. Add-ons supply the rows through the `ambikly_line_details` filter, and every value is printed escaped.
+
+## After adding to cart
+
+<span class="screen-path">Ambikly → Settings → Checkout</span> has an **After adding to cart** setting that decides what a shopper sees when they add a product from a product page or the shop:
+
+| Option | What happens |
+|---|---|
+| **Stay on the page and show a notice** (default) | The shopper stays where they are and a notice says what went in, for example *"Blue T-shirt" was added to your cart.* |
+| **Go to the cart page** | The shopper is taken straight to the cart. |
+
+Developers can override the choice with the `ambikly_after_add_to_cart` filter, which receives `notice` or `cart`.
+
 ## What the cart totals contain
 
 Totals are computed on demand and never written to the database. The response contains:
@@ -92,7 +107,9 @@ Totals are computed on demand and never written to the database. The response co
 | `coupons` | Per-coupon code, discount and free-shipping flag |
 | `requires_shipping`, `is_digital_only`, `has_downloadable` | Derived from the lines |
 | `adjustments` | Extension slot filled by Pro add-ons |
-| `enable_coupons` | Mirrors the store-wide **Enable Coupons** setting so the cart page can hide the coupon form |
+| `enable_coupons` | Mirrors the store-wide **Enable coupons** setting so the cart page can hide the coupon form |
+
+The discount row in the cart, at checkout and in the order emails names the coupon codes it comes from — **Discount (SUMMER10)** rather than a bare **Discount** — so a shopper can see which code took the money off.
 
 Every applied coupon is fully re-validated on each totals run, not only when it was applied. A coupon that has since expired, been deactivated, hit its usage limit, or no longer meets its minimum stops discounting — but stays listed, so the cart page can tell the customer it is no longer valid instead of silently dropping it.
 
@@ -105,10 +122,48 @@ Every applied coupon is fully re-validated on each totals run, not only when it 
   <li>As soon as a usable destination address is entered, the page posts it to <code>POST /checkout/shipping</code> and renders the matching methods with their costs. Choosing one stores the method key on the cart.</li>
   <li>The customer picks a payment method, optionally adds an order note, and submits.</li>
   <li><code>POST /checkout</code> runs every validation below, creates the order, and calls the gateway.</li>
-  <li>If the gateway returned a redirect (Stripe, PayPal) the browser is sent to the gateway. Otherwise it goes straight to the thank-you page.</li>
+  <li>If the gateway returned a redirect (Stripe, PayPal, or a gateway that takes payment on its own page, such as Mollie or Razorpay) the browser is sent to the gateway. Otherwise it goes straight to the thank-you page.</li>
 </ol>
 
 The submit button is disabled while the request is in flight, so a double-click or a stray Enter key cannot place two orders.
+
+## Checkout fields
+
+Which of the checkout's own fields shoppers fill in, and in what order, is set under <span class="screen-path">Ambikly → Settings → Checkout</span>, in the **Checkout fields** section. The checkout form and the check made when an order is placed both follow this one list, so they cannot disagree.
+
+The fields are grouped the way the form shows them:
+
+| Group | Fields | When it is shown |
+|---|---|---|
+| **Billing details** | First name, Last name, Company, Email, Phone, Address, Apartment, suite, etc., City, State / province, Postal code, Country | Always. The address fields (Address through Postal code) are asked for only when the order ships |
+| **Shipping address** | First name, Last name, Company, Address, Apartment, suite, etc., City, State / province, Postal code, Country | Only when a shopper ships to a different address than their billing one |
+| **Order** | Order note | At the end of the form |
+
+<ol class="step-list">
+  <li>Go to <span class="screen-path">Ambikly → Settings → Checkout</span> and scroll to <strong>Checkout fields</strong>.</li>
+  <li>For each field, choose <strong>Required</strong>, <strong>Optional</strong> or <strong>Hidden</strong>.</li>
+  <li>Use the up and down arrows beside a field to change its place within its group.</li>
+  <li>Save. The next checkout uses the new list.</li>
+</ol>
+
+Out of the box, Company and Apartment, suite, etc. are hidden, Phone, State / province, Postal code and Order note are optional, and the rest are required.
+
+### Fields that always stay required
+
+Some fields cannot be hidden or made optional, because the order cannot do without them. They show **Always required** instead of the three choices:
+
+- **Email** — every order needs it for the receipt.
+- **Country** on the billing details — every order needs it for tax.
+- **Address** on the billing details — asked for, and required, whenever the cart has something to ship.
+- **Address** and **Country** on the shipping address — a parcel needs them.
+
+The server applies the same rules when the order is placed. A hidden field is never asked for, and a field the screen says is required is checked again by `POST /checkout`, so a crafted request cannot skip it. A missing field fails with `Billing {field} is required.`, `Shipping {field} is required.` or, for the order note, `{Field} is required.` No filter can switch off one of the locked fields: the locks are applied after the `ambikly_checkout_core_fields` filter runs.
+
+A fully digital cart asks for no street address at all. A site that wants the billing address on every order can turn that on with the `ambikly_checkout_billing_address_always` filter.
+
+### Custom fields and renaming with Pro
+
+The free plugin sets the built-in fields only. Ambikly Pro's [Checkout Field Editor](/addons/checkout-field-editor) adds the store's own fields to the same list and is where you rename fields. When the add-on is on, the **Checkout fields** section links to it, and both screens read and write the same list for the built-in fields.
 
 ## What is validated before payment
 
@@ -119,8 +174,7 @@ These run in order, and the first failure aborts the whole checkout with that me
 | Cart is not empty | `Cart is empty.` |
 | Guest checkout allowed, or the visitor is signed in | `Please sign in to check out.` |
 | Billing email present | `Billing email is required.` |
-| Billing first name, last name, email, country present | `Billing {field} is required.` |
-| Shipping first name, last name, address, city, country present (only when the cart needs shipping) | `Shipping {field} is required.` |
+| Every field set to Required under [Checkout fields](#checkout-fields) is filled in, plus the fields that always stay required. Billing address fields are checked only when the cart ships; shipping address fields only when the shopper ships to a different address | `Billing {field} is required.` / `Shipping {field} is required.` |
 | The stored shipping method still resolves for that address | `Please select a valid shipping method before placing your order.` |
 | The chosen gateway exists, is enabled, and is usable by this customer | `Selected payment method is not available.` |
 | A cart containing a subscription product uses a gateway that can charge renewals | `Selected payment method is not available.` |
@@ -148,7 +202,7 @@ Stock comes off the moment the order row is created, not when payment succeeds. 
 
 ## Guest versus logged-in checkout
 
-Guest checkout is on by default and is controlled by **Enable Guest Checkout** in <span class="screen-path">Ambikly → Settings → Store Settings</span>.
+Guest checkout is on by default and is controlled by **Enable guest checkout** in <span class="screen-path">Ambikly → Settings → Checkout</span>.
 
 | | Guest | Logged in |
 |---|---|---|
@@ -178,7 +232,22 @@ When a payment genuinely settles, Ambikly marks the order paid: `payment_status`
 
 For a gateway that settles in-process (cash on delivery, bank transfer, check, manual, net terms) the browser goes straight to the thank-you page, carrying `order_id` and a signed `key`. That key is an HMAC over the order — without it, the page would be enumerable by order ID.
 
-For Stripe and PayPal the browser goes to the gateway first. Both come back to the thank-you page only after the payment has actually been confirmed. The cart is deliberately **not** cleared when a gateway returns a redirect, so a customer who cancels or abandons still has their cart intact. It is cleared once on the thank-you page for a genuinely paid order, guarded by order metadata so a refresh does not wipe a cart the customer has since started refilling.
+For Stripe, PayPal and the gateways that take payment on the provider's own page, the browser goes to the gateway first. A shopper reaches the thank-you page only after the payment has actually been confirmed. The cart is deliberately **not** cleared when a gateway returns a redirect, so a customer who cancels or abandons still has their cart intact. It is cleared once on the thank-you page for a genuinely paid order, guarded by order metadata so a refresh does not wipe a cart the customer has since started refilling.
+
+### Back to the cart after a cancelled or failed payment
+
+A shopper who cancels at the payment provider, or whose payment fails or times out, comes back to the cart page with a notice that says what happened. Their cart is still there:
+
+| What happened | Notice |
+|---|---|
+| Cancelled at the provider, or the payment session timed out | *Payment was cancelled. Your cart is still here, so you can try again or choose another payment method.* |
+| Payment failed | *Your payment did not go through. Please try again or choose another payment method.* |
+
+## Abandoned carts
+
+Every cart is a row in the `ambikly_carts` table (see [How the cart is stored](#how-the-cart-is-stored)), and a cart that reaches checkout carries the shopper's email in `customer_email`. The free plugin keeps these rows for 14 days after the last change and then prunes them. It has no abandoned-carts screen and sends no reminders. A store without Pro sees a one-line note about recovery emails under the Orders list.
+
+Reminder emails are Ambikly Pro's [Abandoned Cart Recovery](/addons/abandoned-cart) add-on. It emails a shopper who left without paying a link back to their cart, and adds an **Abandoned carts** screen with how many reminders went out and how many carts they brought back.
 
 ::: tip Handlers of `ambikly_checkout_completed` must null-check
 For redirect gateways the completion action fires from the thank-you page with `null` as its second argument, because there is no payment result object at that point.
@@ -231,4 +300,4 @@ Post-purchase upsells re-charge the stored card without a second checkout, which
 
 ## Next
 
-[Payments overview](/payments) covers all seven gateways, how to enable them, and the order status each one produces.
+[Payments overview](/payments) covers every built-in gateway, how to enable them, and the order status each one produces.

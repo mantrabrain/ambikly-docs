@@ -86,12 +86,16 @@ const order = (r) =>
 pages.sort((a, b) => order(a.route) - order(b.route) || a.route.localeCompare(b.route))
 
 // ---------- llms.txt ----------
+const ADDON_COUNT = JSON.parse(readFileSync(resolve(root, 'data/addons.json'), 'utf8')).addons.length
+
 let idx = `# Ambikly Documentation
 
 > Official documentation for Ambikly, a WordPress eCommerce plugin. The free core sells physical
 > products, digital downloads and variable products from one product table, one cart and one admin,
-> with Stripe, PayPal and five offline payment methods, coupons, tax, shipping zones, customer
-> accounts, invoices, a REST API, webhooks and WP-CLI. Ambikly Pro adds 35 add-ons on one license.
+> with 13 payment methods (Stripe, PayPal, Mollie, Razorpay, Paystack, Mercado Pago, Flutterwave,
+> SSLCommerz and five offline methods), coupons, tax, shipping zones, customer accounts, invoices,
+> blocks and page-builder widgets, AI agent abilities over MCP, a REST API, webhooks and WP-CLI.
+> Current version: Ambikly 1.2.0 and Ambikly Pro 1.2.0. Ambikly Pro adds ${ADDON_COUNT} add-ons on one license.
 > Self-hosted on your own WordPress site. No transaction fees on any plan.
 
 Documentation site: ${SITE}

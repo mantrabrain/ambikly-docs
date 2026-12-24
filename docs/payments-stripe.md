@@ -1,6 +1,6 @@
 ---
 title: Stripe
-description: Configure Stripe in Ambikly — API keys, the Checkout Session redirect, the signed webhook that confirms the order, refunds, saved cards, and common failures.
+description: Configure Stripe in Ambikly. API keys, the Checkout Session redirect, the signed webhook that confirms the order, refunds, disputes, saved cards and common failures.
 prev:
   text: Payments overview
   link: /payments
@@ -11,7 +11,7 @@ next:
 
 # Stripe
 
-Stripe is the card gateway that ships in the free core. It uses Stripe Checkout: the customer is redirected to a Stripe-hosted page, pays there, and the order is confirmed by a signed webhook coming back to your site. Stripe is the only Ambikly gateway that can charge a saved card later, which makes it the only gateway usable for subscriptions and post-purchase upsells.
+Stripe is the card gateway in the free plugin. It uses Stripe Checkout: the customer is redirected to a page hosted by Stripe, pays there, and a signed webhook back to your site confirms the order. Stripe saves the card for later, so it can renew subscriptions, and it is the only Ambikly gateway that can charge a post-purchase upsell.
 
 ## Before you start
 
@@ -26,29 +26,33 @@ You need a Stripe account and its API keys. The webhook is not optional: without
   <li>Reveal and copy the <strong>Secret key</strong> (<code>sk_live_…</code> or <code>sk_test_…</code>). Stripe shows a live secret key once — store it somewhere safe.</li>
 </ol>
 
-Test keys point at Stripe's test mode and live keys at real money. Ambikly has no separate mode switch of its own: **which key you paste is what decides whether real money moves.**
+Test keys point at Stripe's test mode, and live keys move real money. Ambikly has no separate mode switch for Stripe: **the key you paste decides whether real money moves.** While the publishable key starts with `pk_test_`, Stripe's row on the Payments screen says **Test mode**.
 
 ## Entering the keys
 
 <ol class="step-list">
-  <li>Go to <span class="screen-path">Ambikly → Settings → Payment Settings</span>.</li>
-  <li>Toggle <strong>Credit / Debit Card</strong> on.</li>
-  <li>Click <strong>Configure</strong>.</li>
-  <li>Paste the publishable key and the secret key.</li>
-  <li>Adjust the title and description if you want. The defaults are "Credit / Debit Card" and "Pay securely via Stripe — cards, Apple Pay, Google Pay, Link."</li>
-  <li>Click <strong>Save Gateway</strong>.</li>
+  <li>Go to <span class="screen-path">Ambikly → Settings → Payments</span>.</li>
+  <li>Click <strong>Set up</strong> on the <strong>Credit / Debit Card</strong> row, under <strong>Online payments</strong>.</li>
+  <li>Paste the publishable key and the secret key. Add the webhook signing secret once you have registered the webhook (see below).</li>
+  <li>Change the title and description if you want. The defaults are "Credit / Debit Card" and "Pay securely via Stripe — cards, Apple Pay, Google Pay, Link." What you save is what the shopper sees at checkout and what the order records.</li>
+  <li>Switch on <strong>Offer at checkout</strong> and click <strong>Save</strong>.</li>
 </ol>
 
 | Field | Required | Notes |
 |---|---|---|
-| Publishable key | No | Stored, but the free core never sends it anywhere — Stripe Checkout is server-initiated |
-| Secret key | Yes | Used for every API call. Stripe is hidden at checkout until this is non-empty |
+| Publishable key | No | Starts with `pk_live_` or `pk_test_`. Stored and used to show **Test mode**, but never sent anywhere, because Stripe Checkout starts on the server |
+| Secret key | Yes | Starts with `sk_live_`, `sk_test_` or, for a restricted key, `rk_`. Used for every API call. Stripe is hidden at checkout until it is saved |
+| Webhook signing secret | Yes, for the webhook | Starts with `whsec_`. Without it, no webhook is accepted and no order is marked paid by a webhook |
 
-Saved keys come back masked, showing only their last four characters. Saving the card again without retyping a key keeps the stored value — see [Payments overview](/payments).
+A key in the wrong format is refused when you save, with a message naming the prefix it should have. Saved keys come back masked, showing only their last four characters. Saving again without retyping a key keeps the stored value. See [Payments overview](/payments#how-credentials-are-masked).
 
 ::: warning There is no capture-mode field
-Stripe supports authorizing a card now and capturing the funds later. Ambikly requests **automatic** capture unless a `capture_manual` flag is set in the stored settings, and that flag has no input anywhere in the admin. Nothing in the free core calls Stripe's capture endpoint either, so an order authorized manually would be fulfilled while the money was never collected. Treat capture as always automatic.
+Stripe supports authorizing a card now and capturing the funds later. Ambikly requests **automatic** capture unless a `capture_manual` flag is set in the stored settings, and that flag has no field anywhere in the admin. Nothing in the free plugin calls Stripe's capture endpoint either, so treat capture as always automatic.
 :::
+
+### Smallest amounts
+
+Stripe will not charge less than a set amount per currency, for example 0.50 in USD or EUR, 0.30 in GBP and 50 in JPY. Ambikly checks this before it contacts Stripe and tells the buyer in plain words: "This payment of … is below the smallest amount a card can be charged (…). Please contact the store." Developers can correct a figure with the `ambikly_stripe_minimum_charge` filter.
 
 ## What the customer experiences
 
@@ -60,7 +64,9 @@ Stripe supports authorizing a card now and capturing the funds later. Ambikly re
   <li>The webhook is what marks the order paid, issues downloads and licenses, and sends the confirmation email.</li>
 </ol>
 
-The cart is deliberately not cleared when the redirect starts — only once a genuinely paid order reaches the thank-you page. A customer who abandons the Stripe page still has their cart.
+The cart is not cleared when the redirect starts, only once a paid order reaches the thank-you page. A customer who leaves the Stripe page goes back to the cart, which is still there.
+
+An order with nothing to pay today, such as a subscription's free trial, opens Stripe Checkout in setup mode instead. The card is saved for the renewals and nothing is charged.
 
 ### How the Checkout Session is built
 
@@ -73,7 +79,7 @@ The cart is deliberately not cleared when the redirect starts — only once a ge
 | Discounts | A one-time Stripe coupon for the gap between those lines and the order total |
 | Customer email | The billing email, pre-filled on the Stripe page |
 | Metadata | `ambikly_order_id` and `ambikly_order_number`, on both the session and the payment intent |
-| Success URL | Your thank-you page with `order_id` and Stripe's session ID |
+| Success URL | Your thank-you page with `order_id`, the order's signed key and Stripe's session ID |
 | Cancel URL | Your cart page |
 
 The discount is computed as the difference between the reconstructed line total and the order total rather than from the coupon discount alone. That way gift cards, store credit and any other adjustment that lowers the order total are reflected in what Stripe charges. If Stripe rejects the coupon creation, the checkout fails with `Unable to apply this order's discount at checkout. Please try again or contact support.` rather than charging the undiscounted amount.
@@ -84,7 +90,7 @@ The Checkout Session ID is stored in a WordPress option named `ambikly_stripe_se
 
 Every Checkout Session requests `setup_future_usage: off_session` on its payment intent. This asks Stripe to save the payment method against a customer so it can be charged again without the customer present. Ambikly stores the resulting Stripe customer ID and payment method ID when the webhook arrives, which is what makes two things possible:
 
-- **Subscription renewals**, charged off-session by the Pro Subscriptions add-on. The free core never schedules a renewal by itself.
+- **Subscription renewals**, charged off-session by the Pro Subscriptions add-on. The free plugin never schedules a renewal by itself.
 - **Post-purchase upsells**, which re-charge the card on file instead of running a second checkout.
 
 This is requested on every order, not only subscription orders, so an upsell offered after a one-off purchase still has a card to charge.
@@ -108,8 +114,10 @@ https://yourstore.example/wp-json/ambikly/v1/stripe/webhook
   <li>Paste the URL above, substituting your own domain.</li>
   <li>Select the events listed in the table below.</li>
   <li>Save, then copy the endpoint's <strong>Signing secret</strong> (<code>whsec_…</code>).</li>
-  <li>Store that secret as <code>webhook_secret</code> on the Stripe gateway settings — see below.</li>
+  <li>Paste it into <strong>Webhook signing secret</strong> in Stripe's panel under <span class="screen-path">Ambikly → Settings → Payments</span>, and click <strong>Save</strong>.</li>
 </ol>
+
+The panel shows the **Webhook URL** with a **Copy** button, and lists the events to send under it.
 
 ### Events to subscribe to
 
@@ -122,22 +130,17 @@ https://yourstore.example/wp-json/ambikly/v1/stripe/webhook
 | `checkout.session.async_payment_failed` | Fails the order if it is not already paid |
 | `checkout.session.expired` | Fails an abandoned session's order, releasing its stock |
 | `charge.refunded` | Records a refund that was issued on Stripe's side |
+| `refund.failed` | Adds a note that the refund failed and the customer has not received it, and emails the store's admins |
+| `charge.dispute.created` | Adds a note about the dispute and its deadline, and emails the store's admins |
+| `charge.dispute.closed` | Adds a note with the dispute's outcome, and emails the store's admins |
 
 `payment_intent.succeeded` is the important one. It is the only event that carries the customer and payment-method IDs, and the only one that writes the `paid` transaction row that refunds and card-on-file recharges look up. **Subscribe to it even if you subscribe to nothing else.**
 
 A completed session whose payment status is not yet `paid` is deliberately ignored: for ACH, SEPA and Klarna the debit is still in flight at that moment, and confirming it would mark the order fulfillable before the money moved.
 
-### Setting the webhook secret
+Dispute and failed-refund emails go out under the subject "Payment problem on order …".
 
-The signing secret has no field on the Payments tab. It is read from `webhook_secret` at the top level of the Stripe gateway's stored settings. Set it once with WP-CLI:
-
-```bash
-wp eval '
-$p = get_option("ambikly_settings_payments", []);
-$p["stripe"]["webhook_secret"] = "whsec_your_secret_here";
-update_option("ambikly_settings_payments", $p);
-'
-```
+### Signature checks
 
 Signature verification is mandatory and fails closed. With no secret stored, the endpoint answers every request with HTTP 503 and `Webhook secret not configured`, and no order is ever marked paid. Verification is Stripe's v1 scheme — an HMAC-SHA256 over the timestamp and the raw body — with a five-minute timestamp tolerance.
 
@@ -170,15 +173,15 @@ If the refund fails, the message is Stripe's own. The one message that is Ambikl
 
 | Symptom | Cause | Fix |
 |---|---|---|
-| Stripe does not appear at checkout | No secret key saved, or the gateway toggle is off | Save a secret key and enable the gateway |
+| Stripe does not appear at checkout | No secret key saved, or **Offer at checkout** is off | Save a secret key and switch the gateway on |
 | `Stripe is not configured.` on submit | The secret key is empty when `process()` runs | Re-enter the secret key and save |
 | Orders stay `pending` after a successful payment | The webhook is not registered, or points at the wrong URL | Register `/wp-json/ambikly/v1/stripe/webhook` and check Stripe's delivery log |
-| Stripe's webhook log shows 503 | No `webhook_secret` stored | Set it with the WP-CLI snippet above |
+| Stripe's webhook log shows 503 | No webhook signing secret saved | Paste it into **Webhook signing secret** and save |
 | Stripe's webhook log shows 400 `Invalid signature` | Wrong secret, or the endpoint's secret was rotated | Copy the signing secret again from the endpoint in Stripe |
 | Webhooks arrive but nothing changes | The event's metadata has no `ambikly_order_id` | Only sessions Ambikly created carry it; a manual Stripe payment will not match an order |
 | Refund fails with `No paid Stripe charge found for this order.` | `payment_intent.succeeded` is not subscribed, so no `paid` row was ever written | Add that event in Stripe; it cannot be backfilled for past orders |
 | `Unable to apply this order's discount at checkout.` | Stripe rejected the one-time coupon, usually a key or currency problem | Check the Stripe logs for the `/v1/coupons` call |
-| Customer abandons the Stripe page and the order sits `pending` | Stripe has not expired the session yet | Subscribe to `checkout.session.expired`; the order fails and stock is released when it fires |
+| Customer abandons the Stripe page and the order sits `pending` | Stripe has not expired the session yet | Subscribe to `checkout.session.expired`. The hourly check also asks Stripe about orders unpaid after 24 hours, and fails them if the session expired |
 | Stock looks wrong after failed payments | Stock is decremented at order creation and restored when the order fails | Confirm the failure events above are subscribed |
 | Subscription renewals fail with `No saved payment method to charge.` | The customer and payment-method IDs were never captured | `payment_intent.succeeded` must be subscribed at the time of the original order |
 
@@ -189,9 +192,9 @@ Paste test keys, register a second webhook endpoint against the same URL from St
 ### Going-live checklist
 
 <ol class="step-list">
-  <li>Swap the test keys for live keys on <span class="screen-path">Ambikly → Settings → Payment Settings</span> and save.</li>
-  <li>Register a webhook endpoint in Stripe's <strong>live</strong> mode — a test-mode endpoint does not carry over — and subscribe to the seven events above.</li>
-  <li>Store that live endpoint's signing secret as <code>webhook_secret</code>, replacing the test one.</li>
+  <li>Swap the test keys for live keys under <span class="screen-path">Ambikly → Settings → Payments</span> and save. The row stops saying <strong>Test mode</strong>.</li>
+  <li>Register a webhook endpoint in Stripe's <strong>live</strong> mode, because a test-mode endpoint does not carry over, and subscribe to the events above.</li>
+  <li>Paste that live endpoint's signing secret into <strong>Webhook signing secret</strong>, replacing the test one, and save.</li>
   <li>Place one small real order and confirm the order reaches <code>processing</code> / <code>paid</code> on its own.</li>
   <li>Refund that order from the admin and confirm it succeeds — this is the fastest way to prove the <code>paid</code> transaction row was written.</li>
 </ol>
@@ -200,12 +203,12 @@ The general go-live steps are in the [Go-live checklist](/go-live).
 
 ## What Stripe does not do here
 
-- **No embedded card form.** Ambikly uses Stripe's hosted Checkout page, so the card is never entered on your domain. The publishable key is stored but never used, because nothing client-side talks to Stripe.
+- **No embedded card form.** Ambikly uses Stripe's hosted Checkout page, so the card is never entered on your domain. The publishable key is stored but never sent to Stripe, because nothing in the browser talks to Stripe.
 - **No manual capture.** See the warning above.
 - **No Stripe Tax.** Tax is calculated by Ambikly from your own rate table and sent to Stripe as a line item. See [Tax](/tax).
 - **No saved-card management for customers.** Cards are saved against the Stripe customer for renewals and upsells, but there is no storefront screen where a customer can view or remove them.
-- **No renewals in the free core.** The off-session charging code ships in free, but nothing schedules a renewal unless the Pro Subscriptions add-on is active. See [Subscriptions](/addons/subscriptions).
+- **No renewals in the free plugin.** The off-session charging code is in the free plugin, but nothing schedules a renewal unless the Pro Subscriptions add-on is active. See [Subscriptions](/addons/subscriptions).
 
 ## Next
 
-[PayPal](/payments-paypal) — including a sandbox limitation that will stop you taking real money until you fix it.
+[PayPal](/payments-paypal): the Mode setting, the webhook, and subscriptions through saved PayPal accounts.

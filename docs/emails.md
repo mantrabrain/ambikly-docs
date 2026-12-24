@@ -1,6 +1,6 @@
 ---
 title: Emails
-description: The Emails screen, the four transactional emails Ambikly sends, the complete smart-tag table, every option key, deliverability notes, and how to preview and test.
+description: The Emails & notifications screen, every email Ambikly sends, the complete smart-tag table, every option key, deliverability notes, and how to preview and test.
 prev:
   text: "Invoices & packing slips"
   link: /invoices
@@ -15,20 +15,25 @@ Ambikly sends transactional email through WordPress's own `wp_mail()`. This page
 
 ## The Emails screen
 
-Open <span class="screen-path">Ambikly → Emails</span>. The screen is a left-hand section list and a right-hand editor:
+Open <span class="screen-path">Ambikly → Settings → Emails & notifications</span> (in the Operations group of Settings). The screen is a list of every email your store sends and who gets it, grouped by what it is about, with the shared **General** settings summed up at the top. Each row shows whether the email is on for the customer and for the store, and opens a screen of its own for that email, where you change its subject and wording, preview it or send yourself a test. Changes are saved with the **Save changes** button; nothing saves as you type.
 
-- **General** — settings that apply to every Ambikly email.
-- **Order Notification** — sent when an order is placed, or when a digital-only order is paid.
-- **Order Status Change** — sent when an order moves to a new status.
+The free core sends these emails, each with a customer and a store (admin) copy where it makes sense:
 
-Each of the two event sections holds a Customer template and an Admin template, editable independently. Changes are saved with the **Save changes** button in the header; nothing saves as you type.
+| Email | Sent to | When |
+|---|---|---|
+| Order notification | Customer and store | An order is placed, and for the customer again when it is paid |
+| Order status change | Customer and store | An order moves to a new status |
+| Order refund | Customer and store | A refund is recorded on the order, full or partial |
+| Low stock | Store | An order drops a tracked product to or below its low-stock threshold |
+| Out of stock | Store | An order sells a tracked product's last unit |
+| Store digest | Store | A summary of the store's sales, every day or every week at the time you choose |
 
-::: warning Only four transactional emails exist
-The free core ships exactly four editable emails: **order notification to customer**, **order notification to admin**, **order status change to customer**, and **order status change to admin**.
+Pro add-ons that email people about something other than an order (an affiliate's application, a gift card, an abandoned-cart reminder) add their own emails to the same list, with the same switch, wording, preview and test send, while the add-on is on.
 
-There is **no shipping-notification email**, **no cancelled-order email** and **no refund-notification email**. Refunding an order sends the customer nothing. If the refund pushed the order into `refunded` status, the generic order-status-change email goes out — but it is not a refund notice and does not mention the amount.
+::: warning What there is no email for
+There is **no shipping-notification email** in the free core. Moving an order to a shipped or completed status sends the status-change email, which you can word as you like. For tracking numbers and a shipping email, use the [Shipment Tracking](/addons/shipment-tracking) add-on.
 
-If you need a shipping notification, the [Shipment Tracking](/addons/shipment-tracking) add-on covers that case.
+Core order emails carry **no download links**. A customer reaches their files from the order-received page and the Downloads tab of their account. The customer order email has a hook, `ambikly_order_email_extras`, that an add-on can use to add content such as license keys.
 :::
 
 ## General settings
@@ -47,7 +52,7 @@ The three toggles store the literal strings `yes` and `no`, not booleans. The re
 
 ## Per-email settings
 
-Each of the four emails has three settings of its own.
+Each email has three settings for each of its recipients.
 
 | Setting | Option key pattern |
 |---|---|
@@ -55,14 +60,12 @@ Each of the four emails has three settings of its own.
 | Subject | `ambikly_{event}_subject_for_{audience}` |
 | Content | `ambikly_{event}_content_for_{audience}` |
 
-`{event}` is `order` or `order_status_change`. `{audience}` is `customer` or `admin`. So the four enable keys are:
+`{event}` is the email's id — `order`, `order_status_change`, `order_refund`, or the id an add-on or the store registered on the `ambikly_store_emails` filter. `{audience}` is `customer` or `admin`. So, for example, the order notification's enable keys are:
 
 - `ambikly_enable_email_order_customer`
 - `ambikly_enable_email_order_admin`
-- `ambikly_enable_email_order_status_change_customer`
-- `ambikly_enable_email_order_status_change_admin`
 
-All four default to on. An email only sends when both the master switch is off *and* its own toggle is on.
+The order emails default to on. An email only sends when both the master switch is off *and* its own toggle is on.
 
 **Leaving a subject or content field blank restores the built-in default.** The plugin deletes the option row rather than storing an empty string, which is what makes the fallback work. The placeholder text in each field shows you what the default is.
 
@@ -72,12 +75,14 @@ Content is filtered through `wp_kses_post`, so ordinary HTML survives but script
 
 | Email | Fires on | Notes |
 |---|---|---|
-| Order notification → customer | Order created, **and** again when the order is paid | Skipped at creation time for a digital-only order, because the real confirmation with download links goes out at payment time. |
+| Order notification → customer | Order created, **and** again when the order is paid | Skipped at creation time for a digital-only order, because the real confirmation goes out at payment time. |
 | Order notification → admin | Order created | Only at creation, not again on payment. |
 | Order status change → customer | Every status transition | Needs a `customer_email` on the order. |
 | Order status change → admin | Every status transition | Skipped when the admin recipient list resolves to nothing. |
+| Order refund → customer | A refund is recorded on the order | After everything the refund sets off (stock, licenses, add-ons), so the email describes the order as it ends up. Needs a `customer_email`. The `ambikly_send_order_refund_email` filter can stop it. |
+| Order refund → admin | A refund is recorded on the order | Skipped when the admin recipient list resolves to nothing. |
 
-The customer order email splices in anything returned by the `ambikly_order_email_extras` filter just before the closing table of the body shell — this is how download links and license keys reach the customer without forking the layout.
+The customer order email splices in anything returned by the `ambikly_order_email_extras` filter just before the closing table of the body shell. Nothing in the free core hooks it; it is there so an add-on can add content, such as license keys, without forking the layout.
 
 ## Smart tags
 
@@ -93,15 +98,22 @@ Smart tags are `{{double_brace}}` tokens replaced in both the subject and the bo
 | `{{invoice_url}}` | The tokenized invoice URL for this order | Yes |
 | `{{blog_info}}` | The site title | Yes |
 | `{{home_url}}` | The site home URL | Yes |
+| `{{order_items}}` | A table of the order's items | Yes |
+| `{{order_details}}` | The order's totals and addresses block | Yes |
+| `{{order_url}}` | The customer's link to the order | Yes |
+| `{{payment_url}}` | The pay-for-order address of an unpaid order | Yes |
+| `{{payment_link}}` | A ready-made payment button block for an unpaid order | Yes |
+| `{{payment_instructions}}` | The payment method's instructions, such as bank details | Yes |
 | `{{old_status}}` | The status the order left | Status-change emails only |
 | `{{new_status}}` | The status the order moved to | Status-change emails only |
+| `{{refund_amount}}`, `{{refund_items}}`, `{{refunded_total}}`, `{{refund_reason}}` | This refund's amount and lines, everything refunded so far, and the reason given | Refund emails only |
 | `{{order_status}}` | The order's current status slug | **No** |
 | `{{payment_method}}` | The payment method title, e.g. "Direct Bank Transfer" | **No** |
 | `{{order_admin_url}}` | A deep link to the order in the Ambikly admin | **No** |
 
 The last three work in every Ambikly email even though the token chips on the Emails screen do not list them. `{{order_admin_url}}` is particularly useful in the admin templates — it takes a staff member straight to the order.
 
-`{{old_status}}` and `{{new_status}}` expand to raw slugs such as `on-hold`, not to the display labels.
+`{{old_status}}` and `{{new_status}}` expand to the status in plain words ("on hold", not `on-hold`). `{{order_status}}` is still the raw slug.
 
 <div class="ui-tip"><strong>Tip:</strong> Click any token chip under a template's content field to copy it.</div>
 
@@ -133,31 +145,21 @@ Two more hooks wrap every send: `ambikly_email_send_before` and `ambikly_email_s
 
 <div class="ui-warn"><strong>Careful:</strong> <code>ambikly_email_from_name</code> and <code>ambikly_email_from_address</code> are WordPress <strong>options</strong>, not filters. Use <code>update_option()</code>, not <code>add_filter()</code>.</div>
 
-## The two hard-coded system emails
+## Stock alerts and the store digest
 
-Two more emails exist that are not on the Emails screen and cannot be edited there.
+**Low stock** and **Out of stock** are on the Emails screen like the order emails, with a switch, a subject and wording you can change, a preview and a test send. They go to the store's admin recipients.
 
-### Low-stock and out-of-stock alerts
-
-Sent to the store admin when a paid order drops a stock-managed product to or below its threshold.
-
-- Fires on `ambikly_order_paid`, after stock has been decremented.
+- The threshold comes from the product's own low-stock threshold when set, otherwise from **Low stock threshold** under <span class="screen-path">Ambikly → Settings → Products & inventory</span>.
 - Digital line items are skipped — they have no stock.
-- The threshold comes from the product's own `low_stock_threshold` meta when set, otherwise from the store-wide Low Stock Threshold under <span class="screen-path">Ambikly → Settings → Store</span>, defaulting to 5.
-- Two variants: "Out of stock" when the quantity reaches zero, "Low stock: {name} ({n} left)" when it is at or below the threshold.
-- **Throttled to one email per product per level every 6 hours**, so a burst of orders cannot flood your inbox. The throttle is a transient keyed by level and product id.
-- The body carries the product name, SKU and current quantity, plus a link to edit the product.
-- Fires `ambikly_inventory_alert_sent` with the level, the product and the quantity.
+- Their smart tags are `{{product_name}}`, `{{product_sku}}`, `{{stock_quantity}}`, `{{low_stock_threshold}}` and `{{product_edit_url}}`.
 
-Alerts go to the WordPress admin email. The master "Disable all emails" switch does **not** cover them — they are sent through `wp_mail()` directly, using the same From name and address as everything else.
+**Store digest** is a summary for the owner. Its screen adds **How often** (every day or every week), the day of the week and the time.
 
-See [Inventory & stock](/inventory).
+All three obey "Disable all emails". See [Inventory & stock](/inventory).
 
-### Company buyer invitation
+## The hard-coded company invitation
 
-Sent when you invite someone onto a B2B company account. Subject: "You've been added to {company} on {site}". The body tells them they can now place orders on that company's terms and asks them to sign in or register with that email address.
-
-It is not editable and has no toggle. See [B2B companies & Net Terms](/b2b-companies).
+One email is not on the Emails screen and cannot be edited there: the **company buyer invitation**, sent when you invite someone onto a B2B company account. Subject: "You've been added to {company} on {site}". The body tells them they can now place orders on that company's terms and asks them to sign in or register with that email address. It has no toggle. See [B2B companies & Net Terms](/b2b-companies).
 
 ## Deliverability
 
@@ -184,7 +186,8 @@ Further deliverability notes:
 Each template has a **Preview ↗** link that opens the resolved HTML body in a new tab, with smart tags already expanded.
 
 - The preview uses your **most recently created real order** as sample data. If the store has no orders yet, a stub order numbered `SAMPLE-1001` totalling $19.00 is used instead.
-- Status-change previews always substitute `processing` for `{{old_status}}` and `completed` for `{{new_status}}`.
+- Status-change previews always substitute "processing" for `{{old_status}}` and "completed" for `{{new_status}}`. Refund previews use a refund of the whole sample order.
+- An add-on's email previews with its own sample values.
 - The preview URL is on the front end, in the form `?action=ambikly-email-preview&email_type={event}&email_to={audience}`, and requires `manage_options`.
 
 <div class="ui-warn"><strong>Careful:</strong> Preview renders the <strong>saved</strong> template, not the unsaved text in the editor. Save before previewing.</div>
@@ -209,14 +212,14 @@ A test is a real send through `wp_mail()`, with the same headers the live email 
 | Customer emails arrive, admin ones do not | The admin recipient list is empty or contains only invalid addresses. |
 | Subject arrives empty | The subject was saved with content that sanitized down to nothing. Clear the field entirely to restore the default. |
 | A status-change email did not send | The order has no `customer_email`, or that event's toggle is off. |
-| Digital order sent no confirmation at checkout | Expected. The confirmation for a digital-only order goes out at payment time, with the download links included. |
+| Digital order sent no confirmation at checkout | Expected. The confirmation for a digital-only order goes out at payment time. The customer downloads from the order-received page or their account. |
 | A tag printed literally as `{{tag}}` | It is not a real tag. Check the spelling against the table above. |
 
 See also [Troubleshooting](/troubleshooting).
 
 ## Permissions
 
-The Emails screen and its REST routes require `manage_options`. Neither the Store Manager nor the Support Agent role can reach it — raw HTML editing is deliberately kept to Administrators. See [Roles & permissions](/roles).
+The Emails screen and its REST routes require `manage_options`. Neither the Store Manager nor the Support Agent role, nor a custom role, can reach it — raw HTML editing is deliberately kept to Administrators. See [Roles & permissions](/roles).
 
 ## Where to go next
 

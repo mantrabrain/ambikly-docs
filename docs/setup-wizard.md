@@ -35,19 +35,15 @@ Sets the basics that every price and weight in the store depends on.
 
 | Field | Control | Default | Notes |
 |---|---|---|---|
-| Country | Dropdown | `US` | 18 countries only: US, CA, GB, AU, DE, FR, ES, IT, NL, IN, BR, NP, PK, BD, JP, SG, AE, ZA |
-| Currency | Dropdown | `USD` | 9 currencies: USD, EUR, GBP, AUD, CAD, JPY, INR, NPR, BRL |
+| Country | Dropdown | `US` | The same 37 countries the Store details screen offers |
+| Currency | Dropdown | `USD` | The same 13 currencies: USD, EUR, GBP, JPY, INR, AUD, CAD, CHF, CNY, BRL, NPR, PKR, BDT |
 | Store name | Text | Your site title | Used in emails and on invoices |
 | Weight unit | Dropdown | `kg` | kg, g, lbs, oz |
 | Dimension unit | Dropdown | `cm` | cm, m, in |
 
-**Writes to:** `ambikly_settings_general`, merging the keys `store_country`, `currency`, `store_name`, `weight_unit` and `dimension_unit` into whatever is already there.
+**Writes to:** the store name, country and currency in `ambikly_settings_store`, the group the Store details screen saves to and Ambikly reads first, and all five values into `ambikly_settings_general`.
 
-::: warning The country and currency lists here are short
-The wizard ships a compact 18-country, 9-currency list. If yours is not on it, pick the closest, finish the wizard, then set the real value under <span class="screen-path">Ambikly → Settings → Store Settings</span>, which carries a longer list — 36 countries and 11 currencies. The Store Settings tab saves to a different option group (`ambikly_settings_store`), and Ambikly reads that one first — so the Settings value always wins.
-:::
-
-<div class="ui-warn"><strong>Careful:</strong> The weight and dimension units you pick here are stored and used for shipping calculations, but the product editor's own labels are hard-coded to <strong>lbs</strong> and <strong>inches</strong> and ignore this setting. If you choose kg and cm, the editor will still say "Weight (lbs)". Enter your numbers in the units you selected here and treat the editor labels as cosmetic. See <a href="/products">Products</a>.</div>
+The weight and dimension units you pick here are the ones the product editor shows beside its weight and size fields, and the ones shipping and packaging use. The Settings screens have no field for the units; to change them later, reopen the wizard (see [Reopening the wizard](#reopening-the-wizard)).
 
 ## Step 2 — Payments
 
@@ -62,7 +58,7 @@ Turns on the offline payment methods. Four checkboxes, all unchecked unless the 
 
 **Writes to:** `ambikly_settings_payments`. For each of the four ids it sets `enabled` to 1 or 0, creating an empty `title` / `description` pair for any gateway that does not have an entry yet. It never touches Stripe, PayPal or Net Terms.
 
-Stripe and PayPal are not offered here — they need API keys, so the wizard tells you they are configured later from <span class="screen-path">Ambikly → Settings → Payment Settings</span>. Net Terms is not offered either; it is the B2B gateway and is configured per company.
+Stripe and PayPal are not offered here — they need API keys, so the wizard tells you they are configured later from <span class="screen-path">Ambikly → Settings → Payments</span>. Net Terms is not offered either; it is the B2B gateway and is configured per company.
 
 Activation has already enabled Cash on Delivery by default, so a store that skips this step still has one working payment method.
 
@@ -160,42 +156,34 @@ The wizard is deliberately short. It does not:
 - Set up emails beyond the defaults activation seeded.
 - Configure invoices, roles or webhooks.
 
-## The wizard cannot be relaunched from the admin
+## Reopening the wizard
 
-There is **no link, button or menu item anywhere in the Ambikly admin that reopens the setup wizard**. The wizard page registers itself as an orphan submenu with an empty parent slug, so it never appears in the sidebar, and the React admin does not link to it either. Once `ambikly_setup_complete` is set, the admin notice that used to link to it is gone too.
+Open <span class="screen-path">Ambikly → Tools</span> (the wrench icon in the top header) and, under **Get started**, click **Open setup wizard**. Nothing is reset — the wizard starts pre-filled with your current settings. The screen is at `/wp-admin/admin.php?page=ambikly-setup`, and only an Administrator can open it.
 
-::: tip Change the settings directly instead
-Everything the wizard writes has a permanent home in the admin. Go there rather than trying to re-run onboarding — the Settings screens offer a longer country list, all seven gateways, per-zone shipping and per-region tax rates, none of which the wizard had.
+::: tip Or change the settings directly
+Everything the wizard writes has a permanent home in the admin, and the Settings screens offer more than the wizard does: a longer country list, all 13 payment methods, per-zone shipping and per-region tax rates.
 :::
 
 | Wizard step | Where to change it afterwards |
 |---|---|
-| Store — country, currency, store name | <span class="screen-path">Ambikly → Settings → Store Settings</span> |
-| Store — weight and dimension units | <span class="screen-path">Ambikly → Settings → Store Settings</span> |
-| Payments — the four offline methods | <span class="screen-path">Ambikly → Settings → Payment Settings</span> · [Offline payment methods](/payments-offline) |
+| Store — country, currency, store name | <span class="screen-path">Ambikly → Settings → Store details</span> |
+| Store — weight and dimension units | No settings field — reopen the wizard |
+| Payments — the four offline methods | <span class="screen-path">Ambikly → Settings → Payments</span> · [Offline payment methods](/payments-offline) |
 | Shipping — zone, flat rate, free shipping | <span class="screen-path">Ambikly → Settings → Shipping</span> · [Shipping](/shipping) |
-| Tax — on/off, basis, standard rate | <span class="screen-path">Ambikly → Settings → Tax & Duties</span> · [Tax](/tax) |
-| Pages — which page is which | No admin screen. See [Store pages](/store-pages) |
+| Tax — on/off, basis, standard rate | <span class="screen-path">Ambikly → Settings → Tax & duties</span> · [Tax](/tax) |
+| Pages — which page is which | No settings field. See [Store pages](/store-pages) |
 
-The one thing with no Settings equivalent is the page mapping. `ambikly_settings_pages` is written only by activation and by the wizard's Pages step; nothing in the admin reads or edits it. [Store pages](/store-pages) explains how to change it.
+The one thing with no Settings equivalent is the page mapping. `ambikly_settings_pages` is written only by activation and by the wizard's Pages step. [Store pages](/store-pages) explains how to change it.
 
-### Reaching the wizard screen directly
+### What walking it again does
 
-The screen itself still exists. An Administrator can open it at:
+Every step is idempotent, so re-walking it is safe — but be aware of what each step writes:
 
-```
-/wp-admin/admin.php?page=ambikly-setup
-```
-
-Every step is idempotent, so re-walking it is safe — but be aware of what re-running actually does:
-
-- **Store** overwrites five keys in `ambikly_settings_general`. Because the Settings screen saves to `ambikly_settings_store` and that group is read first, your real currency and country are unaffected.
+- **Store** writes the store name, country and currency to the same settings the Store details screen uses, and the units to the general settings. Since the fields start with your current values, leaving them alone changes nothing.
 - **Payments** flips `enabled` on the four offline gateways to match the checkboxes as shown. Anything you unchecked gets disabled.
 - **Shipping** adds nothing if the first zone already has methods.
 - **Tax** overwrites `enable_taxes` and `calc_based_on`, and updates the catch-all standard rate if you enter one.
 - **Pages** is the risky one. It re-checks each page and republishes any it cannot match, which is how duplicate `shop-2` and `shop-3` pages appear. Uncheck every page you already have before submitting that step.
-
-<div class="ui-warn"><strong>Careful:</strong> This URL is not a supported feature — it is simply a screen that was never removed. On a live store, change settings from the Settings screens instead.</div>
 
 ## Next
 

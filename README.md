@@ -17,7 +17,7 @@ npm run dev        # http://localhost:5175
 | `npm run dev` | Local dev server with hot reload |
 | `npm run build` | Regenerates add-on pages and llms.txt, builds to `docs/.vitepress/dist`, then writes the CSP header |
 | `npm run preview` | Serves the production build locally |
-| `npm run addons` | Regenerates the 35 add-on pages from `data/addons.json` |
+| `npm run addons` | Regenerates the add-on pages from `data/addons.json` |
 | `npm run llms` | Regenerates `docs/public/llms.txt` and `llms-full.txt` |
 | `npm run check-links` | Validates every internal link **and `#anchor`** across all pages |
 
@@ -25,7 +25,7 @@ npm run dev        # http://localhost:5175
 
 ```
 ambikly-docs/
-├── data/addons.json           # add-on records exported from the plugin — source for 35 pages
+├── data/addons.json           # add-on records exported from the plugin — source for the add-on pages
 ├── scripts/
 │   ├── generate-addons.mjs    # data/addons.json → docs/addons/*.md (+ index)
 │   ├── generate-llms.mjs      # all pages → public/llms.txt + llms-full.txt

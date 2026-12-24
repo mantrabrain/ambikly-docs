@@ -1,6 +1,6 @@
 ---
 title: Digital downloads
-description: Sell files with Ambikly — shared files and pricing plans, download limits and expiry, the tokenized download endpoint, the customer Downloads tab and IP logging.
+description: Sell files with Ambikly — shared files and pricing plans, download limits and expiry, license keys, file storage in Amazon S3 or Cloudflare R2, the tokenized download endpoint, the customer Downloads tab and IP logging.
 prev:
   text: Variations
   link: /variations
@@ -16,11 +16,11 @@ A digital product delivers one or more files after payment. This page covers how
 ## Creating a digital product
 
 <ol class="step-list">
-  <li>Go to <span class="screen-path">Ambikly → Products</span> and click <strong>Add New Product</strong>.</li>
+  <li>Go to <span class="screen-path">Ambikly → Products</span> and click <strong>Add product</strong>.</li>
   <li>Enter a name and choose <strong>Digital product</strong>.</li>
-  <li>Click <strong>Continue</strong>. The digital editor opens on a new draft.</li>
-  <li>Upload files under <strong>Downloadable files</strong>.</li>
-  <li>Add at least one plan under <strong>Pricing plans</strong> and give it a price.</li>
+  <li>Click <strong>Continue →</strong>. The digital editor opens on a new draft.</li>
+  <li>Upload files under <strong>Files</strong>, or add them from storage (see <a href="#file-storage-in-amazon-s3-cloudflare-r2-or-another-s3-compatible-service">File storage</a>).</li>
+  <li>Add at least one plan under <strong>Pricing</strong> and give it a price.</li>
   <li>Write the description, then <strong>Publish</strong>.</li>
 </ol>
 
@@ -28,10 +28,10 @@ This sets `type = digital` on the product row. `is_downloadable` defaults to 1 f
 
 ## Downloadable files
 
-The **Downloadable files** card holds the product's shared file pool. Every pricing plan uses this pool unless it overrides it.
+The **Files** card holds the product's shared file pool: what the customer downloads. Every pricing plan delivers these unless it has files of its own.
 
 <ol class="step-list">
-  <li>Click <strong>Upload</strong> (or the dashed drop area when the pool is empty).</li>
+  <li>Click <strong>Upload</strong> (or the dashed drop area when the pool is empty), or <strong>Add from storage</strong> for a file kept in a storage bucket.</li>
   <li>Pick one or more files from the WordPress media library. Any file type works.</li>
   <li>Each file gets a version of <code>1.0.0</code>. Edit it inline in the small <code>v</code> box.</li>
   <li>Remove a file with the × at the end of its row.</li>
@@ -55,7 +55,25 @@ On every save Ambikly replaces the whole set for that product and plan pair rath
 
 ### Where files are served from
 
-Ambikly stores the URL and redirects to it. It does not proxy the bytes and it does not move your uploads out of `wp-content/uploads`. A file in the media library keeps its normal, publicly guessable URL — the tokenized link controls the link you hand the customer, not access to the raw path. Put files you must protect behind a host that can enforce access on its own.
+Ambikly stores the URL and redirects to it. It does not proxy the bytes and it does not move your uploads out of `wp-content/uploads`. A file in the media library keeps its normal, publicly guessable URL — the tokenized link controls the link you hand the customer, not access to the raw path. To keep files private, put them in a storage bucket, described next.
+
+### File storage in Amazon S3, Cloudflare R2 or another S3-compatible service
+
+Large or private downloads can live in a storage bucket instead of your WordPress uploads. Each customer download then goes through a link signed for that one file, which stops working after five minutes, so the file never passes through your server and a shared link soon stops working. The bucket itself can stay private.
+
+<ol class="step-list">
+  <li>Go to <span class="screen-path">Ambikly → Settings → Advanced</span> and find <strong>File storage</strong>. Only administrators see it.</li>
+  <li>Under <strong>Where files are kept</strong>, choose <strong>Amazon S3</strong>, <strong>Cloudflare R2</strong> or <strong>Another S3-compatible service</strong> (for example Backblaze B2, Wasabi or MinIO). <strong>WordPress uploads only</strong> is the default.</li>
+  <li>Fill in what the service needs: the <strong>Region</strong> for Amazon S3 (such as <code>eu-central-1</code>); the <strong>Endpoint</strong> from the R2 page of your Cloudflare dashboard for R2; the service's S3 <strong>Endpoint</strong> host and <strong>Region</strong> for another service.</li>
+  <li>Enter the <strong>Bucket</strong>, the <strong>Access key ID</strong> and the <strong>Secret access key</strong>. The key only needs permission to read the bucket.</li>
+  <li>Save. The card shows <strong>Ready</strong> once storage is set up.</li>
+</ol>
+
+Then, on a digital product, click **Add from storage** in the **Files** card and give the **File address in storage** as `s3://bucket/path/file.zip`. The card marks such a file **In storage**. The bucket in settings is the one the screen suggests; a file can name any bucket the keys can open.
+
+The secret access key is saved and never shown again, never sent back to the browser and never logged; the access key ID is shown by its last four characters. Leave both blank to keep the saved keys, or give both to replace them. **Remove keys** clears them, after which files in storage cannot be downloaded until new keys are saved.
+
+Every check on the download link below still runs first. Only when a download is allowed is the shopper sent to the signed storage URL instead of a plain file URL.
 
 ## Pricing plans
 
@@ -64,17 +82,18 @@ A digital product prices through plans, not through the `price` column. Click **
 | Field | Stored as | Notes |
 |---|---|---|
 | Plan name | `name` | Required. Defaults to `Standard` for the first plan. |
-| Price | `price`, decimal(10,2) | May not be negative. |
+| Regular price | `price`, decimal(10,2) | May not be negative. |
 | Sale price | `sale_price` | Optional. Must be lower than the plan price. |
 | Recurring billing | `is_subscription` | Off by default. |
 | Bill every | `subscription_cycle` | Recurring only. Default 1. |
 | Period | `subscription_period` | `daily`, `weekly`, `monthly` or `yearly`. |
 | Trial days | `trial_period` | Recurring only. Default 0. |
 | Payments | `subscription_length` | Recurring only. Blank means no end. |
-| Signup fee | `signup_fee` | Recurring only. May not be negative. |
+| Sign-up fee | `signup_fee` | Recurring only. May not be negative. |
+| Activations per key | `license_activation_limit` | Only when **Generate license keys** is on. Blank means unlimited sites. See [License keys](#license-keys). |
 | Downloadable files | `ambikly_product_files` rows | Shared by default; **Override for this plan** switches to a plan-specific list. |
 
-The drawer previews the billing line — for example `$9.00 signup · $29.00 / monthly · 14-day trial` — as soon as a price is set.
+The drawer previews the billing line, including any sign-up fee and trial, as soon as a price is set.
 
 Plans are stored in `ambikly_product_pricing_plans`, ordered by `position`. Saving replaces the full set: a plan you removed from the form is deleted, along with its file overrides.
 
@@ -89,18 +108,16 @@ Each plan is in one of two states:
 
 Switching a plan to **Use shared files** deletes its override rows on the next save.
 
-<div class="ui-warn"><strong>Careful:</strong> when a product has <code>license_enabled</code> on, each plan drawer shows an "Activations per key" field. That value is sent on save but is not persisted — <code>save_pricing_plans()</code> does not write it and the API always reads it back as <code>null</code>. Per-plan activation limits do not work in the free core. The product-level <code>license_activation_limit</code> column is the value that is stored.</div>
-
 ## Download limits and expiry
 
-Two product-level columns control how long and how often a granted file can be fetched.
+The **Download limits** card on a digital product sets how often and how long a granted file can be fetched. Both apply to every file of the product; leave a field blank for no limit.
 
-| Column | Meaning | Empty means |
-|---|---|---|
-| `download_limit` | Maximum number of successful downloads per grant. | Unlimited |
-| `download_expiry_days` | Days from the moment the grant is created until it stops working. | Never expires |
+| Field | Column | Meaning | Empty means |
+|---|---|---|---|
+| Downloads per purchase | `download_limit` | Maximum number of successful downloads per grant. | Unlimited |
+| Links expire after (days) | `download_expiry_days` | Days from the moment the grant is created until it stops working. | Never expires |
 
-<div class="ui-warn"><strong>Careful:</strong> the digital product editor has no field for either value. The form carries them in its state and sends them on save, but no control is ever rendered, so they can only be set through the REST API (<code>download_limit</code> and <code>download_expiry</code> or <code>download_expiry_days</code> on <code>POST</code>/<code>PUT /products</code>) or through the <a href="/import-export">CSV importer</a> (<code>download_limit</code> and <code>download_expiry_days</code> columns). Saving the product from the admin editor does not clear values set elsewhere — the form sends <code>null</code> and the update path skips null keys.</div>
+They can also be set through the REST API (`download_limit` and `download_expiry` or `download_expiry_days` on `POST`/`PUT /products`) or through the [CSV importer](/import-export) (`download_limit` and `download_expiry_days` columns).
 
 Both values are copied onto each grant at the moment the grant is created. Changing them on the product afterwards does not alter grants that already exist.
 
@@ -127,7 +144,19 @@ If every item on the order is digital or downloadable, Ambikly immediately moves
 
 ### License keys
 
-Ticking **Generate license keys** on a digital product sets `license_enabled`. Keys are minted on the same `ambikly_order_paid` event and an order note records how many were issued. A full refund revokes them and logs that too. See [Refunds & cancellations](/refunds).
+Ticking **Generate license keys** in the **Licensing** card of a digital product sets `license_enabled`: a unique key is delivered with each purchase. Keys are minted on the same `ambikly_order_paid` event and an order note records how many were issued. A full refund revokes them and logs that too. See [Refunds & cancellations](/refunds).
+
+How many sites a key may be activated on comes from the pricing plan the customer bought. With license keys on, each plan drawer has a **License activations for this plan** box with an **Activations per key** field:
+
+- A number limits each key from that plan to that many sites — *Customers on this plan can activate on up to 3 sites.*
+- Left blank, keys from that plan are for unlimited sites — *No limit — activate on as many sites as needed.* Such a key is issued with an activation limit of `0`, which means no limit. Before 1.2.0 a blank field wrongly issued keys for one site.
+
+A product sold without a plan uses the product's own activation limit, which defaults to one site.
+
+The free plugin shows each key, with a **Copy** button, on the order in the customer's account. Ambikly Pro's [Software Licensing Pro](/addons/license-pro) add-on turns the keys into a full activation API with remote checks and site limits, and adds an admin **Licenses** screen. With it:
+
+- On the **Licenses** screen, **Sites allowed** on a key can be changed; leave it empty for no limit.
+- The customer's **Licenses** tab in their account says, for example, *2 sites in use, no limit* for a key without a limit, or *2 of 3 sites in use* for one with a limit.
 
 ## The download endpoint
 
@@ -135,7 +164,7 @@ Ticking **Generate license keys** on a digital product sets `license_enabled`. K
 GET /wp-json/ambikly/v1/downloads/{token}
 ```
 
-The route is public. The token pattern is `[a-f0-9]{32,64}`. There is no login check and no nonce — knowing the token is the permission. That is deliberate: the link is emailed to the buyer and shown in their account, and it has to work from a mail client.
+The route is public. The token pattern is `[a-f0-9]{32,64}`. There is no login check and no nonce — knowing the token is the permission. That is deliberate: the link is shown in the buyer's account and has to keep working when they open it later, on any device.
 
 Every request runs these checks in order, and any failure returns HTTP 403 with code `download_denied` and a plain message.
 
@@ -156,7 +185,7 @@ On success, Ambikly:
 2. Sets `last_downloaded_at`.
 3. Appends `{ip, at}` to the grant's IP log.
 4. Fires the `ambikly_download_served` action.
-5. Issues a `302` redirect to the file URL.
+5. Issues a `302` redirect to the file URL — for a file in storage, to a URL signed for that one file that works for five minutes.
 
 The URL passes through the `ambikly_download_file_url` filter before the redirect, so an add-on can swap in a signed or stamped copy.
 
@@ -174,7 +203,7 @@ There is no admin screen that renders this log in the free core. Read it directl
 
 A digital product page shows a **Choose a plan** radio group when the product has pricing plans, with each plan's name, effective price and billing period. The product's own price is deliberately not printed above the plans, because it stays at 0 for a plan-priced product.
 
-The buy button reads **Buy now** rather than **Add to Cart**, and the form carries an immediate-checkout flag so the customer goes straight to checkout instead of the cart page. The quantity field is hidden and fixed at 1.
+A digital product offers both **Add to cart** and **Buy now**. **Buy now** sends the customer straight to checkout instead of the cart page. The quantity field is hidden and fixed at 1.
 
 ### The Downloads tab
 
@@ -190,6 +219,10 @@ After payment, files appear under <span class="screen-path">My account → Downl
 The table shows 50 rows per page and pages with `?ap=`. One row appears per order item and file pair, so a plan with four files produces four rows for one purchase.
 
 Before any digital order is paid, the tab reads: *No downloadable files yet. Once a digital order is paid your files will appear here.*
+
+### Download links are not in the order emails
+
+The core order emails do not include download links or license keys. A customer gets their files from <span class="screen-path">My account → Downloads</span> once the order is paid, so point buyers there (for example in your thank-you text or your email template). The order emails expose an `ambikly_order_email_extras` filter for an add-on that wants to add its own content, but neither the free plugin nor Ambikly Pro adds download links through it.
 
 ## Reading grants through the API
 
@@ -221,7 +254,7 @@ The three list routes return `token`, `file_name`, `count`, `limit`, `expires_at
 
 - [PDF Stamping](/addons/pdf-stamping) — watermark each delivered PDF with the buyer's details.
 - [Download Analytics](/addons/download-analytics) — per-product and per-customer download reporting, driven by `ambikly_download_served`.
-- [License Pro](/addons/license-pro) — activation limits, remote validation and a license management screen.
+- [Software Licensing Pro](/addons/license-pro) — activation limits, remote validation and a license management screen.
 
 ## Troubleshooting
 
@@ -231,11 +264,12 @@ The three list routes return `token`, `file_name`, `count`, `limit`, `expires_at
 | "Payment is not yet confirmed for this order." | The order is not `paid` or `partially-paid`, and its status is not `processing` or `completed`. |
 | "This order has been cancelled." | The order was cancelled or refunded. Cancelling alone is enough — the payment status is not checked. |
 | "Download limit reached." | `download_count` has hit the grant's `download_limit`. Limits are fixed on the grant at creation; changing the product does not raise them. |
-| A download limit set through the API vanished | It did not. The admin editor has no field for it, so it is invisible there — read it back with `GET /products/{id}`. |
+| A key from an unlimited plan says it has one site | It was issued before 1.2.0, when a blank **Activations per key** issued one-site keys. With Software Licensing Pro, clear **Sites allowed** on that key to make it unlimited. |
+| A file in storage will not download | Check that **File storage** under Settings → Advanced shows Ready, that the keys can read the bucket, and that the address is `s3://bucket/path/file.zip`. |
 | The order stayed in Processing | At least one item on the order is physical. Only fully digital orders auto-complete. |
 
 ## Next
 
 - [Categories, tags & brands](/categories) — organizing the catalog.
 - [Orders](/orders) — order statuses and what each one means.
-- [Emails](/emails) — which transactional emails exist.
+- [Emails](/emails) — which transactional emails exist, and what they include.

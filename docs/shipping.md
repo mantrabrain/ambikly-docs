@@ -1,6 +1,6 @@
 ---
 title: Shipping
-description: Ambikly shipping zones, regions and the three method types — how a zone is matched to an address, how each method's cost is computed, and what has no admin field.
+description: Ambikly shipping zones, regions, the three method types, shipping classes and packaging presets — how a zone is matched to an address and how each method's cost is computed.
 prev:
   text: Offline payment methods
   link: /payments-offline
@@ -11,21 +11,25 @@ next:
 
 # Shipping
 
-Ambikly calculates shipping from zones. A zone covers a set of regions and holds a set of methods. When a customer enters a destination address, Ambikly finds the zone that covers it and offers that zone's methods with their computed costs. This page covers the screen, the exact matching rules, and the cost formula for each method type.
+Ambikly calculates shipping from zones. A zone covers a set of regions and holds a set of methods. When a customer enters a destination address, Ambikly finds the zone that covers it and offers that zone's methods with their computed costs. This page covers the screen, the exact matching rules, the cost formula for each method type, shipping classes and packaging presets.
 
 ## Where shipping lives
 
-Everything is on one tab: <span class="screen-path">Ambikly → Settings → Shipping</span>. The tab contains the zones editor and nothing else — there is no separate "shipping options" section, because the zones and their methods are the only inputs the checkout calculation uses.
+Everything is on one screen: <span class="screen-path">Ambikly → Settings → Shipping</span>, in the Operations group. It holds three cards: **Shipping zones**, **Shipping classes** and **Packaging**.
+
+The free core matches zones by **country and state** only. There are no postcode-based zones, and no weight-based rates: the three method types below charge by a fixed cost, a per-item amount and shipping classes. Rate rules by cart total, weight, destination or products come with [Advanced Shipping](/addons/advanced-shipping) in Ambikly Pro.
 
 ## What a fresh install starts with
 
-The setup wizard seeds one zone so a new store is not broken:
+Activation seeds one zone so a new store is not broken:
 
 | Zone | Position | Regions | Methods |
 |---|---|---|---|
-| Rest of World | 100 | Any country, any state | Flat rate at $10.00; Free shipping over $100 |
+| Rest of World | 100 | Any country, any state | Flat rate at $10.00; Free shipping (over 100) |
 
-Currency examples on this page use $; your store's currency is set in <span class="screen-path">Ambikly → Settings → Store Settings</span>.
+Currency examples on this page use $; your store's currency is set in <span class="screen-path">Ambikly → Settings → Store details</span>.
+
+<div class="ui-warn"><strong>Careful:</strong> until a zone that covers the shopper's address has a method, orders with physical products cannot be completed. The screen says so on a zone with no methods.</div>
 
 ## Zones
 
@@ -33,30 +37,28 @@ A zone has a name, a position, and a list of regions.
 
 | Field | What it does |
 |---|---|
-| Name | Label only. Shown in the admin, never to customers |
-| Regions | One or more country/state pairs the zone covers |
+| Zone name | Label only. Shown in the admin, never to customers |
+| Regions covered | One or more country/state pairs the zone covers |
 | Position | Sort order. Lower positions are evaluated first |
 
 <ol class="step-list">
   <li>Go to <span class="screen-path">Ambikly → Settings → Shipping</span> and click <strong>Add zone</strong>.</li>
   <li>Type a name — "Europe", "US West", "Domestic" — and click <strong>Save</strong>.</li>
-  <li>The new zone is created covering any country and any state. Click the triangle to expand it, then <strong>Edit</strong>.</li>
-  <li>Remove the wildcard region with its × if you want the zone to be specific, then add the real ones.</li>
-  <li>Click <strong>Save</strong> on the zone header.</li>
+  <li>A new zone covers every country until you edit its regions. Expand it and press <strong>Edit</strong>.</li>
+  <li>Remove the "Any country" region if you want the zone to be specific, then <strong>Add region</strong>: choose a country and, optionally, type a state code such as <code>CA</code>.</li>
+  <li>Click <strong>Save</strong>.</li>
 </ol>
 
 ### Regions
 
-Each region is a country code and an optional state.
+Each region is a country and an optional state.
 
 | Field | Format | Notes |
 |---|---|---|
-| Country code | Two-letter code such as `US`, `GB`, `DE`, or `*` for any country | Uppercased on save; matched case-insensitively |
-| State | A state or province code, or `*` for any | Left blank, it is stored as `*` |
+| Country | Chosen from the country list, or "Any country" | Stored as a two-letter code such as `US`, `GB`, `DE`; matched case-insensitively |
+| State code | A state or province code, or empty for any | Left blank, it is stored as `*` |
 
-Regions are chips in the zone's expanded view. A chip for `*` reads "Any country"; a chip with a state reads `US / CA`.
-
-There is no country picker or bulk continent selector on this screen — you type the codes. Add as many regions to a zone as you need.
+A zone with no regions matches no address, and the screen says so.
 
 ### Deleting a zone
 
@@ -64,44 +66,66 @@ Deleting a zone removes every shipping method under it. Orders already placed ar
 
 ## The three method types
 
-Add a method from the buttons inside an expanded zone: **+ Flat rate**, **+ Free shipping**, **+ Local pickup**. A new flat rate or local pickup is created at $10.00; free shipping is created at 0.
+Add a method from the buttons inside an expanded zone: **+ Flat rate**, **+ Free shipping**, **+ Local pickup**.
 
 | Method | ID | Cost formula |
 |---|---|---|
-| Flat rate | `flat_rate` | `Cost + (per-item × total units in the cart)` |
-| Free shipping | `free_shipping` | Always 0, but hidden entirely when the cart subtotal is below the method's minimum |
-| Local pickup | `local_pickup` | `Cost` — the per-item value is ignored |
+| Flat rate | `flat_rate` | `Cost + (per item × total units in the cart) + shipping class costs` |
+| Free shipping | `free_shipping` | Always 0, but hidden entirely when the cart is below the method's minimum order |
+| Local pickup | `local_pickup` | `Cost` |
 
 Any method whose type is not recognized falls through to the flat-rate formula.
 
 ### The fields you can edit
 
-The methods table inside a zone has four columns:
+Each method in a zone's **Shipping methods** list has these fields. A change saves when you leave the field.
 
-| Column | Type | Notes |
+| Field | Applies to | Notes |
 |---|---|---|
-| Method | Read-only | Flat rate, Free shipping or Local pickup — set when you add the method and not changeable afterwards |
-| Title | Text | What the customer sees at checkout. Edit in place; saved as you type |
-| Cost | Number | The base cost. Cannot be negative — the server rejects a negative cost |
-| Enabled | Checkbox | An unchecked method is never offered at checkout |
+| Method | All | Flat rate, Free shipping or Local pickup — set when you add the method and not changeable afterwards |
+| Title at checkout | All | What the customer sees at checkout |
+| Cost | Flat rate, Local pickup | The base cost. Cannot be negative |
+| Plus per item | Flat rate | Added for every item in the cart |
+| Costs by shipping class | Flat rate | See [Shipping classes](#shipping-classes) |
+| Minimum order | Free shipping | Offered once the cart reaches this amount. 0 offers it always |
+| Count the minimum before coupon discounts | Free shipping | Off: the cart counts what the shopper pays after their coupon. On: a coupon never costs the shopper free shipping |
+| Offered at checkout | All | A method switched off is never offered at checkout |
 
 Removing a method takes it out of checkout immediately. You can re-add it later; it gets a new ID, so any cart holding the old selection will be told to choose again.
 
-### Fields that exist but have no input
+One value still has no field: a method's `tax_status`, which defaults to `taxable`. Set it to `none` through the REST API to keep a method's cost out of the tax base.
 
-Three values are part of a shipping method's data and are used by the calculation, yet have no field on this screen:
+## Shipping classes
 
-| Value | Stored default | Effect | How to change it |
-|---|---|---|---|
-| `per_item` | `0` on every flat rate you create | Multiplied by the total units in the cart and added to the base cost | No admin field at all — see below |
-| `min_amount` | `0` on every free shipping you create | Below this subtotal, the method is hidden from checkout | No admin field; the seeded "Free shipping (over 100)" method has `100` because the wizard wrote it |
-| `tax_status` | `taxable` | When `none`, the shipping cost is excluded from the tax base | No admin field |
+A shipping class is a name you give a kind of product ("Heavy", "Fragile") so a flat rate can charge more for it.
 
-::: warning Flat rate per-item cost has no admin field
-A flat rate is created with a per-item cost of `0` and there is no input anywhere in the admin that sets it. Only **Title**, **Cost** and **Enabled** are editable. In practice every flat rate you create through the admin is a single fixed charge, not a per-unit one, and the per-item half of the formula always contributes zero.
-:::
+<ol class="step-list">
+  <li>Under <strong>Shipping classes</strong>, type a class name and click <strong>Add class</strong>. A new class costs nothing extra until you enter a cost for it on a flat rate.</li>
+  <li>Give a product its class under <strong>Shipping class</strong> in the product editor.</li>
+  <li>On each flat rate, open <strong>Costs by shipping class</strong> and enter what each class adds, plus an amount for <strong>Products with no class</strong> if you want one.</li>
+  <li>Choose <strong>When a cart holds more than one class</strong>: <strong>Charge each class</strong> adds every class found in the cart, <strong>Charge only the most expensive class</strong> adds only the dearest.</li>
+</ol>
 
-The same applies to the free-shipping minimum: create the method through the admin and its threshold is `0`, meaning free shipping is offered on every cart in that zone regardless of value. The only method with a real threshold is the one the setup wizard seeded. To set any of these three values you have to write them to the method row's `settings` JSON (or `tax_status` column) directly, or create the method through the REST API, which does accept them.
+A class cost is added once per class, however many items of that class are in the cart. A flat rate with no class costs charges exactly what it charged before.
+
+## Packaging
+
+Packaging presets are the boxes you ship in. Add them under **Packaging** on the same screen.
+
+| Field | What it holds |
+|---|---|
+| Name | "Medium box", "Mailer" |
+| Inside size | Length, width and height, each greater than zero |
+| Empty weight | Added to the weight of what is packed in it |
+| Carries up to | Optional: the most the packed box may weigh. A heavier order moves up to a bigger box. 0 for no limit |
+
+<ol class="step-list">
+  <li>Click <strong>Add box</strong>, fill in the fields and click <strong>Save box</strong>.</li>
+  <li>Use <strong>Make default</strong> on the box that anything without a box of its own goes in.</li>
+  <li>On a physical product, choose its box under <strong>Shipping</strong> in the product editor, or click <strong>Choose a box per variant</strong> to give each variant its own.</li>
+</ol>
+
+The order screen, the packing slip and each shipment then show the box, its size and the packed weight. Without any boxes, orders show only the weight of what is in them. Packaging does not change what shipping costs in the free core; it tells whoever packs the order what to use.
 
 ## How a zone is matched to an address
 
@@ -110,18 +134,17 @@ This is the exact algorithm. It runs every time the cart recalculates and every 
 <ol class="step-list">
   <li>Load every zone, ordered by <strong>position ascending</strong>, then by ID ascending.</li>
   <li>Walk them in that order. For each zone, walk its regions in the order they were added.</li>
-  <li>A region matches when <strong>the country matches</strong> — the region's country is <code>*</code>, or it equals the address country — <strong>and the state matches</strong> — the region's state is <code>*</code>, or it equals the address state, <strong>or the address has no state at all</strong>.</li>
+  <li>A region matches when <strong>the country matches</strong> — the region's country is <code>*</code>, or it equals the address country — <strong>and the state matches</strong> — the region's state is <code>*</code>, or it equals the address state.</li>
   <li>The <strong>first zone with any matching region wins</strong>. No further zones are considered.</li>
-  <li>If no zone matched, the <strong>last zone in that ordered list</strong> is used as the fallback.</li>
-  <li>If there are no zones at all, no shipping methods are available.</li>
+  <li>If no zone matched, <strong>no shipping methods are offered</strong>, and checkout says no shipping is available for that address. There is no silent fallback to the last zone.</li>
 </ol>
 
 Two consequences follow:
 
 - **Order your zones from most specific to least specific.** A zone covering "any country" placed at position 0 swallows every address, and no zone after it is ever reached.
-- **The last zone is always the fallback**, whether or not you meant it to be. Give your most general zone the highest position number so it sits last, and it becomes both the intended catch-all and the fallback. The seeded "Rest of World" zone is at position 100 for exactly this reason.
+- **Keep a catch-all zone if you ship everywhere.** Give your most general zone (`*`, any country) the highest position number so it sits last. The seeded "Rest of World" zone is at position 100 for exactly this reason. If you ship only to some countries, leave the catch-all out and other addresses get no shipping.
 
-Also note the state rule: an address with **no state entered** matches a region that names a specific state. A customer in a country without states will match a region such as `GB / ENG`. If you rely on state-level zones, expect them to catch stateless addresses in the same country too.
+An address with **no state** does not match a region that names a state; it falls through to a broader zone covering the whole country, or to the catch-all.
 
 Countries are compared case-insensitively; states are compared exactly as stored.
 
@@ -142,40 +165,32 @@ A coupon that grants free shipping forces the shipping total to 0 while keeping 
 
 | Position | Zone | Regions | Methods |
 |---|---|---|---|
-| 0 | US Domestic | `US / *` | Flat rate $6.00; Free shipping (min 75, set via API) |
+| 0 | US Domestic | `US / *` | Flat rate $6.00; Free shipping, minimum order 75 |
 | 1 | Europe | `DE / *`, `FR / *`, `IT / *`, `ES / *` | Flat rate $18.00 |
 | 100 | Rest of World | `* / *` | Flat rate $35.00 |
 
 - An address in Texas hits **US Domestic** at position 0. Subtotal $40 → only the $6.00 flat rate is offered, because free shipping's minimum is not met. Subtotal $90 → both are offered, and the customer picks free.
 - An address in Berlin skips US Domestic (country does not match) and hits **Europe** → one option at $18.00.
-- An address in Japan matches no region and falls through to the last zone, **Rest of World** → $35.00.
+- An address in Japan matches only **Rest of World** → $35.00. Without that zone, Japan would get no shipping at all.
 - If someone later adds a "Canada" zone at position 200, it sits after Rest of World and **is never reached** — Rest of World's wildcard matches first. Give it position 2 instead.
 
-### Flat rate with a per-item component
+### Flat rate with a per-item amount and a class
 
-A flat rate with a base cost of $5.00 and a per-item cost of $2.00, on a cart of 3 units:
+A flat rate with a cost of $5.00, **Plus per item** of $2.00 and a "Heavy" class cost of $4.00, on a cart of 3 units, one of them Heavy:
 
 ```
-5.00 + (2.00 × 3) = 11.00
+5.00 + (2.00 × 3) + 4.00 = 15.00
 ```
-
-The per-item value has to be set outside the admin, as described above. Through the admin alone, the same method costs a flat $5.00 no matter how many units are in the cart.
 
 ### Local pickup
 
-A local pickup method priced at $0.00 gives the customer a no-charge collection option. Priced at, say, $3.00, it becomes a handling fee. Local pickup ignores the per-item value entirely, so its cost never varies with cart size.
+A local pickup method priced at $0.00 gives the customer a no-charge collection option. Priced at, say, $3.00, it becomes a handling fee. Its cost never varies with cart size.
 
 ## Shipping and tax
 
-Whether shipping is taxed depends on the **shipping method's** own tax status, not on the tax rate table. A method whose tax status is `taxable` — every method created through the admin — has its cost added to the amount tax is calculated on. A method whose tax status is `none` is excluded. The tax rate table's own "Shipping" checkbox does not drive this. See [Tax](/tax).
-
-## Product shipping classes
-
-The product editor shows a shipping class selector. That list is hard-coded and the shipping engine never reads it, so assigning a class to a product has no effect on the rate a customer is quoted. Ignore the field, or use Pro's conditional rate rules for class-like behavior.
+Whether shipping is taxed depends on the **shipping method's** own tax status, not on the tax rate table. A method whose tax status is `taxable` — every method created through the admin — has its cost added to the amount tax is calculated on. A method whose tax status is `none` is excluded. See [Tax](/tax).
 
 ## Shipping REST endpoints
-
-All of these require store-manage permission.
 
 | Method | Route | Notes |
 |---|---|---|
@@ -187,9 +202,12 @@ All of these require store-manage permission.
 | POST | `/shipping/zones/{id}/methods` | `method_id`, `title`, `cost`, `tax_status`, `settings`, `enabled` |
 | PUT | `/shipping/methods/{id}` | Partial update |
 | DELETE | `/shipping/methods/{id}` | Remove a method |
+| GET, POST, PUT, DELETE | `/shipping/classes` | List, add, rename and delete shipping classes; the slug is sent as a field |
+| GET, PUT | `/shipping/packaging` | The boxes and the default box |
+| POST | `/shipping/quote` | What shipping would cost for a set of lines sent to an address (the New order screen uses it) |
 | POST | `/checkout/shipping` | Public: methods and costs for an address |
 
-The create and update routes are how you set `per_item`, `min_amount` and `tax_status`, since the admin has no field for them. Only `flat_rate`, `free_shipping` and `local_pickup` are accepted as a method type; anything else is rejected with `Unknown shipping method.`
+Reading zones, methods, classes and packaging needs view permission; every change, and the quote, needs store-manage permission. Only `flat_rate`, `free_shipping` and `local_pickup` are accepted as a method type; anything else is rejected with `Unknown shipping method.`
 
 ## Extending the rates
 
@@ -197,7 +215,7 @@ Add-ons can add methods to whatever the zone matching produced, through the `amb
 
 <div class="pro-callout">
   <div class="pro-callout__head"><span class="pro-callout__badge">PRO</span><span class="pro-callout__title">More than flat rates</span></div>
-  <p class="pro-callout__desc">Advanced Shipping adds conditional rate rules — weight and price bands, per-class charges and table rates — on top of the zones you already have. Shipment Tracking adds tracking numbers, carrier links and customer-facing tracking on the order.</p>
+  <p class="pro-callout__desc">Advanced Shipping adds shipping rules by cart total, weight, destination or products on top of the zones you already have. Shipment Tracking adds tracking numbers, carrier links and customer emails.</p>
   <a class="pro-callout__cta" href="https://ambikly.com/pricing/">See pricing →</a>
 </div>
 

@@ -1,6 +1,6 @@
 ---
 title: "Recently Viewed"
-description: "Tracks and re-surfaces the products a visitor has already browsed. A tracker script runs on every storefront page."
+description: "Keeps a list of the products a visitor has already looked at and brings them back as they browse. A small tracker script runs on storefront pages."
 prev:
   text: "Quick View"
   link: /addons/quick-view
@@ -11,24 +11,25 @@ next:
 
 # Recently Viewed <span class="pro-pill">PRO</span>
 
-> Tracks and re-surfaces the products a visitor has already browsed.
+> Keeps a list of the products a visitor has already looked at and brings them back as they browse.
 
 <p><strong>Category:</strong> Store · <strong>Enable at:</strong> <span class="screen-path">Ambikly → Add-ons → Recently Viewed</span></p>
 
 ## What it does
 
-A tracker script runs on every storefront page. On a product page it determines the current product id (passed from the server, or read from a meta tag or data attribute) and moves it to the front of an ambikly_recent cookie that lives 30 days and holds up to your maximum. The server reads that cookie at render time, loads the published products in viewing order, excludes the product being viewed, formats prices and outputs a grid, so the section works without JavaScript on the rendering page. Show it with [ambikly_recently_viewed], the ambikly_recently_viewed action, or automatically under product detail pages. Logging out deletes the cookie.
+A small tracker script runs on storefront pages. On a product page it moves the current product to the front of an ambikly_recent cookie that lasts 30 days and holds up to your maximum. Nothing is stored on the server. Because the page itself is the same for every visitor, a full-page cache can keep it: the server prints an empty, hidden section, a few bytes of inline script read the cookie as the page loads and reserve space with one placeholder card per product, so nothing below it moves, and the cards are then fetched from the public GET /ambikly-pro/v1/recently-viewed route and drawn with the storefront's own product card. The product being viewed is left out of its own list. The section appears at the foot of product pages, through the [ambikly_recently_viewed] shortcode, or wherever a theme calls the ambikly_recently_viewed action. Signing out deletes the cookie.
 
 ## Capabilities
 
-- History kept in a 30-day cookie, never on the server
-- Separate limits for remembering and displaying
-- Grid rendered server-side in viewing order
+- History kept in a 30-day first-party cookie, never on the server
+- Separate limits for how many products are remembered and how many are shown
+- Works with full-page caching; space is reserved before the cards arrive, so the page does not jump
+- Cards use the storefront's own product card, with prices, ratings and price ranges
 - Current product excluded from its own page
+- Full-width section at the foot of product pages, up to four cards, or placed by hand
 - Shortcode attributes for count, heading and columns (1 to 6)
-- Auto-append on product pages, or place with the action hook
-- Cookie cleared on logout for shared computers
-- Only published products with formatted prices are shown
+- Cookie cleared on sign-out for shared computers
+- Only published products are shown, in the order they were viewed
 
 ## Turn it on
 
@@ -36,48 +37,61 @@ A tracker script runs on every storefront page. On a product page it determines 
   <li>Make sure <strong>Ambikly Pro</strong> is active and your license is activated under <span class="screen-path">Ambikly → Settings → License</span>.</li>
   <li>Go to <span class="screen-path">Ambikly → Add-ons</span>, find <strong>Recently Viewed</strong> and switch it on. There is nothing else to install.</li>
   <li>Open its settings panel and set the options listed below.</li>
-  <li>Visit your storefront to confirm the new surface appears: [ambikly_recently_viewed] shortcode with count, heading and columns attributes.</li>
+  <li>Visit your storefront to confirm the new surface appears: recently viewed section at the foot of product pages.</li>
 </ol>
 
 ## Settings
 
 Open the add-on's settings panel from <span class="screen-path">Ambikly → Add-ons → Recently Viewed</span>.
 
-- **Maximum products to remember (default 12)**
-- **How many to display (default 6)**
-- **Auto-append on product pages**
-- **Section heading**
+| Setting | What it controls |
+| --- | --- |
+| **Products remembered per visitor** | How many product ids the cookie keeps, newest first. Default 12. |
+| **Products shown** | How many cards the shortcode shows by default. The product-page section shows at most four. Default 6. |
+| **Show on product pages** | Adds the section under every product. Turn off to place it yourself with the [ambikly_recently_viewed] shortcode. On by default. |
+| **Section heading** | The title above the section. Leave empty for no heading. Default “Recently viewed”. |
 
 ## Where it appears
 
 **On the storefront**
 
+- Recently viewed section at the foot of product pages
 - [ambikly_recently_viewed] shortcode with count, heading and columns attributes
-- Automatic Recently viewed grid on product pages
 - do_action('ambikly_recently_viewed') for theme templates
+
+**In the admin**
+
+- Limits, heading and the product-page switch in the add-on settings panel
 
 ## When to use it
 
 ### Comparison shoppers on fashion stores
 
-A clothing store's visitors open several dresses before deciding. On each product page the Recently viewed grid below the description brings back the previous options in order, letting them return to a favorite without using the back button repeatedly.
+A clothing store's visitors open several dresses before deciding. At the foot of each product page the Recently viewed row brings back the earlier options in order, letting them return to a favorite without pressing back repeatedly.
 
 ### Returning visitors within a month
 
-A gift store's shoppers browse, leave and come back a week later. Because the cookie lasts 30 days, the shortcode on the homepage shows exactly what they looked at last time, picking up the session where it stopped.
+A gift store's shoppers browse, leave and come back a week later. Because the cookie lasts 30 days, the shortcode on the home page shows what they looked at last time, picking up where they stopped.
 
 ### Theme templates with custom layouts
 
-A store with a bespoke theme calls do_action('ambikly_recently_viewed') in its footer template. The server-rendered grid appears with the configured heading and column count, styled by the theme, without any extra JavaScript or template logic.
+A store with a custom theme calls do_action('ambikly_recently_viewed') in its footer template. The section appears with the configured heading and column count, styled by the theme, with no template logic of its own.
 
 ## For developers
+
+**REST routes**
+
+- `GET /ambikly-pro/v1/recently-viewed`
+
+Every route enforces the same capability checks as the rest of the API — see the [REST API guide](/developers/rest-api).
 
 **Core hooks it listens to**
 
 - `ambikly_recently_viewed`
-- `ambikly_product_detail_body`
+- `ambikly_storefront_content_shortcodes`
 - `wp_logout`
 - `wp_enqueue_scripts`
+- `rest_api_init`
 
 The full list is in the [hooks reference](/developers/hooks).
 
@@ -85,23 +99,23 @@ The full list is in the [hooks reference](/developers/hooks).
 
 ### Is browsing history stored on the server?
 
-No. Product ids live in an ambikly_recent cookie in the shopper's browser, capped at your maximum and expiring after 30 days. The server only reads the cookie when rendering the grid and looks up those products; nothing is written to your database.
+No. Product ids live in an ambikly_recent cookie in the shopper's browser, capped at your maximum and expiring after 30 days. The server is only asked for the cards of those ids, and nothing is written to your database.
+
+### Does it work with a page cache?
+
+Yes. Every visitor gets the same page, with an empty section that is filled in the browser from the visitor's own cookie. The space is reserved as the page loads, so the layout does not shift when the cards arrive.
 
 ### What happens on a shared or kiosk computer?
 
-The add-on hooks wp_logout and deletes the cookie when a customer signs out, so the next person does not inherit their history. Guests who never log in keep the cookie until it expires after 30 days or they clear it.
+The add-on deletes the cookie when a customer signs out, so the next person does not inherit their history. Guests who never sign in keep the cookie until it expires after 30 days or they clear it.
 
 ### Can I control how many products are shown and in how many columns?
 
-Yes. The shortcode accepts count, heading and columns attributes, with columns clamped between 1 and 6, and the settings screen sets the defaults used by the automatic product-page section. Remembering and displaying have separate limits.
-
-### Does the current product show in its own Recently viewed list?
-
-No. When the server can identify the product being viewed from the URL, it removes that id before rendering, so the section only shows other products the shopper has visited, in the order they visited them.
+Yes. The shortcode accepts count, heading and columns attributes, with columns between 1 and 6, and the settings set the defaults. The section under product pages shows at most four cards in one row, to match the related-products row above it.
 
 ## Works well with
 
-[Frequently Bought Together](/addons/ai-recommendations)
+[Frequently Bought Together](/addons/ai-recommendations) · [Wishlist](/addons/wishlist) · [Quick View](/addons/quick-view)
 
 ## Turning it off
 
@@ -109,6 +123,6 @@ Switch the add-on off from <span class="screen-path">Ambikly → Add-ons</span>.
 
 <div class="pro-callout">
   <div class="pro-callout__head"><span class="pro-callout__badge">PRO</span><span class="pro-callout__title">Recently Viewed is part of Ambikly Pro</span></div>
-  <p class="pro-callout__desc">One license covers all 35 add-ons — $199 a year or $549 once for a single site. Nothing here is sold separately.</p>
+  <p class="pro-callout__desc">One license covers all 41 add-ons — $99 a year or $199 once for one site, or $249 a year or $599 once for up to 10 sites with Agency. Nothing here is sold separately.</p>
   <a class="pro-callout__cta" href="https://ambikly.com/pricing/">See pricing →</a>
 </div>

@@ -42,12 +42,13 @@ Line-level refunds do not exist in the free core. You refund an amount, not spec
 
 ## What each gateway does
 
-The refund is pushed to the gateway that took the payment, when that gateway supports it. Four of the seven gateways do.
+The refund is pushed to the gateway that took the payment, when that gateway supports it. Ten of the 13 built-in payment methods do: Stripe, PayPal, the six [hosted gateways](/payments-hosted), Net Terms and Manual. The four Pro gateways (Square, Authorize.Net, Paddle and Airwallex) refund through their provider too.
 
 | Gateway | `payment_method` | Refund support | What happens on refund |
 |---|---|---|---|
 | Stripe | `stripe` | Yes | Looks up the latest paid payment intent for the order, then calls Stripe's refunds API for the amount in minor units. The reason is passed through, defaulting to `requested_by_customer`. |
 | PayPal | `paypal` | Yes | Looks up the latest paid capture for the order, then calls PayPal's capture-refund API for the amount in the order's currency. The reason becomes the note to payer. |
+| Mollie, Razorpay, Paystack, Mercado Pago, Flutterwave, SSLCommerz | `mollie`, `razorpay`, `paystack`, `mercado_pago`, `flutterwave`, `sslcommerz` | Yes | Calls the provider's refund API for the amount. Where the provider settles a refund later, the order records it when the provider's webhook confirms it. See [Hosted gateways](/payments-hosted). |
 | Net Terms | `net_terms` | Yes | No money moves — none ever did. Releases the refunded amount back onto the company's credit line. |
 | Manual Payment | `manual` | Yes | Returns success without calling anything. The refund is recorded locally only. |
 | Cash on Delivery | `cod` | No | No gateway call. The refund is recorded locally; you return the cash yourself. |
@@ -59,6 +60,8 @@ When a supporting gateway declines the refund, nothing is recorded: the reservat
 ### Refunds issued from the gateway's own dashboard
 
 If you refund a charge directly in Stripe or PayPal rather than in Ambikly, their webhook records that refund locally without placing a second refund request against the same charge. Everything below — the refund record, `total_refunded`, stock, the note — still happens; only the outbound gateway call is skipped.
+
+Mollie, Razorpay, Paystack, Mercado Pago and Flutterwave do the same through their webhooks (Razorpay and Flutterwave only once their webhook secret is saved). SSLCommerz does not report refunds to the store, so refund SSLCommerz orders from the order screen. See [Hosted gateways](/payments-hosted).
 
 ## Concurrency
 

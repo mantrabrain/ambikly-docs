@@ -1,9 +1,9 @@
 ---
 title: Shortcodes
-description: All eight Ambikly shortcodes with every attribute and default, the shop query strings for sorting, paging and filtering, and the AmbiklyStore bootstrap object.
+description: All nine Ambikly shortcodes with every attribute and default, the shop query strings for sorting, paging and filtering, and the AmbiklyStore bootstrap object.
 prev:
-  text: Blocks & store pages
-  link: /blocks
+  text: Page builders
+  link: /page-builders
 next:
   text: Themes & template overrides
   link: /themes
@@ -11,11 +11,11 @@ next:
 
 # Shortcodes
 
-Ambikly registers eight shortcodes. They are the primary way to place the storefront on a page — the five pages created at activation each hold one — and unlike the [blocks](/blocks), their attributes are plain text you can edit anywhere, including in page builders.
+Ambikly registers nine shortcodes. The five pages created at activation each hold one. Their attributes are plain text you can edit in any editor. In the block editor or a page builder, the [blocks](/blocks) and [page-builder widgets](/page-builders) give you the same things with a settings panel.
 
 Every shortcode enqueues the storefront stylesheet and script when it renders, so there is nothing to load manually.
 
-## The eight shortcodes at a glance
+## The nine shortcodes at a glance
 
 | Shortcode | Renders | Usual page |
 |---|---|---|
@@ -27,6 +27,7 @@ Every shortcode enqueues the storefront stylesheet and script when it renders, s
 | `[ambikly_thank_you]` | Order confirmation | Order Received |
 | `[ambikly_search]` | Search results grid | A search page |
 | `[ambikly_archive]` | Category, tag or brand listing | An archive page |
+| `[ambikly_order_lookup]` | Find an order by number and email without signing in; a secure link is emailed | An order tracking page |
 
 ## [ambikly_shop]
 
@@ -35,11 +36,13 @@ The catalog grid, and the busiest shortcode in the plugin.
 | Attribute | Default | Clamp / accepted values | What it does |
 |---|---|---|---|
 | `per_page` | `12` | Clamped to 1–100 | Products per page. |
-| `columns` | `3` | Not clamped | Grid columns, written to a `--cols` CSS variable. |
+| `columns` | `""` | Empty or `auto`, or 1–6 | Empty fits four across on a wide screen and fewer as it narrows. A number is kept as your choice. |
 | `category` | `""` | Category ID | Restrict to one category. A `?category=` query arg overrides it. |
 | `featured` | `""` | See below | Show only featured products. |
+| `show_filters` | `yes` | `no` hides them | Show the filters (see [Shop filters](/store-pages#shop-filters)). |
 | `show_sort` | `yes` | `no` hides it | Show the sort dropdown. |
 | `show_search` | `yes` | `no` hides it | Show the search box. |
+| `view` | `grid` | `grid` or `list` | Cards in a grid, or one per row. |
 
 <div class="ui-warn"><strong>Careful:</strong> <code>featured</code> is on for <em>any</em> value except an empty string, <code>no</code> and <code>false</code>. Write <code>featured="yes"</code> to turn it on and simply leave the attribute off to turn it off.</div>
 
@@ -47,7 +50,7 @@ The catalog grid, and the busiest shortcode in the plugin.
 
 When the URL carries `?ambikly_product=<slug>`, `[ambikly_shop]` hands off to the single-product renderer instead of drawing the grid. That is what lets one WordPress page serve as both the catalog and every product detail page.
 
-This is also why the Shop page must keep this shortcode. Replacing it with the `ambikly/product-grid` block breaks every product URL on the site.
+This is also why the Shop page must keep this shortcode, or the **Shop with filters** block or widget, which does the same. Replacing it with the Product Grid block breaks every product URL on the site, unless you have set a [product page layout](/page-builders#design-one-page-as-the-product-page).
 
 ### Sorting
 
@@ -60,7 +63,7 @@ The sort dropdown submits `?orderby=`. Four values are recognized:
 | `price_desc` | Price: high to low | `price` descending |
 | `name` | Name A–Z | `name` ascending |
 
-Anything else falls back to `created_at`. The dropdown resubmits the whole GET form, and any active `category`, `tag` or `brand` filter is carried along as a hidden field so sorting does not silently drop it.
+Anything else falls back to `created_at`. Sorting keeps every active filter. In catalog mode, the two price sorts are not offered.
 
 ### Pagination
 
@@ -72,15 +75,19 @@ If you ask for a page past the end of the result set — a stale bookmark, or `?
 
 | Query arg | Example | Effect |
 |---|---|---|
-| `?s=` | `?s=mug` | Free-text product search. |
+| `?ambikly_s=` | `?ambikly_s=mug` | Free-text product search. |
 | `?category=` | `?category=4` | Filter to a category ID. Overrides the `category` attribute. |
 | `?tag=` | `?tag=summer` | Filter to a tag slug. |
 | `?brand=` | `?brand=acme` | Filter to a brand slug. |
+| `?min_price=` / `?max_price=` | `?min_price=10&max_price=50` | Price range. A reversed range is swapped. |
+| `?in_stock=` | `?in_stock=1` | In stock only. |
+| `?on_sale=` | `?on_sale=1` | On sale only. |
+| `?filter_{attribute}=` | `?filter_color[]=red&filter_color[]=blue` | An attribute from the library marked as filterable: one term slug, several joined by commas, or a list. |
 | `?orderby=` | `?orderby=price_asc` | Sort, as above. |
 | `?ap=` | `?ap=3` | Page number. |
 | `?ambikly_product=` | `?ambikly_product=blue-mug` | Render that product's detail page. |
 
-When a category, tag or brand filter is active, the grid header shows a label such as "Category: Mugs" so the shopper can tell a filter is on.
+Each active filter shows as a chip above the grid ("Search: mug", "Price: $10.00 – $50.00", "In stock") with its own remove link, plus **Clear all**.
 
 A category whose own status is not `published` matches nothing. Draft and archived categories are not browsable from the front end even if you know their ID.
 
@@ -95,7 +102,7 @@ Cards are shared by the shop grid, search, archives, related products and the `a
 - A **View** button and an add-to-cart button. The button is disabled and reads "Out of stock" when the product is not in stock, and reads "Download" for digital products.
 - Any extra buttons returned by the `ambikly_product_card_actions` filter.
 
-Variable products that leave their own price blank show "From $X", computed from the cheapest published variation's effective price.
+A product with options shows "From $16.99" on its card, the lowest price it can be bought at. On the product page it shows the range ("$16.99 – $24.99") until an option is chosen. With **Show options on product cards** on (<span class="screen-path">Settings → Storefront appearance</span>), the card also lists what the product comes in. The card itself can be overridden by copying `templates/shop/product-card.php` into your theme (see [Themes & template overrides](/themes)).
 
 ## [ambikly_product]
 
@@ -158,7 +165,7 @@ Both the orders and downloads tables paginate 50 rows at a time, using the same 
 
 The tab list runs through the `ambikly_account_tabs` filter, and after the core tab renders, `ambikly_account_tab_{tab}` fires — that is how Pro add-ons add a Subscriptions, Licenses, Gift Cards or Wishlist tab.
 
-<div class="ui-warn"><strong>Careful:</strong> The Addresses tab is display-only. There is no storefront address editing in the free core — addresses are saved from checkout. The Profile tab's "Edit profile" button goes to the WordPress profile screen, which covers name, email and password but not the customer phone number.</div>
+Customers can edit their saved addresses on the Addresses tab and save them with **Save address**.
 
 ## [ambikly_thank_you]
 
@@ -179,7 +186,7 @@ This page is also the completion point for redirect gateways. When a paid order 
 | `per_page` | `12` | Clamped to 1–100 by the grid |
 | `columns` | `3` | Not clamped |
 
-Delegates to the shop grid, so it honors `?s=`, `?orderby=`, `?ap=` and every other shop query arg. Use it when you want a dedicated search results page separate from the catalog.
+Delegates to the shop grid, so it honors `?ambikly_s=`, `?orderby=`, `?ap=` and every other shop query arg. Use it when you want a dedicated search results page separate from the catalog.
 
 ## [ambikly_archive]
 
@@ -189,6 +196,10 @@ Delegates to the shop grid, so it honors `?s=`, `?orderby=`, `?ap=` and every ot
 | `columns` | `3` | Not clamped |
 
 Also delegates to the shop grid. It is meant for category, tag and brand listings driven by `?category=`, `?tag=` and `?brand=`. The tag and brand chips on a product detail page link here by default.
+
+## [ambikly_order_lookup]
+
+**No attributes.** A card where a shopper enters an order number and the email it was placed with. If they match, Ambikly emails a secure link to the order, so a guest can check an order without an account. The **Order tracking** block and widget draw the same card.
 
 ## window.AmbiklyStore
 

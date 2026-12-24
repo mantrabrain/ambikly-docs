@@ -1,6 +1,6 @@
 ---
 title: Reports
-description: The four built-in reports — summary, sales by day, top products and status breakdown — what each measures, how date ranges work, and which statuses are excluded from revenue.
+description: The Reports screen and its twelve built-in reports, including Compare products and Order sources, how the date range and comparison work, and which orders count as sales.
 prev:
   text: "B2B companies & Net Terms"
   link: /b2b-companies
@@ -11,194 +11,110 @@ next:
 
 # Reports
 
-Ambikly ships four reports, all computed directly from the orders table at request time. There are no rollup tables, no nightly aggregation job and nothing to rebuild — what you see always reflects the current state of your orders.
+Ambikly's reports are computed from the orders table when you open them. There are no rollup tables and nothing to rebuild, so the figures always reflect your orders as they are now.
 
 ## The Reports screen
 
-Open <span class="screen-path">Ambikly → Reports</span>. The screen is one date range applied to four panels:
+Open <span class="screen-path">Ambikly → Reports</span>. The report list runs down the left (a **Report** menu on phones), and one set of controls at the top applies to every report:
 
-- Four stat tiles — gross sales, net sales, orders, unique customers.
-- A **Sales by day** bar chart.
-- An **Order status** breakdown with proportional bars.
-- A **Top products** table.
-
-All four reload together whenever you change the range.
-
-## Date handling
-
-### Presets
-
-| Preset | Range |
+| Control | Choices |
 |---|---|
-| Last 7 days | Today minus 7 days, through today |
-| Last 30 days | Today minus 30 days, through today — the default |
-| Last 90 days | Today minus 90 days, through today |
-| This month | The 1st of the current month through today |
-| This year | 1 January of the current year through today |
-| Custom… | Two date pickers; nothing loads until both are filled |
+| **Date range** | Today, Last 7 days, Last 30 days, Last 90 days, This month, Last month, This quarter, Last quarter, This year, Custom range (**From** and **To**) |
+| **Compare to** | Previous period, Same period last year, No comparison |
+| **Currency** | Shown only when the store has orders in more than one currency. Amounts in different currencies are never added together |
 
-Ranges are built from **local** date components, not UTC, so the boundary day is correct outside UTC. Each range starts at `00:00:00` on the from-date and ends at `23:59:59` on the to-date, and both ends are inclusive.
+The line under the controls prints the exact dates the report covers, the dates it is compared with, and the store's timezone. Presets are worked out in the store's timezone, not the browser's.
 
-If you send no range at all to the API, it defaults to the last 30 days.
+Each report is its own link (`?report=refunds&range=last_30_days`), so you can bookmark it, send it to someone or open it in a new tab. Every table has an **Export CSV** button, every chart can be switched to a table, and each report ends with a **How this is calculated** note.
 
-### Compare to previous period
+## The reports
 
-Tick **Compare to previous period** and each stat tile gains a percentage delta, and the sales chart gains a ghost series behind the current bars.
-
-The comparison range is the same number of days, ending one second before the current range begins. A rise is green and a fall is red. When the previous period was zero the delta is suppressed rather than shown as an infinite increase.
-
-### Export CSV
-
-**Export CSV** downloads the whole screen — the range, the summary figures, the daily rows, the top products and the status breakdown — as one CSV, named with a timestamp. It exports exactly what is on screen for the current range.
-
-## Which orders count
-
-This is the single most important thing to understand about these numbers.
-
-| Status | Counted in summary, sales by day, top products |
+| Report | What it shows |
 |---|---|
-| `pending` | Yes |
-| `processing` | Yes |
-| `on-hold` | Yes |
-| `completed` | Yes |
-| `refunded` | **Yes** |
-| `cancelled` | **No** |
-| `failed` | **No** |
+| **Overview** | Net sales, gross sales, awaiting payment, orders, average order value, new customers, repeat purchase rate and refund rate, each against the comparison period |
+| **Orders** | How many orders, in what status, and when they come in |
+| **Revenue** | Gross sales, discounts, refunds, shipping, tax and net, by day, week or month |
+| **Refunds** | What was refunded, when, for which products and why, with the refund rate |
+| **Products** | What sold, by product and by category, and what did not |
+| **Compare products** | Two to five products side by side. See [below](#compare-products) |
+| **Customers** | New and returning customers, orders per customer and average lifetime value |
+| **Coupons** | Which coupons were used, the discount they gave and the revenue of those orders |
+| **Payment methods** | Orders, revenue, failed orders and failed attempts for each way of paying |
+| **Taxes** | Tax collected by country and rate, and the export an EU OSS VAT return needs. See [Tax](/tax) |
+| **Order sources** | Which campaigns, sites and landing pages brought in the sales. See [below](#order-sources) |
+| **Locations** | Where orders come from, by country and by state or region |
 
-Only `cancelled` and `failed` are excluded. Those orders never transacted at all, so counting them would overstate every figure.
+Pro add-ons add their own reports to the same list while they are switched on: **Subscriptions** (Subscriptions add-on), **Licenses** (Software Licensing Pro), **Currencies** (Multi-Currency) and **Customer insights** (Advanced Reports).
 
-`refunded` is deliberately **included**. A refunded order represents a real sale that really happened — net sales already subtracts the refunded amount, so excluding the order entirely would double-count the reversal. It would also produce visibly contradictory dashboards: the customer would still be counted while their order and its revenue vanished.
+## Which orders count as sales
 
-The status breakdown report is the exception — it counts **every** status, including cancelled and failed, because its whole purpose is to show you the distribution.
+This is the most important thing to understand about the figures.
 
-<div class="ui-tip"><strong>Tip:</strong> Orders are bucketed by <code>created_at</code>, not by when they were paid or completed. A December order paid in January counts as December revenue.</div>
+- **A sale is money the store received**: an order that was paid (even if it was refunded later), or the paid part of an order that is part paid.
+- Orders still waiting for their money (pending, on hold, a bank transfer, check or cash on delivery not yet received, an unpaid company invoice) are not sales. They are shown as **Awaiting payment** and count once they are paid.
+- Cancelled and failed orders never count.
+- **Gross sales** is the order total after discounts, with shipping, tax and fees. **Net sales** is gross sales minus refunds.
+- **Refunds are counted on the day the refund was made**, not the day of the order. An order sold in March and refunded in April lowers April. A partial refund counts for the amount refunded.
 
-## Summary
+<div class="ui-tip"><strong>Tip:</strong> Product revenue is the total of a product's order lines after line discounts. Order-level shipping is not part of it, so the Products report total can be lower than gross sales. Refunds belong to the order, not to one line, so they are not taken off product figures; the Refunds report estimates them by product.</div>
 
-Route: `GET /ambikly/v1/reports/summary`
+## Compare products
 
-One row of aggregates over the range.
+<span class="screen-path">Ambikly → Reports → Compare products</span>
 
-| Figure | How it is computed |
-|---|---|
-| `total_orders` | Count of qualifying orders |
-| `gross_sales` | Sum of `total` |
-| `net_sales` | Sum of `total` minus sum of `total_refunded` |
-| `refunds` | Sum of `total_refunded` |
-| `taxes` | Sum of `tax_total` |
-| `shipping` | Sum of `shipping_total` |
-| `discounts` | Sum of `discount_total` |
-| `average_order_value` | Average of `total` |
-| `unique_customers` | Count of distinct `customer_id` |
+<ol class="step-list">
+  <li>Under <strong>Products to compare</strong>, search by name or SKU and pick two to five products.</li>
+  <li>The <strong>Side by side</strong> table lists, for each product: units sold, revenue, orders, average price, refunded, units refunded, refund rate and net revenue. The highest figure in each row is in bold.</li>
+  <li>The chart below shows how each one sold over the period, by revenue or by units.</li>
+</ol>
 
-The screen surfaces four of these as tiles: gross sales, net sales, orders and unique customers. The rest come back in the API response and in the CSV export.
+The chosen products are kept in the link, so a comparison can be bookmarked or sent. A deleted product still appears, marked "(deleted)".
 
-Two things to note:
+## Order sources
 
-- **Average order value is gross, not net.** It averages `total` and ignores refunds.
-- **`unique_customers` counts distinct customer ids.** Guest orders carry no customer id and are therefore not counted as customers, though their revenue is included in sales.
+<span class="screen-path">Ambikly → Reports → Order sources</span>
 
-## Sales by day
+When a shopper arrives, Ambikly notes the campaign tags in the link (UTM), the referring site and the first page they landed on, and records them on the order when they buy. This report groups the sales by:
 
-Route: `GET /ambikly/v1/reports/sales-by-day`
+- **Sales by channel**: Campaign, Referral, Direct, and "Not a checkout order" for orders created by staff or imported.
+- **Sales by source**, **campaign** or **landing page**, switched with the **Group by** control.
 
-One row per calendar day that had at least one qualifying order, ascending.
+The cards at the top show the share of orders with a known source, the top source and gross sales in the period.
 
-| Field | Meaning |
-|---|---|
-| `day` | The date, from `DATE(created_at)` |
-| `orders` | Order count that day |
-| `gross` | Sum of `total` |
-| `net` | Sum of `total` minus `total_refunded` |
+Recording is controlled by **Record where orders come from** under <span class="screen-path">Ambikly → Settings → Advanced</span>. It is on by default, kept in one first-party cookie for 90 days and sent nowhere else, and skipped for shoppers whose browser sends Do Not Track or Global Privacy Control. With it off, the report says so and new orders count as direct. Each order also shows its source on the order screen; see [Orders](/orders).
 
-Days with no orders are **omitted**, not returned as zeroes. The chart plots whatever days come back, so a quiet store produces a chart with uneven spacing rather than a flat line.
+## The Dashboard
 
-The chart plots the **net** figure. Every bar is keyboard-focusable and labelled, there is a visually hidden data table behind it for screen readers, and the y-axis ticks are formatted in the store's currency.
-
-<div class="ui-warn"><strong>Careful:</strong> Daily bucketing uses <code>created_at</code>, which is stamped by the database server's own timezone rather than the site's. If the two disagree, an order placed near midnight can land on the neighbouring day here, or fall just outside a "Last 7 days" boundary you expected it inside.</div>
-
-## Top products
-
-Route: `GET /ambikly/v1/reports/top-products`
-
-The best sellers in the range, **ordered by revenue**, not by units. Ten rows by default; the `limit` parameter accepts any count.
-
-| Field | Meaning |
-|---|---|
-| `product_id` | The product |
-| `name` | The product's **current** name, falling back to the last order-item snapshot if the product has since been deleted |
-| `quantity_sold` | Sum of line quantities |
-| `revenue` | Sum of `line_total` |
-
-Rows are grouped by product id, not by the name on each order item. An order item stores the product's name as it was at checkout, so grouping by name would split a renamed product's sales across two rows and could knock a genuine top seller off the list entirely. Grouping by id fixes the aggregation, and joining the live product name means a renamed product shows its current name here.
-
-Order items with no `product_id` — an upsell line, a manually named item — are excluded.
-
-## Status breakdown
-
-Route: `GET /ambikly/v1/reports/status-breakdown`
-
-One row per status present in the range.
-
-| Field | Meaning |
-|---|---|
-| `status` | The status slug |
-| `total` | Number of orders |
-| `revenue` | Sum of `total` for that status |
-
-**No status is excluded from this report.** Cancelled and failed orders appear here even though they are excluded everywhere else, which is the point — this is where you see how much of your order flow is failing.
-
-The screen renders the count and a proportional bar per status. The `revenue` figure comes back in the API response but is not shown on screen.
-
-<div class="ui-tip"><strong>Tip:</strong> A large <code>failed</code> slice usually means a payment gateway problem rather than a customer problem. Check <a href="/payments">Payments overview</a>.</div>
-
-## Reading the numbers correctly
-
-A few combinations trip people up:
-
-- **Gross minus net does not equal refunds for a single order** — it does across the range, because `refunds` is exactly the sum being subtracted.
-- **Summary order count and status-breakdown totals differ** when the range contains cancelled or failed orders. That is expected: the breakdown counts them, the summary does not.
-- **Top-products revenue does not sum to gross sales.** Line totals exclude shipping and tax and, for a discounted order, reflect the line-level discount rather than the order-level one.
-- **Net sales can be negative** for a range where refunds against orders in that range exceed their sales, because a refund is attributed to the original order's date, not to the date the refund was issued.
+The Dashboard is a shorter view of the same figures for the last 7, 30 or 90 days or this year: gross sales, orders, awaiting payment and new customers, a **Sales over time** chart with refunds as their own red columns, best-selling products, recent orders and a **Recent activity** card. See [A tour of the admin](/admin-tour#dashboard).
 
 ## Permissions
 
-All four reports require only `ambikly_view_store`. A Support Agent can read every report but change nothing. See [Roles & permissions](/roles).
+Reports need the `ambikly_view_store` capability, so a Support Agent can read every report and change nothing. A custom role sees Reports only if its **Reports** area is set to View (reports have no Manage level). See [Roles & permissions](/roles).
 
 ## For developers
 
-| Method | Route | Permission | Parameters |
-|---|---|---|---|
-| GET | `/ambikly/v1/reports/summary` | `ambikly_view_store` | `from`, `to` |
-| GET | `/ambikly/v1/reports/sales-by-day` | `ambikly_view_store` | `from`, `to` |
-| GET | `/ambikly/v1/reports/top-products` | `ambikly_view_store` | `from`, `to`, `limit` |
-| GET | `/ambikly/v1/reports/status-breakdown` | `ambikly_view_store` | `from`, `to` |
+Every report is a `GET` route under `/wp-json/ambikly/v1/reports/`:
 
-`from` and `to` are MySQL datetime strings, `YYYY-MM-DD HH:MM:SS`. Both are optional; omitting them gives the last 30 days.
+| Route | Report |
+|---|---|
+| `overview`, `orders`, `revenue`, `refunds`, `products`, `customers`, `coupons`, `payment-methods`, `taxes`, `sources`, `locations` | The report of the same name |
+| `compare-products` | Compare products |
+| `taxes/oss` | The EU OSS export |
+| `dashboard` | The Dashboard's figures, chart and activity |
+| `context` | The store's currencies and timezone, for the screen's controls |
+| `summary`, `sales-by-day`, `top-products`, `status-breakdown`, `year-over-year` | Older single-figure routes, kept for integrations |
 
-```bash
-curl 'https://example.com/wp-json/ambikly/v1/reports/summary?from=2026-01-01%2000:00:00&to=2026-01-31%2023:59:59' \
-  -H 'X-WP-Nonce: <nonce>'
-```
-
-```bash
-curl 'https://example.com/wp-json/ambikly/v1/reports/top-products?limit=25' \
-  -H 'X-WP-Nonce: <nonce>'
-```
-
-Responses use the standard envelope with the payload under `data`. These four endpoints are not paginated. See [Endpoint reference](/developers/endpoints).
-
-For anything the built-in reports do not cover, query the `ambikly_orders` and `ambikly_order_items` tables directly — the schema is documented in [Database schema](/developers/database) — or export with `wp ambikly export orders`, covered in [WP-CLI](/developers/wp-cli).
+All of them need `ambikly_view_store`. See [Endpoint reference](/developers/endpoints). For anything the reports do not cover, query the `ambikly_orders` and `ambikly_order_items` tables directly ([Database schema](/developers/database)) or export with `wp ambikly export orders` ([WP-CLI](/developers/wp-cli)).
 
 <div class="pro-callout">
-  <div class="pro-callout__head"><span class="pro-callout__badge">PRO</span><span class="pro-callout__title">Cohort retention and RFM segmentation</span></div>
-  <p class="pro-callout__desc">Advanced Reports adds cohort revenue retention by first-purchase month, RFM scoring that buckets every customer into named segments, a top-customers ranking by net spend, and date-ranged CSV exports of orders and customers. Its panels appear inline below the built-in reports on this same screen.</p>
+  <div class="pro-callout__head"><span class="pro-callout__badge">PRO</span><span class="pro-callout__title">Cohort retention and RFM segments</span></div>
+  <p class="pro-callout__desc">Advanced Reports adds a Customer insights report: top customers by spend, cohort retention by first-order month, and RFM segments. It covers your whole order history, so the date range does not apply to it.</p>
   <a class="pro-callout__cta" href="/addons/advanced-reports">See Advanced Reports →</a>
 </div>
 
 ## Where to go next
 
-- [Orders](/orders) — the statuses these reports count and exclude.
-- [Refunds & cancellations](/refunds) — how a refund moves gross and net.
-- [System status](/system-status) — when the numbers look wrong for environmental reasons.
-- [Advanced Reports](/addons/advanced-reports) — cohorts, RFM and exports.
+- [Orders](/orders): the statuses these reports count.
+- [Refunds & cancellations](/refunds): how a refund moves gross and net.
+- [Tax](/tax): the Taxes report and the OSS export.
+- [Advanced Reports](/addons/advanced-reports): cohorts and RFM.

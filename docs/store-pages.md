@@ -1,6 +1,6 @@
 ---
 title: Store pages
-description: The five pages Ambikly creates, the shortcodes on them, how slugs are recorded, why you sometimes get shop-2, and how to move or rename a store page safely.
+description: The five pages Ambikly creates, the shortcodes on them, how slugs are recorded, why you sometimes get shop-2, how to move or rename a store page safely, and how the storefront behaves (shop filters, the added-to-cart notice, the floating cart, payment returns).
 prev:
   text: Setup wizard
   link: /setup-wizard
@@ -25,9 +25,11 @@ Ambikly's storefront is five ordinary WordPress pages, each carrying one shortco
 
 All five are published immediately, with no parent and no menu entry. They are normal pages — you can edit their content, add blocks above or below the shortcode, assign a page template, or exclude them from search.
 
-Three more shortcodes exist but no page is created for them: `[ambikly_product]`, `[ambikly_search]` and `[ambikly_archive]`. Use them wherever you like. See [Shortcodes](/shortcodes).
+Four more shortcodes exist but no page is created for them: `[ambikly_product]`, `[ambikly_search]`, `[ambikly_archive]` and `[ambikly_order_lookup]`. Use them wherever you like. See [Shortcodes](/shortcodes).
 
-<div class="ui-tip"><strong>Tip:</strong> Each shortcode also exists as a Gutenberg block, so you can build these pages in the block editor instead. The blocks are server-rendered and render the same markup. See <a href="/blocks">Blocks &amp; store pages</a>.</div>
+<div class="ui-tip"><strong>Tip:</strong> Each of these pages also exists as a block and as a page-builder widget, so you can build them in the block editor, Elementor, Bricks, Divi or Beaver Builder instead. They draw the same markup. See <a href="/blocks">Blocks &amp; store pages</a> and <a href="/page-builders">Page builders</a>.</div>
+
+If another plugin shows its own products at the address of an Ambikly store page (WooCommerce does at `/shop/`), the Plugins and Dashboard screens say so and how to fix it, and the Tools screen's store checks list it.
 
 ## The Order Received page matters more than it looks
 
@@ -144,7 +146,7 @@ Set this under <span class="screen-path">Settings → Permalinks</span>. Anythin
 
 This is the part that surprises people most, so it is worth stating plainly.
 
-**There is no pretty permalink for a product in the free core.** A product page is the shop page plus a query argument:
+**There is no pretty permalink for a product in the free core.** A product page is the shop page (or your [product page layout](/page-builders#design-one-page-as-the-product-page), if you set one) plus a query argument:
 
 ```
 https://example.com/shop/?ambikly_product=blue-ceramic-mug
@@ -189,15 +191,68 @@ If checkout redirects you back to the cart, or the thank-you page 404s, the reco
 
 More symptoms and fixes in [Troubleshooting](/troubleshooting).
 
+## How the storefront behaves
+
+These are the store-wide behaviors shoppers notice most, and where each is set.
+
+### Shop filters
+
+The Shop page (and the Shop with filters block or widget) has filters for **Category**, **Price** (Min and Max), **In stock only**, **On sale**, and any attribute from the <span class="screen-path">Products → Attributes</span> library marked as filterable (color attributes show their swatch). Chosen filters appear as chips above the grid, each with its own remove link, plus **Clear all**.
+
+Where the filters sit is set under <span class="screen-path">Ambikly → Settings → Products &amp; inventory → Shop page → Shop filters</span>:
+
+| Option | Layout |
+|---|---|
+| **Left sidebar** (default) | A column to the left of the products |
+| **Above the products** | A panel above the grid |
+
+On phones the filters always open from a **Filters** button, whichever you choose.
+
+Every filter is a plain address parameter (`?category=4&min_price=10&in_stock=1&filter_color[]=red`), so a filtered shop can be reloaded, bookmarked and shared, and works with scripts turned off. With scripts on, filters apply as you change them. Without scripts, an **Apply** button does it. In catalog mode, a visitor who sees no prices gets no price filter or price sorting either. The Pro AJAX Filters add-on adds a [Shop filters](/page-builders#the-10-pro-widgets) widget that updates the products without a page load.
+
+### After adding to cart
+
+Set under <span class="screen-path">Ambikly → Settings → Checkout → Cart and checkout → After adding to cart</span>. It applies when a shopper adds a product from a product page or the shop.
+
+| Option | What the shopper sees |
+|---|---|
+| **Stay on the page and show a notice** (default) | They stay where they are. A notice says what went in, such as "“Blue Mug” was added to your cart.", with a **View cart** link. |
+| **Go to the cart page** | They are taken straight to the cart. |
+
+Developers can change the choice per request with the `ambikly_after_add_to_cart` filter (`notice` or `cart`). The cart and checkout pages themselves are covered on [Cart & checkout](/cart-checkout).
+
+### Floating cart button
+
+When the theme's header has no Mini Cart block or widget, the storefront shows a round cart button in the corner, with the item count, as soon as the cart has something in it. It opens the same cart drawer as the Mini Cart. It does not appear on the cart, checkout or order received pages, or on any page that already shows a mini cart. The count is remembered on the shopper's device, so the button costs no extra request.
+
+To turn it off, add this to your theme or a small plugin:
+
+```php
+add_filter( 'ambikly_floating_cart', '__return_false' );
+```
+
+### Coming back from a payment that did not go through
+
+A shopper who cancels on the payment provider's page, or whose payment fails or times out, comes back to the cart with a notice that says so. The cart is still there.
+
+| What happened | Notice |
+|---|---|
+| Cancelled | Payment was cancelled. Your cart is still here, so you can try again or choose another payment method. |
+| Failed | Your payment did not go through. Please try again or choose another payment method. |
+| Timed out | Your payment session expired. Please try again. |
+
+The notice shows once. Reloading the page does not show it again.
+
 ## Customizing what the pages look like
 
-Ambikly generates the shop, product, cart, checkout and account markup inline. There is **no template-override system for the storefront** — the plugin ships only three template files, and all three are email templates. Dropping an `ambikly/` folder into your theme will not override a storefront template, because there is no storefront template to override.
+Your levers, from lightest to heaviest:
 
-Your three real levers are:
-
+- **Settings.** Accent color, button corners, the Buy now button and options on product cards, under <span class="screen-path">Settings → Storefront appearance</span>.
+- **Block, widget and shortcode settings.** Column counts, product limits, which controls show. See [Blocks](/blocks), [Page builders](/page-builders) and [Shortcodes](/shortcodes).
+- **Your own product page.** Design one page as the product page in any builder or the block editor. See [Page builders](/page-builders#design-one-page-as-the-product-page).
 - **CSS.** The storefront stylesheet is enqueued as `ambikly-storefront`; override it from your theme.
-- **Block attributes.** The blocks accept attributes such as column counts and product limits.
-- **Filters and actions.** 47 `ambikly_`-prefixed hooks exist in the free core.
+- **Template copies.** Copy the product card, an email, the invoice or the packing slip into `yourtheme/ambikly/` and edit it. Copies made for an older version are flagged on the Plugins and Dashboard screens.
+- **Filters and actions.** `ambikly_`-prefixed hooks throughout the storefront.
 
 See [Themes & template overrides](/themes) and [Hooks & filters](/developers/hooks).
 

@@ -1,6 +1,6 @@
 ---
 title: "Shipment Tracking"
-description: "Adds tracking numbers to orders with carrier links and an automatic customer email. One order can carry several tracking entries for partial shipments, with six pre-seeded…"
+description: "Adds tracking numbers to orders with carrier links, the box each parcel went in, and an automatic customer email. One order can carry several tracking entries, for partial…"
 prev:
   text: "Recently Viewed"
   link: /addons/recently-viewed
@@ -11,23 +11,24 @@ next:
 
 # Shipment Tracking <span class="pro-pill">PRO</span>
 
-> Adds tracking numbers to orders with carrier links and an automatic customer email.
+> Adds tracking numbers to orders with carrier links, the box each parcel went in, and an automatic customer email.
 
 <p><strong>Category:</strong> Physical · <strong>Enable at:</strong> <span class="screen-path">Ambikly → Add-ons → Shipment Tracking</span></p>
 
 ## What it does
 
-One order can carry several tracking entries for partial shipments, with six pre-seeded carriers whose URL templates turn a number into a live link. Adding the first entry can flip the order to shipped and write an order note; every entry can email the customer. Shipments show on the admin order and the customer’s account.
+One order can carry several tracking entries, for partial shipments. Six common carriers are pre-seeded with link templates that turn a number into a live tracking link; for any other carrier you choose Other and can paste the carrier's own tracking address. Each shipment also records the box, weight and size it went out in: by default what the free plugin's packaging settings work out for the order, or a box you pick, with the weight and size editable. Adding the first entry can set the order's fulfillment to shipped with an order note, and every entry can email the customer a shipped notice with the tracking link. Shipments show on the admin order screen and in the customer's account.
 
 ## Capabilities
 
-- Multiple tracking entries per order
-- Six pre-seeded carriers — UPS, FedEx, USPS, DHL, Royal Mail, Australia Post — plus Other
-- Optional auto-mark-shipped on the first entry, with an audit note
-- Optional customer notification email
-- Duplicate entries return the existing row instead of re-emailing
+- Multiple tracking entries per order, for partial shipments
+- Six pre-seeded carriers (UPS, FedEx, USPS, DHL, Royal Mail, Australia Post) plus Other with your own tracking link
+- Box, weight and size per shipment, suggested from the store's packaging settings
+- Optional automatic shipped fulfillment status on the first entry, with an order note
+- Optional "Your order has shipped" email with carrier, number and tracking link
+- Adding the same carrier and number twice returns the existing entry instead of emailing again
 - Customers see only their own shipments
-- Deleting the last shipment reverts the fulfillment status
+- Deleting the last shipment sets the order back to unfulfilled
 
 ## Turn it on
 
@@ -35,33 +36,35 @@ One order can carry several tracking entries for partial shipments, with six pre
   <li>Make sure <strong>Ambikly Pro</strong> is active and your license is activated under <span class="screen-path">Ambikly → Settings → License</span>.</li>
   <li>Go to <span class="screen-path">Ambikly → Add-ons</span>, find <strong>Shipment Tracking</strong> and switch it on. There is nothing else to install.</li>
   <li>Open its settings panel and set the options listed below.</li>
-  <li>Visit your storefront to confirm the new surface appears: shipments on the customer’s account order view.</li>
+  <li>Visit your storefront to confirm the new surface appears: shipments with tracking links on the customer's account order view.</li>
 </ol>
 
 ## Settings
 
 Open the add-on's settings panel from <span class="screen-path">Ambikly → Add-ons → Shipment Tracking</span>.
 
-- **Email customer when tracking is added**
-- **Mark order as shipped on first tracking entry**
+| Setting | What it controls |
+| --- | --- |
+| **Email the customer when tracking is added** | On by default. |
+| **Mark the order as shipped when its first tracking number is added** | On by default. |
 
 ## Where it appears
 
 **On the storefront**
 
-- Shipments on the customer’s account order view
-- “Your order has shipped” email
+- Shipments with tracking links on the customer's account order view
+- "Your order has shipped" email
 
 **In the admin**
 
-- Shipments on the order detail screen
-- Add / delete tracking entries
+- Shipments panel on the order screen with carrier, number, link, box, weight and size
+- Add and delete tracking entries
 
 ## Third-party services
 
 This add-on talks to:
 
-- Carrier tracking links (no API calls)
+- Carrier tracking links (no carrier API calls)
 
 You supply your own credentials; they are stored on your server and masked in the admin. Nothing is proxied through Ambikly.
 
@@ -79,6 +82,7 @@ Every route enforces the same capability checks as the rest of the API — see t
 
 - `ambikly_order_detail_extras`
 - `ambikly_account_order_extras`
+- `ambikly_admin_order_data`
 - `rest_api_init`
 
 The full list is in the [hooks reference](/developers/hooks).
@@ -87,19 +91,23 @@ The full list is in the [hooks reference](/developers/hooks).
 
 ### Does it call carrier APIs for live status?
 
-No. It stores the number and builds a link from a per-carrier URL template.
+No. It stores the number and builds a link from the carrier's tracking-page template, or uses the link you paste for a carrier that is not on the list.
 
 ### Can one order have several tracking numbers?
 
-Yes — designed for partial shipments. Only the first entry flips the order to shipped.
+Yes, that is what it is built for. Only the first entry changes the order's fulfillment to shipped, so the order history gets one shipped note, not one per parcel.
 
-### Can a customer see someone else’s tracking?
+### Where do the box and weight come from?
 
-No. Non-staff callers must own the order or the request is refused.
+From the boxes set in the free plugin's shipping packaging settings: the box the order is worked out to fit, and the items' weight plus the box's own. You can choose another box, or none, and change the weight and size before saving.
+
+### Can a customer see someone else's tracking?
+
+No. A customer can only read shipments on their own orders; anyone else is refused.
 
 ## Works well with
 
-[Advanced Shipping](/addons/advanced-shipping)
+[Advanced Shipping](/addons/advanced-shipping) · [Multi-vendor](/addons/multi-vendor)
 
 ## Turning it off
 
@@ -107,6 +115,6 @@ Switch the add-on off from <span class="screen-path">Ambikly → Add-ons</span>.
 
 <div class="pro-callout">
   <div class="pro-callout__head"><span class="pro-callout__badge">PRO</span><span class="pro-callout__title">Shipment Tracking is part of Ambikly Pro</span></div>
-  <p class="pro-callout__desc">One license covers all 35 add-ons — $199 a year or $549 once for a single site. Nothing here is sold separately.</p>
+  <p class="pro-callout__desc">One license covers all 41 add-ons — $99 a year or $199 once for one site, or $249 a year or $599 once for up to 10 sites with Agency. Nothing here is sold separately.</p>
   <a class="pro-callout__cta" href="https://ambikly.com/pricing/">See pricing →</a>
 </div>

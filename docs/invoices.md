@@ -1,6 +1,6 @@
 ---
 title: Invoices & packing slips
-description: How Ambikly generates invoices and packing slips, the token-guarded URLs, who can view them, PDF output, and the filters and actions for customizing both documents.
+description: How Ambikly generates invoices, packing slips and XRechnung e-invoices, the token-guarded URLs, who can view them, PDF output, theme overrides, and the filters and actions for customizing the documents.
 prev:
   text: "Refunds & cancellations"
   link: /refunds
@@ -11,23 +11,25 @@ next:
 
 # Invoices & packing slips
 
-Ambikly generates two per-order documents: a customer-facing invoice with prices, and a warehouse-facing packing slip without them. Both are rendered as self-contained HTML that any browser can print or save as a PDF.
+Ambikly generates two per-order documents: a customer-facing invoice with prices, and a warehouse-facing packing slip without them. Both are rendered as self-contained HTML that any browser can print or save as a PDF. Any order can also be downloaded as an [XRechnung e-invoice](#xrechnung-e-invoices) in XML.
 
 ## Settings
 
-Both documents are configured under <span class="screen-path">Ambikly → Settings → Invoice & Packing</span>.
+All three are configured under <span class="screen-path">Ambikly → Settings → Invoices & packing slips</span>, in the Money group.
 
 | Setting | What it does | Default |
 |---|---|---|
-| Enable Invoices | Turns on sequential invoice numbering. With it off, invoices still render but show the order number instead of an invoice number. | On |
-| Invoice Prefix | Prepended to the sequential number, e.g. `INV-`. | `INV-` |
-| Starting Invoice Number | The number the sequence starts from, used only until the first invoice is assigned. | `1` |
-| Invoice Footer | Free text printed above the invoice footer bar — payment terms, a thank-you line. | Empty |
-| Enable Packing Slips | Turns packing slips on. With it off the endpoint returns a clean 404 page and the admin hides the print button. | On |
-| Packing Slip Prefix | Prepended to the sequential slip number, e.g. `PS-`. | `PS-` |
-| Packing Slip Footer | Free text printed at the bottom of the slip. | Empty |
+| Enable invoices | Turns on sequential invoice numbering. With it off, invoices still render but show the order number instead of an invoice number. | On |
+| Invoice prefix | Put in front of every invoice number, e.g. `INV-`. | `INV-` |
+| Starting invoice number | The number the first invoice gets, used only until the first invoice is assigned. | `1` |
+| Invoice footer | Printed at the bottom of each invoice — payment terms, a thank-you line. | Empty |
+| Enable packing slips | Turns packing slips on. With it off the endpoint returns a clean 404 page and the admin hides the print button. | On |
+| Packing slip prefix | Put in front of every packing slip number, e.g. `PS-`. | `PS-` |
+| Packing slip footer | Printed at the bottom of each packing slip. | Empty |
 
-The store name, address lines, email and site URL printed on both documents come from <span class="screen-path">Ambikly → Settings → Store</span>, not from this panel.
+The **XRechnung e-invoices** card on the same screen is covered [below](#xrechnung-e-invoices).
+
+The store name, logo, address lines, email and site URL printed on the documents come from <span class="screen-path">Ambikly → Settings → Store details</span>, not from this panel.
 
 ## How documents are generated
 
@@ -48,7 +50,38 @@ This means two things worth knowing:
   <li>The document opens in a new tab with a <strong>Save / Print PDF</strong> button at the top. That button calls the browser's own print dialog.</li>
 </ol>
 
+The packing slip shows the box the order goes in, its size and the packed weight when you use [packaging presets](/shipping#packaging).
+
 The packing-slip icon is only rendered when packing slips are enabled. When the feature is off the order's `packing_slip_url` comes back as `null` so the admin does not show a button that would only 404.
+
+## XRechnung e-invoices
+
+Any order can be downloaded as an **XRechnung** e-invoice: UBL 2.1 XML with the fields of the European standard **EN 16931**, in the German **XRechnung 3.0** profile that public buyers in Germany require and many businesses accept.
+
+<ol class="step-list">
+  <li>Fill in the seller details under <span class="screen-path">Ambikly → Settings → Store details</span>: the store or company name, address, city, postcode, country, store email, store phone, and a VAT ID or tax number. An XRechnung cannot be made without them.</li>
+  <li>Open an order and choose <strong>More actions → Download XRechnung (XML)</strong>.</li>
+</ol>
+
+While a seller detail is missing, the menu entry is disabled and says which fields to fill in. When the order's billing address lacks a city, postcode or country, the file is still made, but the menu warns that a public buyer may refuse it.
+
+Under <span class="screen-path">Settings → Invoices & packing slips → XRechnung e-invoices</span>:
+
+| Setting | What it does |
+|---|---|
+| Attach to the receipt email | **Never**, **For business buyers (a company name or VAT ID)**, or **For every order**. The XML file goes with the order email that links to the invoice. Nothing is attached while a seller detail is missing. |
+| Contact name | Who the buyer can ask about the invoice. Empty: the company name. |
+| Contact phone | Empty: the store phone. |
+| IBAN, BIC | The account bank transfers and net-terms orders are paid into. BIC is optional. |
+| Reason for lines without VAT | Printed for items no tax rate applied to, such as a small business exemption ("Kleinunternehmer gemäß § 19 UStG"). Empty: "Exempt from VAT". |
+
+How the file is built:
+
+- Every amount is worked out in whole cents from what the order was charged, using the tax rows kept when the order was made, so the totals add up to the cent and each rate's tax is the tax the customer paid.
+- A line taxed at a rate is VAT category S at that rate; a reverse-charged order is AE at 0%; a line with no tax is E, exempt, with the reason above.
+- Shipping is a charge on the whole invoice. What was already paid is the prepaid amount, so a paid order is due 0.
+- The buyer reference (the Leitweg-ID a German public buyer gives) is the order's buyer reference when checkout asked for one, otherwise the order number.
+- A refund is not an invoice: no credit note is produced.
 
 ## The document URLs
 
@@ -167,7 +200,7 @@ add_filter('ambikly_invoice_logo_url', function () {
 });
 ```
 
-Reordering or relabelling line items without touching the template:
+Reordering or relabeling line items without touching the template:
 
 ```php
 add_filter('ambikly_invoice_context', function ($context, $order) {
@@ -186,11 +219,16 @@ add_action('ambikly_invoice_after', function ($order) {
 
 See [Hooks & filters](/developers/hooks) for the complete hook list.
 
-::: warning These two templates are not theme-overridable
-`src/Templates/invoice.php` and `src/Templates/packing-slip.php` are included directly from the plugin directory. They do **not** go through the theme-override lookup — dropping a copy into `your-theme/ambikly/` has no effect on either document.
+### Overriding the templates in your theme
 
-The override lookup exists, but the only templates it covers are the three email templates under `templates/emails/`. Customize invoices and packing slips through the context filters and the `_after` actions above. See [Template overrides](/developers/templates).
-:::
+Both documents can be changed from your theme. Copy the plugin's file into the theme, keeping its path under `ambikly/`, and edit the copy:
+
+| Document | Plugin file | Theme copy |
+|---|---|---|
+| Invoice | `src/Templates/invoice.php` | `your-theme/ambikly/documents/invoice.php` |
+| Packing slip | `src/Templates/packing-slip.php` | `your-theme/ambikly/documents/packing-slip.php` |
+
+A child theme's copy wins over its parent's. Each template carries an `@version` line; when the plugin's template is newer than your copy, the copy is flagged as outdated on the Plugins and Dashboard screens so you can bring it up to date. For small changes, the context filters and `_after` actions above are less work to maintain. See [Themes & template overrides](/themes).
 
 ## Where documents appear for customers
 
@@ -212,4 +250,4 @@ The override lookup exists, but the only templates it covers are the three email
 - [Emails](/emails) — putting `{{invoice_url}}` into a transactional email.
 - [Orders](/orders) — the header controls that open both documents.
 - [Hooks & filters](/developers/hooks) — the full hook reference.
-- [Template overrides](/developers/templates) — what is and is not overridable.
+- [Themes & template overrides](/themes) — copying a document template into your theme.

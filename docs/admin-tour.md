@@ -1,6 +1,6 @@
 ---
 title: A tour of the admin
-description: A map of every screen in the Ambikly admin — the sidebar groups, the header toolbar, each Settings tab, and where the Tools screen hides.
+description: A map of the Ambikly admin — the sidebar and its groups, the header, the Dashboard with its Recent activity card and setup checklist, Settings in four groups, filters and saved views on lists, and the Tools screen.
 prev:
   text: Go-live checklist
   link: /go-live
@@ -11,156 +11,158 @@ next:
 
 # A tour of the admin
 
-Ambikly adds exactly one item to the WordPress admin menu. Click it and the plugin takes over the whole screen: a React app with its own dark sidebar, its own header, and its own navigation. The WordPress admin bar, sidebar menu and footer are hidden while you are inside it.
+Ambikly adds one item to the WordPress admin menu, marked with the Ambikly brand tile drawn in the menu's own text color. Click it and the plugin takes over the screen: an app with its own light sidebar, its own header and its own navigation. The WordPress admin bar, sidebar menu and footer are hidden while you are inside it.
 
-This page maps every screen, where it lives, and what it is for, so you can find things without clicking through everything.
+This page maps every screen, where it lives and what it is for.
 
 ## Getting in and out
 
 | Action | How |
 |---|---|
-| Open Ambikly | Click **Ambikly** in the WordPress admin sidebar — the cart icon, near the top |
-| Move between screens | Use Ambikly's own dark sidebar on the left. There are no WordPress submenus |
-| Leave | Click **WP Admin** at the top right |
+| Open Ambikly | Click **Ambikly** in the WordPress admin sidebar |
+| Move between screens | Use Ambikly's own sidebar on the left. There are no WordPress submenus |
+| Leave | Click **WordPress** at the top right (Return to WordPress admin) |
 | Collapse the sidebar | Click the arrow next to the logo. It shrinks to an icon-only rail and remembers your choice |
-| On a phone | Tap the hamburger at the top left to open the sidebar as a drawer |
+| On a phone | Tap **Open menu** at the top left to open the sidebar as a drawer |
 
-The direct URL is `wp-admin/admin.php?page=ambikly`. Each screen adds a `sub` parameter — `?page=ambikly&sub=orders`. Old-style links like `?page=ambikly-orders` still work; they are redirected to the new form, carrying any extra query arguments with them, so bookmarks survive.
+The direct URL is `wp-admin/admin.php?page=ambikly`. Each screen adds a `sub` parameter, such as `?page=ambikly&sub=orders`. Old-style links like `?page=ambikly-orders` still work; they are redirected to the new form with any extra query arguments, so bookmarks survive.
 
-You need the `ambikly_view_store` capability to see the menu item at all. Administrators, Store Managers and Support Agents all have it. Without it the menu is absent and the URL renders nothing. See [Roles & permissions](/roles).
+You need the `ambikly_view_store` capability to see the menu item at all. Administrators, Store Managers, Support Agents and anyone given a custom role have it. See [Roles & permissions](/roles).
 
-## The header toolbar
+## The header
 
-The bar across the top shows the current screen's title on the left, with a breadcrumb back to the list when you are editing something. On the right, four controls:
+The bar across the top shows the current screen's title on the left, with a breadcrumb back to the list when you are editing something. On the right:
 
 | Control | What it does |
 |---|---|
-| Sun / moon icon | Toggles dark mode. Stored per browser and applied before the page paints |
-| Wrench icon | Opens **Tools**. This is the only way to reach it — read the next section |
-| Your name | The logged-in user. Display only |
-| **WP Admin** | Returns to the WordPress dashboard |
+| **Search** (⌘K or Ctrl+K) | Searches products, orders, customers, coupons and more |
+| **Help** | Opens these docs |
+| Sun / moon icon | Switches between light and dark mode. The admin is light by default and does not follow your system's dark mode; your choice is kept per browser |
+| Wrench icon | Opens **Tools**. See [Tools](#tools) |
+| **WordPress** | Returns to the WordPress dashboard |
 
-## Where Tools is hiding
+## The sidebar
 
-::: warning Tools is not in the sidebar
-The **Tools** screen — CSV import, CSV export and System status — has no entry in the Ambikly sidebar. The only way to reach it from the UI is the **wrench icon in the top-right header**. If you are looking for import, export or diagnostics and cannot find them, that is why.
+The sidebar is light, with an icon for every screen. A screen that has others under it is a group: click its name to open the screen, or its chevron to show the screens under it without leaving the page. The group you are in stays open, and the groups you opened are remembered. With the sidebar collapsed to a rail, hovering or focusing a group's icon shows its screens in a flyout. The arrow keys move through the list; Right opens a group and Left closes it.
 
-The direct URL is `wp-admin/admin.php?page=ambikly&sub=tools`.
-:::
+| Item | Screens under it |
+|---|---|
+| **Dashboard** | |
+| **Orders** | Abandoned carts <span class="pro-pill">PRO</span>, Subscriptions <span class="pro-pill">PRO</span> |
+| **Products** | Categories, Attributes, Stock & prices, Reviews, Bundles <span class="pro-pill">PRO</span>, Licenses <span class="pro-pill">PRO</span> |
+| **Customers** | Companies, Vendors <span class="pro-pill">PRO</span> |
+| **Marketing** | Coupons, Gift cards <span class="pro-pill">PRO</span>, Pricing rules <span class="pro-pill">PRO</span>, Order bumps <span class="pro-pill">PRO</span>, Upsells <span class="pro-pill">PRO</span>, Affiliates <span class="pro-pill">PRO</span>, Popup leads <span class="pro-pill">PRO</span> |
+| **Reports** | Download analytics <span class="pro-pill">PRO</span> |
+| **Add-ons** | |
+| **Settings** | Every settings screen, listed inside Settings itself. See [Settings](#settings) |
 
-## Overview
+A Pro screen is listed only while its add-on is switched on. A screen the person's role cannot open is not listed either: Settings for a Store Manager, Add-ons and Emails for anyone but an administrator, an area a custom role does not reach. Its address still explains why.
 
-| Screen | Path | What it is for |
-|---|---|---|
-| Dashboard | <span class="screen-path">Ambikly</span> | Your store's performance at a glance — the landing screen |
-| Reports | <span class="screen-path">Ambikly → Reports</span> | Sales over a chosen period, top products, customer figures. See [Reports](/reports) |
+| Screen | What it is for |
+|---|---|
+| Orders | Every purchase. Open one to see its lines, change status, refund, add notes, edit an unpaid order or print the invoice. See [Orders](/orders) |
+| Products | The product list with search, filters, bulk edit and the Trash. See [Products](/products) |
+| Categories, Attributes | The category tree and the store's attribute library. See [Categories, tags & brands](/categories) and [Variations](/variations) |
+| Stock & prices | Every product and variant in one grid, with its stock history. See [Inventory & stock](/inventory#stock-prices) |
+| Reviews | Moderate and reply to reviews. See [Reviews](/reviews) |
+| Customers, Companies | Buyers and B2B accounts. See [Customers](/customers) and [B2B companies & Net Terms](/b2b-companies) |
+| Coupons | Discount codes. See [Coupons](/coupons) |
+| Reports | Twelve built-in reports. See [Reports](/reports) |
+| Add-ons | Switch Pro add-ons on and off. See [Managing add-ons](/addons-manage) |
 
-## Catalog
+<div class="ui-warn"><strong>Careful:</strong> do not confuse <strong>Licenses</strong> with <strong>License</strong>. Licenses (under Products) manages keys you sell to your customers. License (in Settings) is where you activate your own Ambikly Pro purchase.</div>
 
-| Screen | Path | What it is for |
-|---|---|---|
-| Products | <span class="screen-path">Ambikly → Products</span> | The product list, with search, category/type/status filters, configurable columns and bulk actions. **Add New Product** starts here. See [Products](/products) |
-| Categories | <span class="screen-path">Ambikly → Categories</span> | Organize products into a browsable hierarchy. See [Categories, tags & brands](/categories) |
-| Reviews | <span class="screen-path">Ambikly → Reviews</span> | Moderate customer reviews. Pending submissions are admin-only until approved. See [Reviews](/reviews) |
+## Dashboard
 
-## Sell
+The landing screen. The **Date range** control at the top switches between Last 7 days, Last 30 days, Last 90 days and This year, each compared with the period before it (the same days last year for This year).
 
-| Screen | Path | What it is for |
-|---|---|---|
-| Orders | <span class="screen-path">Ambikly → Orders</span> | Every purchase. Open an order to see line items, change status, refund, add notes or print the invoice. See [Orders](/orders) |
-| Abandoned Carts <span class="pro-pill">PRO</span> | <span class="screen-path">Ambikly → Abandoned Carts</span> | Carts that were never checked out, and the recovery emails sent for them. See [Abandoned Cart Recovery](/addons/abandoned-cart) |
-| Customers | <span class="screen-path">Ambikly → Customers</span> | People who have bought from you, plus manually added customers for offline and wholesale orders. See [Customers](/customers) |
-| Companies | <span class="screen-path">Ambikly → Companies</span> | B2B accounts with net-terms billing and multiple buyer logins. See [B2B companies & Net Terms](/b2b-companies) |
-| Coupons | <span class="screen-path">Ambikly → Coupons</span> | Percentage, fixed-cart and per-product discount codes. See [Coupons](/coupons) |
+| Card | What it shows |
+|---|---|
+| Figures | **Gross sales** (with the amount after refunds), **Orders** (with the average order), **Awaiting payment** and **New customers**, each with its change against the earlier period |
+| **Sales over time** | Money received every day of the period, with the earlier period as a dotted line. Refunds are their own red columns, on the day they were paid back. **Open reports** goes to Reports with the same range |
+| **Best-selling products** | By revenue in this period |
+| **Recent orders** | The five latest orders. **View all orders** opens the list |
+| **Recent activity** | New orders, refunds, new customers, reviews and low stock, newest first. See below |
 
-## Recurring & Digital
+### Recent activity
 
-Every screen in this group belongs to a Pro add-on. They appear in the sidebar whether or not Pro is installed, marked with a **PRO** chip; without an active license and the add-on enabled, they are not usable.
+One list of what happened in the store, each entry opening its record:
 
-| Screen | Path | What it is for |
-|---|---|---|
-| Subscriptions <span class="pro-pill">PRO</span> | <span class="screen-path">Ambikly → Subscriptions</span> | Recurring plans, their billing schedules and renewals. See [Subscriptions](/addons/subscriptions) |
-| Gift Cards <span class="pro-pill">PRO</span> | <span class="screen-path">Ambikly → Gift Cards</span> | Issued cards, remaining balances and the per-card ledger. See [Gift Cards](/addons/gift-cards) |
-| Licenses <span class="pro-pill">PRO</span> | <span class="screen-path">Ambikly → Licenses</span> | License keys issued to *your* customers for digital products, with per-site activations. See [Software Licensing Pro](/addons/license-pro) |
-| Pricing Rules <span class="pro-pill">PRO</span> | <span class="screen-path">Ambikly → Pricing Rules</span> | Quantity breaks, role-based pricing and scheduled discounts. See [Dynamic Pricing](/addons/dynamic-pricing) |
-| Bundles <span class="pro-pill">PRO</span> | <span class="screen-path">Ambikly → Bundles</span> | Multi-product bundles sold as one item. See [Product Bundles](/addons/bundles) |
-| Order Bumps <span class="pro-pill">PRO</span> | <span class="screen-path">Ambikly → Order Bumps</span> | One-click add-on offers shown at checkout. See [Order Bumps](/addons/order-bumps) |
+| Entry | Reads like |
+|---|---|
+| New order | "Order #1042 from Jane Doe", with the amount and status |
+| Refund | "Refunded $20.00 on order #1038" |
+| New customer | "New customer: Jane Doe" |
+| Review | "4-star review of Blue Hoodie", with "Waiting for your approval" while it is pending |
+| Stock | "Low stock: Blue Hoodie" or "Out of stock: Blue Hoodie" |
 
-<div class="ui-warn"><strong>Careful:</strong> Do not confuse <strong>Licenses</strong> with <strong>License</strong>. Licenses (plural, in this group) manages keys you sell to your customers. License (singular, under Configure) is where you activate your own Ambikly Pro purchase.</div>
+With nothing yet, the card says that orders, refunds, new customers, reviews and low stock will show up there as they happen.
 
-## Configure
+### The setup checklist
 
-| Screen | Path | What it is for |
-|---|---|---|
-| Emails | <span class="screen-path">Ambikly → Emails</span> | Who receives transactional email, and the subject and body of each template, with a preview. Smart tags like `{{order_number}}` expand at send time. See [Emails](/emails) |
-| Webhooks | <span class="screen-path">Ambikly → Webhooks</span> | Notify other apps when something happens in your store. 9 events, HMAC-signed, with a delivery log. See [Webhooks](/developers/webhooks) |
-| Addons | <span class="screen-path">Ambikly → Addons</span> | Switch the 35 Pro add-ons on and off. Disabled add-ons are skipped at load time. See [Managing add-ons](/addons-manage) |
-| Settings | <span class="screen-path">Ambikly → Settings</span> | Nine tabs covering the whole store. Mapped below. See [Settings reference](/settings) |
-| License | <span class="screen-path">Ambikly → License</span> | Activate or deactivate your Ambikly Pro license. Revalidated daily. See [Install & activate a license](/pro-install) |
+A new store opens on a welcome screen with **Set up your store (5 quick steps)**. Once the store has activity, the Dashboard shows the same steps as **Finish setting up your store** until they are done:
 
-## Settings, tab by tab
+<ol class="step-list">
+  <li><strong>Add your store details</strong>: your address, currency and email, so orders, invoices and emails look right.</li>
+  <li><strong>Add your first product</strong>.</li>
+  <li><strong>Turn on a way to get paid</strong>: cash on delivery, bank transfer, Stripe, PayPal and more.</li>
+  <li><strong>Set up shipping</strong>: where you deliver and what it costs. A store of downloads only can skip this.</li>
+  <li><strong>Place a test order</strong>: buy something from your own shop, as a customer would, to see the checkout and the emails.</li>
+</ol>
 
-Settings has its own menu down the left side of the screen. Only Email Configuration has sub-items.
+Each step has a button that takes you to the right screen, and is ticked when it is done. The checklist shows only to someone who can set the store up. The **Finish setting up your store** card can be closed with the × in its header, and it then stays closed for the whole store.
 
-| Tab | What it configures | Notes |
-|---|---|---|
-| Store Settings | Store name, tagline, description, address, currency and position, contact details, social links, company details and tax ID, business hours, store policies, and feature toggles like guest checkout and reviews | See the caveats below |
-| Payment Settings | All seven gateways: enable, title, description, instructions and credentials. See [Payments overview](/payments) | |
-| Invoice & Packing | Invoice prefix, next number, footer text, and packing slip options. See [Invoices & packing slips](/invoices) | |
-| Tax & Duties | Taxes on/off, calculation basis, tax-inclusive pricing, and the rate table. See [Tax](/tax) | |
-| Email Configuration → Notifications | Which emails send, to whom, and the From name and address. See [Emails](/emails) | |
-| Email Configuration → Email Templates | The four editable templates | Only four exist |
-| Roles and Permissions | Default customer role, role-based pricing, role-based access | **Inert** — nothing reads these |
-| Storage Settings | File storage options | **Inert** — nothing reads these |
-| Shipping | Zones, the regions each covers, and the methods inside them. See [Shipping](/shipping) | |
-| Features & Addon | Feature and add-on toggles | **Inert** — the code says so itself |
+### Notices on the Dashboard
 
-<div class="ui-warn"><strong>Careful:</strong> Three tabs — <strong>Roles and Permissions</strong>, <strong>Storage Settings</strong> and <strong>Features &amp; Addon</strong> — accept values and save them successfully, but nothing in the plugin ever reads them back. Changing them has no effect. To manage real permissions, assign the Store Manager or Support Agent role to a WordPress user instead; see <a href="/roles">Roles &amp; permissions</a>. To enable or disable an add-on, use <span class="screen-path">Ambikly → Addons</span>.</div>
+The Dashboard (and the WordPress Plugins screen) also warns when something needs fixing: another plugin answering at the address of an Ambikly store page (WooCommerce does at `/shop/`), and theme template copies made for an older version of Ambikly. See [Themes & template overrides](/themes). A store without Pro sees one closable card about Pro below its figures.
 
-Two more things on the Store Settings tab that look functional and are not: the **Store Logo** and **Store Icon** upload buttons have no click handler and do nothing, and each of the four **Store Policies** dropdowns offers a single hard-coded option rather than listing your pages. Full detail in [Settings reference](/settings).
+## Lists: filters, views and pages
+
+The list screens share the same controls:
+
+- **Filters.** One **Filters** button holds a screen's quick filters. On **Orders** and **Customers** it also holds **Add condition**, an AND/OR filter: conditions in groups, each group matching all or any of its conditions, and the groups matched all or any. See [Orders](/orders) and [Customers](/customers#search-and-filters).
+- **Shareable links.** A filtered list's address holds the filter, so it can be bookmarked or sent to a teammate.
+- **Saved views.** On Orders and Customers, **+ Save view** keeps the current filter as a named button above the list, per person, up to 20.
+- **Rows per page.** Under each list, **Per page** chooses 25, 50 or 100 rows, and **Page** jumps straight to a page number.
+- **Dates.** One date picker is used across the admin, showing dates the way the lists write them. You can also type a date.
+
+## Settings
+
+<span class="screen-path">Ambikly → Settings</span> is one list of screens in four groups (a menu on phones):
+
+| Group | Screens |
+|---|---|
+| **Store** | Store details, Checkout, Products & inventory, Storefront appearance |
+| **Money** | Payments, Tax & duties, Invoices & packing slips |
+| **Operations** | Shipping, Emails & notifications, Team & roles |
+| **Developer** | Webhooks, Audit log, Advanced, License |
+
+Payments, Team & roles, Audit log and Advanced are listed for administrators only. What each screen holds is in the [Settings reference](/settings).
 
 ## Tools
 
-Reached only by the wrench icon in the header. Four cards:
+Reached by the wrench icon in the header, or directly at `wp-admin/admin.php?page=ambikly&sub=tools`.
 
-| Card | What it does |
+| Section | Cards |
 |---|---|
-| Export products | Downloads a CSV of every product, optionally filtered by status (Published, Draft) and type (Physical, Digital, Variable, External, Bundle, Subscription) |
-| Export orders | Downloads a CSV of orders in a date range, with addresses and a flattened items column |
-| Import products | Uploads a CSV. Existing SKUs or slugs are updated, new rows created. **Download template** gives you the correct headers. Results report rows processed, created, updated and any per-row errors |
-| System status | Versions, database state, environment and active add-ons as JSON. **Copy** puts the lot on your clipboard for a support ticket |
+| Get started | **Add sample products**, **Setup wizard**, and **Move from another store** (WooCommerce or Easy Digital Downloads: products, customers, orders and subscriptions, with redirects from the old product links) |
+| Export | **Export products**, **Export orders**, **Product feed** |
+| Import | **Import products** |
+| Diagnostics | **System status**, and checks for other plugins using the store's pages and for **Theme templates** (each copy marked Up to date, Outdated or Not an Ambikly template) |
 
-See [Import & export (CSV)](/import-export) and [System status](/system-status).
-
-<div class="ui-warn"><strong>Careful:</strong> Only products import. Orders, customers and active subscriptions cannot be imported from another plugin at all.</div>
-
-## The setup wizard
-
-`wp-admin/admin.php?page=ambikly-setup` still exists, but it is an orphan page: it is not in the WordPress menu, not in the Ambikly sidebar, and nothing links to it once setup is marked complete. Change settings from the Settings screens instead. See [Setup wizard](/setup-wizard).
-
-## What is not in the admin
-
-Worth knowing so you stop looking:
-
-| You might expect | Reality |
-|---|---|
-| A store-pages setting | The page mapping is an option with no UI. See [Store pages](/store-pages) |
-| Product editing in the WordPress post editor | Products are not a custom post type. They live in Ambikly's own tables and its own editor |
-| Grouped or External product types | No admin UI. Creatable by CSV import or REST API only |
-| A PayPal sandbox/live switch | Database only. See [Go-live checklist](/go-live) |
-| Block editor controls for Ambikly blocks | All 8 blocks are server-rendered with no editor UI. They work on the front end and appear as generic blocks in the editor. See [Blocks & store pages](/blocks) |
-| Shipping, cancellation or refund emails | Only four templates exist |
+See [Import & export (CSV)](/import-export), [System status](/system-status) and [Setup wizard](/setup-wizard).
 
 ## Who can see what
 
-| Role | Sees the Ambikly menu | Can edit store data | Settings, Payments, Webhooks, System Status, Import/Export, Email Templates |
+| Role | Sees the Ambikly menu | Can change store data | Settings |
 |---|---|---|---|
-| Administrator | Yes | Yes | Yes |
-| Store Manager (`ambikly_store_manager`) | Yes | Yes | **No** |
-| Support Agent (`ambikly_support_agent`) | Yes | Read-only | **No** |
+| Administrator | Yes | Yes | Every screen |
+| Store Manager (`ambikly_store_manager`) | Yes | Yes | Not listed |
+| Support Agent (`ambikly_support_agent`) | Yes | Read-only | Not listed |
+| A custom role | Yes | As its areas allow (Manage, View or No access) | Only if its Store settings area allows |
 | Everyone else | No | No | No |
 
-Store Managers and Support Agents can see the Settings screen in the sidebar, but its data loads only for users who can `manage_options` — the sensitive screens hold gateway secrets and webhook secrets in plain text. See [Roles & permissions](/roles).
+Payments, plugins, file storage and the team screen stay with administrators whatever role someone has. See [Roles & permissions](/roles).
 
 ## Next
 

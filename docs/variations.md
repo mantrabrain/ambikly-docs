@@ -1,6 +1,6 @@
 ---
 title: Variations
-description: Build a variable product in Ambikly — attributes and values, generating combinations, per-variant price, SKU and stock, and how the storefront resolves a choice.
+description: Build a variable product in Ambikly — attributes and the attribute library, generating combinations, per-variant price, SKU and stock edited in the variant list, Set prices by option, and price ranges on the storefront.
 prev:
   text: Products
   link: /products
@@ -19,19 +19,29 @@ Variations are a physical-product feature. A digital product sells through [pric
 
 <ol class="step-list">
   <li>Open a physical product in <span class="screen-path">Ambikly → Products</span>.</li>
-  <li>In the <strong>Product type</strong> row, switch the dropdown to <strong>Product with variants</strong>.</li>
-  <li>A <strong>Variants</strong> row appears in the main column. Click it to open the drawer.</li>
-  <li>Add your options under <strong>Options</strong>, then build combinations under <strong>Variant combinations</strong>.</li>
+  <li>In the <strong>Organization</strong> card, set <strong>Product type</strong> to <strong>Product with variants</strong>.</li>
+  <li>A <strong>Variants</strong> card appears in the main column. Click <strong>Add options</strong> (later <strong>Edit variants</strong>) to open the variants editor.</li>
+  <li>Add your options under <strong>Options</strong>, then build the combinations under <strong>Variants</strong>.</li>
   <li>Click <strong>Done</strong>, then <strong>Save changes</strong> on the product itself.</li>
 </ol>
 
 Switching the type sets `sub_type = variable` on the product row. The base `type` stays `physical`. Nothing is deleted when you switch back and forth — variation rows only go away when you delete them explicitly.
 
-<div class="ui-tip"><strong>Tip:</strong> the Pricing card's base price becomes optional once the product is variable, and the card says so. Leave it at 0 and the storefront shows a "From $X" range built from the variations.</div>
+<div class="ui-tip"><strong>Tip:</strong> the Pricing card's base price becomes optional once the product is variable, and the card says so. A variant with no price of its own sells at the product's price. The storefront shows the range of the variants' prices; see <a href="#price-ranges">Price ranges</a>.</div>
+
+## The variant list
+
+Once a product has variants, its **Variants** card lists them: variant, SKU, price and stock. **Price and stock are edited right in this list**, without opening the variants editor. A variant with no price shows a **No price** badge, and an untracked one that is sold out shows **Out of stock**. The edits are saved with the product (**Save changes**).
+
+Use **Edit variants** for everything else: options, adding and deleting variants, SKUs, stock status, bulk edits and **Set prices by option**.
+
+For every variant of every product on one screen, use <span class="screen-path">Ambikly → Products → Stock &amp; prices</span>. See [Inventory & stock](/inventory#stock-prices).
 
 ## Attributes
 
-An attribute is one axis of choice: Size, Color, Material. It belongs to a single product — there are no global, store-wide attributes in the free core, so each product carries its own copies.
+An attribute is one axis of choice: Size, Color, Material. Each product carries its own copy of the attributes it uses, with the values it comes in.
+
+The store also keeps an attribute library under <span class="screen-path">Ambikly → Products → Attributes</span>. An attribute there can be added to any product, which then picks the terms it comes in, and renaming it renames it on every product that uses it. Each library attribute has a display type: **Dropdown**, **Buttons**, **Color swatches** (a dot of color per term, on the product page and the shop's cards) or **Image swatches** (a small picture per term). The shop's filters list every attribute switched on for them. Deleting a library attribute leaves products their options, as their own.
 
 ### Fields
 
@@ -83,11 +93,22 @@ Tick rows to reveal a small action bar above the table.
 
 | Action | Effect |
 |---|---|
-| Bulk edit | Opens a dialog with Price, Stock quantity and Stock status. Leave a field blank to skip it. Applies to every selected row in the form. |
+| Bulk edit | Opens a dialog with Price, Stock quantity and Stock status. Leave a field blank to skip it ("Leave a field blank to skip it — only filled fields are updated."). Applies to every selected row in the form. |
 | Delete | Removes the selected rows from the form. |
 | Clear | Deselects everything. |
 
 Bulk edit and Delete here are form-level operations. They become real database writes when you save the product.
+
+### Set prices by option
+
+**Set prices by option** gives every variant with the same option value one price in one step, such as every Size M at $24.99.
+
+<ol class="step-list">
+  <li>In the variants editor, click <strong>Set prices by option</strong>.</li>
+  <li>Under <strong>Set prices by</strong>, pick the option (Size, Color…).</li>
+  <li>Each value is listed with how many variants have it and their price now ("3 variations, $19.99 now", or "prices differ"). Type a price for the values you want to change. A blank price leaves those variants as they are.</li>
+  <li>Click <strong>Apply prices</strong>. A notice says how many variants changed. The prices are written when you save the product.</li>
+</ol>
 
 ## What happens on save
 
@@ -166,7 +187,7 @@ It fails with `no_attributes` when the product has no attribute with `variation 
 
 ### Bulk update
 
-<div class="ui-warn"><strong>Careful:</strong> <code>POST /variations/bulk-update</code> does not work. Its SQL builds the <code>SET</code> clause with <code>?</code> placeholders, which neither <code>$wpdb->prepare()</code> nor MySQL accepts, so the statement is rejected and the endpoint returns a 500 <code>database_error</code>. Nothing in the admin calls it. To update several variations at once, send one <code>PUT</code> per variation.</div>
+`POST /variations/bulk-update` takes `{"ids": [1,2,3], "updates": {...}}` and applies the same changes to those variations of that product. The accepted update fields are `price`, `sale_price`, `stock_quantity`, `manage_stock`, `stock_status` and `status`. An empty string for `price` or `sale_price` clears it.
 
 ## On the storefront
 
@@ -174,23 +195,27 @@ A variable product page renders one `<select>` per attribute, plus a hidden fiel
 
 Each variation is serialized into the add-to-cart form as `id`, `attributes`, `price`, `sale_price`, `stock_status`, `sku`, `image` and `stock_quantity` (null when that variation does not track stock). The storefront script matches the chosen attribute values against that list and, once a single variation resolves, updates the displayed price, the SKU line, the gallery image and the quantity cap.
 
-### Price display
+### Price ranges
 
-| Situation | What the page shows |
+Until a shopper has chosen every option, a product whose variants cost different amounts shows its range:
+
+| Where | Shows |
 |---|---|
-| Parent price is 0 and variations exist | `From $X`, where X is the lowest effective variation price; just `$X` when every variation costs the same |
-| Parent has a price and a lower sale price | Struck-through regular price plus the sale price |
-| Otherwise | The parent price |
+| Product page, quick view | The whole span: **$16.99 – $24.99** |
+| Shop cards, product blocks and widgets | Where it starts: **From $16.99** |
+| Every variant at one price | Just that price |
 
-"Effective" means the variation's sale price when it is set, above 0 and lower than its price; otherwise the variation's price.
+Each variant counts at what the cart charges for it today: its sale price while the sale runs ("effective" price), or the product's own price when the variant has none. A variant with no price and no product price cannot be bought and is left out. With Pro's Multi-Currency add-on on, each variant is converted on its own, the way the cart converts it, so the ends of the range are prices a variant really sells at.
 
-The same rule drives the product card in the shop grid, on search results and in the "You may also like" row, so a variable product no longer shows `$0.00` anywhere.
+When the choice resolves to one variant, the price switches to that variant's price, with its regular price struck through when it is on sale. A **Clear selection** link under the options puts every option back to unchosen and the range back on the page. Without JavaScript it reloads the page with nothing chosen.
 
-Sorting the shop by price also uses the effective price: for a variable product with no price of its own, that is the lowest published variation price.
+For search engines the range is a schema.org `AggregateOffer` with the low and high price; a single price stays an `Offer`.
+
+Sorting the shop by price uses the effective price: for a variable product with no price of its own, that is the lowest published variant price.
 
 ### Stock and the buy button
 
-The Add to Cart button is disabled and relabelled **Out of stock** when the parent product is out of stock. Per-variation stock is enforced at checkout, and both the variation row and the parent product row are decremented when an order is created. See [Inventory & stock](/inventory).
+The Add to Cart button is disabled and relabeled **Out of stock** when the parent product is out of stock. Per-variation stock is enforced at checkout, and both the variation row and the parent product row are decremented when an order is created. See [Inventory & stock](/inventory).
 
 ### SKU line
 
@@ -212,7 +237,8 @@ Details: [Advanced Variations](/addons/advanced-variations).
 | A variation lost its option values after an edit | An attribute's slug changed. The combination map keys on the slug, so the old key no longer resolves. Re-pick the values and save. |
 | A variation's SKU went blank on an older store | The unique-key migration cleared duplicate SKUs on all but the oldest matching row. |
 | Duplicate rows after clicking Generate all | The generator appends; it does not replace. Delete the extras before saving. |
-| Variations saved but the product shows `$0.00` | The product's `sub_type` is not `variable`. The "From" range only applies to variable products. |
+| Variations saved but the product shows `$0.00` | The product's `sub_type` is not `variable`. The price range only applies to variable products. |
+| The range shows a price no variant has | Check for a variant with no price: it sells at the product's own price, which then counts in the range. |
 
 ## Next
 

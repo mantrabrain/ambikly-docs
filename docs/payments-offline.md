@@ -1,9 +1,9 @@
 ---
 title: Offline payment methods
-description: Cash on delivery, bank transfer, check, manual payment and company net terms — what each is for, its settings, and the order status it produces.
+description: Cash on delivery, bank transfer, check, manual payment and company net terms. What each is for, its settings, the instructions customers see, and the order status it produces.
 prev:
-  text: PayPal
-  link: /payments-paypal
+  text: Hosted gateways
+  link: /payments-hosted
 next:
   text: Shipping
   link: /shipping
@@ -11,7 +11,7 @@ next:
 
 # Offline payment methods
 
-Five of Ambikly's seven gateways take no API credentials and move no money at checkout. They record how the customer intends to pay and set the order into the right state for you to follow up. This page covers all five.
+Five of Ambikly's 13 built-in payment methods take no API credentials and move no money at checkout. They record how the customer intends to pay and set the order into the right state for you to follow up. This page covers all five.
 
 ## At a glance
 
@@ -29,22 +29,27 @@ None of `cod`, `bank_transfer` or `cheque` ever reaches paid on its own. When th
 
 ## Shared settings
 
-All five share the same four fields in <span class="screen-path">Ambikly → Settings → Payment Settings</span>:
+All five have the same four fields. Open one from **Offline payments** under <span class="screen-path">Ambikly → Settings → Payments</span> by clicking its **Set up** or **Manage** button:
 
 | Field | What it does | Default |
 |---|---|---|
-| Enabled | Whether the method is offered at checkout | `cod` is enabled on a fresh install; the rest are off |
-| Title shown at checkout | Replaces the method's default title | The default title in the table above |
+| Offer at checkout | Whether the method is offered at checkout | Cash on Delivery is on in a new store. The rest are off |
+| Title shown at checkout | The name the shopper sees and the order records | The default title in the table above |
 | Description | Shown under the title in the checkout payment list | The default description for each method |
-| Instructions | Stored against the gateway | Empty |
+| Instructions | Shown to the customer under "How to pay" while the order is unpaid | Empty |
 
-::: warning Instructions are stored but never shown
-The Instructions field's help text promises the text appears on the thank-you page and in the order email. Nothing in the free core reads it. To give a customer bank details or a mailing address, put them in the **Description** — which is rendered in the checkout payment list — or in your order notification email template. See [Emails](/emails).
-:::
+None of these methods takes credentials, so their panels have no key fields. Edit the fields, switch on **Offer at checkout**, and click **Save**. Each method is saved on its own.
 
-None of these methods takes credentials, so the Configure panel shows no key fields for them.
+### Instructions for the customer
 
-To change any of the four, go to <span class="screen-path">Ambikly → Settings → Payment Settings</span>, toggle the method on, click **Configure**, edit the fields, and click **Save Gateway**. Each card saves independently.
+What you type in **Instructions** is shown under **How to pay** on the thank-you page, and in the order-received email through the `{{payment_instructions}}` tag. Line breaks are kept. The instructions stay for as long as the order is unpaid, and disappear once it is paid, cancelled, refunded or failed.
+
+If you leave Instructions empty, Check Payments and Direct Bank Transfer write their own from <span class="screen-path">Ambikly → Settings → Store details</span>:
+
+- **Check Payments:** "Make your check payable to {store name} and mail it to:" followed by the store address, and "Write order number {number} on the back." Without a store address, the customer is told to email the store, or to reply to the order email, for the address.
+- **Direct Bank Transfer:** "Use order number {number} as the payment reference. For our bank details, email {store email}." Ambikly does not know your bank details, so type them into Instructions to show them.
+
+Developers can change the text with the `ambikly_order_payment_instructions` filter.
 
 ### None of them redirects
 
@@ -59,7 +64,7 @@ All five settle inside the checkout request. There is no external page, no retur
 
 **Default description.** "Pay with cash when your order is delivered."
 
-**What happens.** The order is placed and moved straight to `processing` with payment still `pending`. There is no redirect and no external call — placing the order is the whole interaction, so the cart is cleared and the customer goes directly to the thank-you page.
+**What happens.** The order is placed and moved straight to `processing` with payment still `pending`. There is no redirect and no external call — placing the order is the whole interaction, so the cart is cleared and the customer goes directly to the thank-you page with the message `Order placed. Pay on delivery.`
 
 **When to use it.** Only where you can actually collect. There is no verification of any kind: any visitor can place a cash-on-delivery order, so restrict what you are prepared to dispatch unpaid, and watch your abandoned-collection rate.
 
@@ -69,13 +74,13 @@ All five settle inside the checkout request. There is no external page, no retur
 
 **What it is for.** Invoice-style payment by wire, ACH or SEPA where the customer pushes the money to you.
 
-**Default description.** "Place your order and pay via bank transfer using the details we send you."
+**Default description.** "Place your order and pay via bank transfer using the details we send you." A new store saves the shorter "Place your order and pay via bank transfer." when it is installed, and customers see that until you change it.
 
 **What happens.** The order goes to `on-hold` with payment `pending`, so it does not appear in your fulfillment queue. The customer is returned to the thank-you page with the message `Order placed. Bank transfer instructions will be emailed.`
 
 **When to use it.** B2B and higher-value orders where card fees matter, or markets where transfers are the norm. It suits stores that can afford a day or two of settlement lag before shipping.
 
-**Getting your bank details to the customer.** Because the Instructions field is not rendered anywhere, put the account details in the gateway **Description** so they show in the checkout payment list, and repeat them in the order notification email template.
+**Getting your bank details to the customer.** Type the account details into **Instructions**. They are shown under "How to pay" on the thank-you page and in the order-received email. See [Instructions for the customer](#instructions-for-the-customer).
 
 **Settling it.** Reconcile against your bank statement, then record the payment on the order. That moves it from `on-hold` to `processing`.
 
@@ -83,9 +88,9 @@ All five settle inside the checkout request. There is no external page, no retur
 
 **What it is for.** Mailed checks. Functionally identical to bank transfer, with different wording.
 
-**Default description.** "Mail us a check using the address provided on the order confirmation."
+**Default description.** "Pay by check. Where to send it is shown after you place your order and in your order email."
 
-**What happens.** The order goes to `on-hold` with payment `pending`, and the customer sees `Order received. Awaiting cheque payment.`
+**What happens.** The order goes to `on-hold` with payment `pending`, and the customer sees `Order received. Awaiting check payment.` Where to send the check comes from Instructions, or from your store address when Instructions is empty.
 
 **When to use it.** Markets and customer segments — schools, municipalities, some B2B accounts — where checks are still standard. Expect a longer hold.
 
@@ -135,9 +140,7 @@ This gateway marks an order paid with zero verification, so enabling it must not
 
 Full coverage of companies, credit limits, terms and buyer accounts is in [B2B companies & Net Terms](/b2b-companies).
 
-::: tip There is no admin screen for companies
-Companies, their credit limits and their buyers are managed through the REST API in the current release. The endpoints are complete; the React screen is not built. [B2B companies & Net Terms](/b2b-companies) shows the calls.
-:::
+Companies, their credit limits and their buyers are managed at <span class="screen-path">Ambikly → Customers → Companies</span>.
 
 ## Settling an unpaid order
 
@@ -190,14 +193,15 @@ Cash-on-delivery orders go straight to `processing`, so they will not show up in
 
 | Symptom | Cause | Fix |
 |---|---|---|
-| A method is missing at checkout | Its toggle is off, or the card was edited but not saved | Enable it and click **Save Gateway** on that card |
+| A method is missing at checkout | **Offer at checkout** is off, or the panel was changed but not saved | Switch it on and click **Save** in that method's panel |
 | Manual Payment is missing for a staff member | They are not logged in, or do not hold `ambikly_manage_store` | Check the user's role — see [Roles & permissions](/roles) |
 | Manual Payment is visible to customers | It is not. Availability is capability-gated and re-checked server-side | If a customer reports seeing it, they hold a store capability |
 | Bill my company never appears | The buyer has no company, the company is inactive, net terms are off, or the credit is exhausted | See [B2B companies & Net Terms](/b2b-companies) |
 | `This order exceeds your available credit` | The order total is larger than the company's remaining headroom | Raise the limit, or have the buyer pay another way |
 | Bank-transfer orders never leave `on-hold` | Nothing marks them paid automatically by design | Record the payment when the money lands |
 | Cash-on-delivery orders are not in the `on-hold` list | They go to `processing`, not `on-hold` | Filter by `processing` instead |
-| Bank details are not reaching customers | The Instructions field is never rendered | Move the text into the gateway Description and the order email |
+| Bank details are not reaching customers | Instructions is empty, so only the order number and your store email are shown | Type your bank details into Instructions and save |
+| A custom order email has no payment instructions | The template does not contain the `{{payment_instructions}}` tag | Add the tag to the template. See [Emails](/emails) |
 | Stock looks wrong after cancelling | Cancelling restores stock; deleting does not | Cancel rather than delete |
 
 ## Next

@@ -63,7 +63,7 @@ Support has to be able to match your message to a license before it can be treat
 
 <div class="pro-callout">
   <div class="pro-callout__head"><span class="pro-callout__badge">PRO</span><span class="pro-callout__title">Priority email support</span></div>
-  <p class="pro-callout__desc">Pro and Agency licenses include priority email support alongside all 35 add-ons and updates for the license term.</p>
+  <p class="pro-callout__desc">Pro and Agency licenses include priority email support alongside all 41 add-ons and updates for the license term.</p>
   <a class="pro-callout__cta" href="https://ambikly.com/pricing/">See pricing →</a>
 </div>
 
@@ -164,7 +164,7 @@ the [FAQ](/faq) lists those plainly.
 |---|---|
 | Ambikly's own behavior | A screen that errors, a setting that does not apply, a calculation that is wrong |
 | Configuration questions | How to set up a tax rate, a shipping zone, a coupon rule |
-| Ambikly Pro add-ons | Any of the 35 add-ons, with a valid license |
+| Ambikly Pro add-ons | Any of the 41 add-ons, with a valid license |
 | Licensing and updates | Activation, moving a license to a new domain, updates not appearing |
 | The REST API and hooks | Documented endpoints, payload shapes, hook arguments and firing order |
 | Bug reports | With reproduction steps, against a current version |

@@ -1,5 +1,5 @@
 /**
- * Sidebar entries for the 35 add-on reference pages, read from the same
+ * Sidebar entries for the add-on reference pages, read from the same
  * data file that generates the pages themselves (scripts/generate-addons.mjs).
  * Adding an add-on to data/addons.json puts it in the sidebar automatically.
  */

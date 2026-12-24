@@ -2,14 +2,14 @@ import { defineConfig } from 'vitepress'
 
 const SITE = 'https://docs.ambikly.com'
 const DESC =
-  'Official documentation for Ambikly — the WordPress eCommerce plugin for physical products, digital downloads and subscriptions, plus Ambikly Pro and its 35 add-ons.'
+  'Official documentation for Ambikly — the WordPress eCommerce plugin for physical products, digital downloads and subscriptions, plus Ambikly Pro and its 41 add-ons.'
 
 /**
  * The add-on reference pages are generated from the plugin's own add-on
  * data (scripts/generate-addons.mjs) so this list can never drift from
  * what Ambikly Pro actually ships.
  */
-import { addonSidebar } from './addons.data.mjs'
+import { addonSidebar, addons } from './addons.data.mjs'
 
 export default defineConfig({
   title: 'Ambikly Documentation',
@@ -80,6 +80,7 @@ export default defineConfig({
             text: 'Storefront',
             items: [
               { text: 'Blocks & store pages', link: '/blocks' },
+              { text: 'Page builders', link: '/page-builders' },
               { text: 'Shortcodes', link: '/shortcodes' },
               { text: 'Themes & template overrides', link: '/themes' },
             ],
@@ -91,7 +92,7 @@ export default defineConfig({
         items: [
           { text: 'What Pro adds', link: '/pro' },
           { text: 'Install & activate a license', link: '/pro-install' },
-          { text: 'All 35 add-ons', link: '/addons/' },
+          { text: `All ${addons.length} add-ons`, link: '/addons/' },
         ],
       },
       {
@@ -100,6 +101,7 @@ export default defineConfig({
           { text: 'Overview', link: '/developers/' },
           { text: 'REST API', link: '/developers/rest-api' },
           { text: 'Endpoint reference', link: '/developers/endpoints' },
+          { text: 'AI agents and MCP', link: '/developers/ai-agents' },
           { text: 'Hooks & filters', link: '/developers/hooks' },
           { text: 'Webhooks', link: '/developers/webhooks' },
           { text: 'WP-CLI', link: '/developers/wp-cli' },
@@ -155,6 +157,7 @@ export default defineConfig({
           { text: 'Payments overview', link: '/payments' },
           { text: 'Stripe', link: '/payments-stripe' },
           { text: 'PayPal', link: '/payments-paypal' },
+          { text: 'Hosted gateways', link: '/payments-hosted' },
           { text: 'Offline payment methods', link: '/payments-offline' },
           { text: 'Shipping', link: '/shipping' },
           { text: 'Tax', link: '/tax' },
@@ -180,6 +183,7 @@ export default defineConfig({
         collapsed: false,
         items: [
           { text: 'Blocks & store pages', link: '/blocks' },
+          { text: 'Page builders', link: '/page-builders' },
           { text: 'Shortcodes', link: '/shortcodes' },
           { text: 'Themes & template overrides', link: '/themes' },
         ],
@@ -187,7 +191,10 @@ export default defineConfig({
       {
         text: 'Settings',
         collapsed: false,
-        items: [{ text: 'Settings reference', link: '/settings' }],
+        items: [
+          { text: 'Settings reference', link: '/settings' },
+          { text: 'AI agents & MCP', link: '/ai-agents' },
+        ],
       },
       {
         text: 'Ambikly Pro',
@@ -211,6 +218,7 @@ export default defineConfig({
           { text: 'Overview', link: '/developers/' },
           { text: 'REST API', link: '/developers/rest-api' },
           { text: 'Endpoint reference', link: '/developers/endpoints' },
+          { text: 'AI agents and MCP', link: '/developers/ai-agents' },
           { text: 'Hooks & filters', link: '/developers/hooks' },
           { text: 'Webhooks', link: '/developers/webhooks' },
           { text: 'WP-CLI', link: '/developers/wp-cli' },

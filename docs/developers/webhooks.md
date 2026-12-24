@@ -1,6 +1,6 @@
 ---
 title: Webhooks
-description: Ambikly's nine outbound webhook events, the signed JSON envelope, HMAC-SHA256 signature verification in PHP and Node, and the retry, timeout and log-retention behavior.
+description: Ambikly's thirteen outbound webhook events, the signed JSON envelope, HMAC-SHA256 signature verification in PHP and Node, and the retry, timeout and log-retention behavior.
 prev:
   text: Hooks & filters
   link: /developers/hooks
@@ -20,16 +20,16 @@ Ambikly signs every delivery, queues it rather than sending it inline, and retri
 ### From the admin
 
 <ol class="step-list">
-  <li>Go to <span class="screen-path">Ambikly → Webhooks</span>.</li>
+  <li>Go to <span class="screen-path">Ambikly → Settings → Webhooks</span>.</li>
   <li>Click <strong>New webhook</strong>.</li>
-  <li>Enter the <strong>URL</strong>. It must be <code>http</code> or <code>https</code> — any other scheme is rejected.</li>
+  <li>Enter the <strong>URL</strong>. It must be a public <code>http</code> or <code>https</code> address on port 80, 443 or 8080 whose host resolves. Anything else is rejected with <code>invalid_url</code>, because WordPress would refuse to deliver to it.</li>
   <li>Give it a <strong>Name</strong>. Leave it blank and the hostname is used.</li>
   <li>Pick the <strong>Events</strong> that should trigger a delivery.</li>
   <li>Save, then use <strong>Copy secret</strong> straight away — it is shown once.</li>
   <li>Click <strong>Test</strong> to confirm your receiver responds with a 2xx.</li>
 </ol>
 
-Webhook management requires `manage_options`. A Store Manager cannot reach this screen.
+Creating, editing, deleting, activating, deactivating and testing a webhook requires `manage_options` (an administrator). Store Managers and Support Agents can open the screen read-only: `GET /webhooks`, `GET /webhooks/{id}`, `GET /webhooks/events` and `GET /webhooks/{id}/deliveries` need only `ambikly_view_store`, and the secret is masked in every read.
 
 ### From the REST API
 
@@ -62,7 +62,7 @@ curl -u 'admin:app password' \
 }
 ```
 
-Omit `secret` and a 32-byte base64url secret is generated for you. Omit `events` and the webhook is created subscribed to nothing.
+Omit `secret` and a 32-byte base64url secret is generated for you. Omit `events` and the webhook is created subscribed to nothing. An event name Ambikly never emits is refused with `400 invalid_events`, so a typo cannot leave a webhook that looks active and never delivers.
 
 Subscribe to everything, including events added in future versions, with the wildcard:
 
@@ -80,7 +80,7 @@ Subscribe to everything, including events added in future versions, with the wil
 
 ## Events
 
-Nine events. `GET /webhooks/events` returns the live catalog.
+Thirteen events. `GET /webhooks/events` returns the live catalog as `events` (a flat list) and `grouped` (by the part before the dot).
 
 | Event | Underlying action | `data` keys |
 |---|---|---|
@@ -93,24 +93,32 @@ Nine events. `GET /webhooks/events` returns the live catalog.
 | `subscription.renewed` | `ambikly_subscription_renewed` | `subscription`, `renewal_order` |
 | `subscription.cancelled` | `ambikly_subscription_cancelled` | `subscription` |
 | `subscription.renewal_failed` | `ambikly_subscription_renewal_failed` | `subscription`, `renewal_order`, `error_code`, `error_message` |
+| `subscription.created` | `ambikly_subscription_created` | `subscription`, `order` |
+| `subscription.resumed` | `ambikly_subscription_resumed` | `subscription` |
+| `subscription.expired` | `ambikly_subscription_expired` | `subscription` |
+| `customer.created` | `ambikly_customer_created` | `customer` |
 
 Each `data` key holds a flattened array of the corresponding model. Class names never appear on the wire.
 
 ### Order payloads carry their line items
 
-An `order` object is decorated with an `items` array so you do not need a second API call to know what was bought.
+An `order` object is decorated with an `items` array so you do not need a second API call to know what was bought. A `refund` object carries an `items` array too: the lines that refund was for, empty for a refund of a plain amount.
 
 ### Fields that are never sent
 
 Keys named `secret`, `password`, `pin_hash` or `webhook_secret` are stripped recursively from every payload before it is sent. A gift card's PIN hash and a webhook's own secret can never leak through a delivery.
 
 ::: warning `subscription.*` events need Ambikly Pro
-All nine events are subscribable in the free core, but the three `subscription.*` ones hook actions that only Ambikly Pro's Subscriptions add-on emits. Subscribing to them on a free-only site is accepted and simply never fires. They deliver only when the Subscriptions add-on is enabled **and** the Pro license is currently valid — a lapsed license stops the add-on booting, which stops the events.
+All thirteen events are subscribable in the free core, but the six `subscription.*` ones hook actions that only Ambikly Pro's Subscriptions add-on emits. Subscribing to them on a free-only site is accepted and simply never fires. They deliver only when the Subscriptions add-on is enabled **and** the Pro license is currently valid — a lapsed license stops the add-on booting, which stops the events.
 :::
 
 ### `checkout.completed` can carry a null payment
 
-The underlying action fires twice, and the thank-you page path for redirect gateways (Stripe, PayPal) passes `null` as the payment. Your receiver will see `"payment": null` for those. Handle it.
+The underlying action fires once per order. When the shopper pays through a redirect gateway (Stripe Checkout, PayPal, Mollie and the other hosted gateways), it fires from the thank-you page once the order is paid, and passes `null` as the payment. Your receiver will see `"payment": null` for those. Handle it.
+
+### `customer.created`
+
+Fires whenever a customer record is created: at checkout (including guest checkout), when a logged-in shopper first uses the account area (saving an address, for example), when staff add one in the admin, and when a company invites a buyer.
 
 ## The envelope
 
@@ -152,7 +160,7 @@ Every delivery is a `POST` with a JSON body in this exact shape:
 }
 ```
 
-`id` is unique per delivery attempt group, prefixed `evt_` followed by 24 hex characters. `created_at` is UTC in ISO 8601. A test event additionally carries `"test": true` and an `id` prefixed `evt_test_`.
+`id` is generated once per event, prefixed `evt_` followed by 24 hex characters. Every webhook subscribed to that event, and every retry, carries the same `id`. `created_at` is UTC in ISO 8601. A test event additionally carries `"test": true` and an `id` prefixed `evt_test_`.
 
 ### Request headers
 
@@ -311,7 +319,7 @@ The practical consequences:
 - Delivery order is not guaranteed. Two events fired milliseconds apart can arrive in either order. Use `created_at` or the order's own state, not arrival order.
 - A very low-traffic site with no cron traffic can see the tick fall behind, because WP-Cron only runs on an incoming request.
 
-The only synchronous send is the admin's **Test** button (`POST /webhooks/{id}/test`), which reports the real result rather than "queued".
+The only synchronous send is the admin's **Test** button (`POST /webhooks/{id}/test`), which reports the real result (`{"ok": true}` or `{"ok": false, "error": "..."}`) rather than "queued". The body may name an `event` from the catalog for the `X-Ambikly-Event` header (default `order.created`); the sample payload is always a small test order.
 
 ### Retries
 
@@ -382,6 +390,7 @@ A receiver that times out but has already done the work is the classic failure m
 | Signature never matches | The body is being parsed before the HMAC is computed |
 | Signature never matches, raw body confirmed | The secret is wrong. It cannot be re-read after creation — delete and recreate |
 | Nothing arrives at all | The webhook is inactive, not subscribed to that event, or a `subscription.*` event on a site without the Pro Subscriptions add-on |
+| Saving fails with `invalid_url` | The URL is not public, uses a port other than 80, 443 or 8080, or its host does not resolve |
 | Nothing arrives, webhook looks correct | WP-Cron is not running. Check `GET /jobs/status` for a growing `pending` count |
 | Deliveries stop after a while | Eight attempts exhausted. Check `GET /jobs/failed` |
 | Test event works, real events do not | The test is synchronous; real events go through the queue. Look at the cron tick |
@@ -391,4 +400,4 @@ A receiver that times out but has already done the work is the classic failure m
 
 ## Next
 
-[WP-CLI](/developers/wp-cli) covers the three commands for migrations, CSV export and recomputation.
+[WP-CLI](/developers/wp-cli) covers the `wp ambikly` commands for database upgrades, stock, migrations, CSV export and recomputation.

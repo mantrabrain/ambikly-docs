@@ -28,8 +28,9 @@ See [Introduction](/) and [Installation](/installation).
 
 ### What are the requirements?
 
-WordPress 5.4 or newer and PHP 7.4 or newer. Ambikly Pro additionally requires the free core at
-version `0.0.10` or newer and refuses to load below it.
+WordPress 5.4 or newer and PHP 7.4 or newer; Ambikly 1.2.0 is tested with WordPress 7.2 and PHP
+7.4 to 8.5. Ambikly Pro 1.2.0 additionally requires the free core at version `1.2.0` or newer and
+refuses to load below it. The AI agent abilities need WordPress 6.9 or later.
 
 Your host also needs to let WordPress create tables on activation, and to run WP-Cron — the job
 queue ticks once a minute and drives webhook delivery.
@@ -46,9 +47,10 @@ See [Setup wizard](/setup-wizard).
 
 ### Can I re-run the setup wizard later?
 
-No. **The setup wizard cannot be re-launched from the admin UI** once it has been completed. Make
-the same changes through <span class="screen-path">Ambikly → Settings</span> instead — every value
-the wizard writes has a home there, and store pages can be re-created by hand.
+Yes. Open <span class="screen-path">Ambikly → Tools</span> (the wrench icon in the top header) and
+click **Open setup wizard** under Get started. Nothing is reset — the wizard starts pre-filled with
+your current settings. Every value it writes can also be changed under
+<span class="screen-path">Ambikly → Settings</span>.
 
 See [Setup wizard](/setup-wizard) and [Settings reference](/settings).
 
@@ -72,12 +74,14 @@ See [Store pages](/store-pages).
 
 It renders inside your theme's content area like any other page content, and inherits your
 theme's typography and colors. Ambikly ships its own storefront stylesheet and loads it only on
-pages that render an Ambikly shortcode or block.
+pages that render an Ambikly shortcode, block or page-builder widget. Colors, type and corners can
+be set under <span class="screen-path">Settings → Storefront appearance</span>.
 
-What you cannot do is replace the storefront markup — see the template question under
-[Development](#development) below.
+To change markup, copy the product card, an email, the invoice or the packing slip into
+`yourtheme/ambikly/` — see the template question under [Development](#development) below. Elementor,
+Bricks, Divi and Beaver Builder get 36 store widgets of their own.
 
-See [Themes & template overrides](/themes).
+See [Themes & template overrides](/themes) and [Page builders](/page-builders).
 
 ### Does Ambikly work on multisite?
 
@@ -109,56 +113,62 @@ See [Products](/products) and [Digital downloads](/digital-downloads).
 
 ### Do orders, customers or subscriptions import from WooCommerce?
 
-No. **Orders, customers and active subscriptions do not import** from other commerce plugins.
-Products import by CSV only — you can map another platform's product export into Ambikly's CSV
-format, but order history and live subscriptions have to stay where they are.
+Yes, when the WooCommerce or Easy Digital Downloads data is in the same WordPress database.
+<span class="screen-path">Ambikly → Tools → Move from another store</span> brings products,
+variations, customers, orders, coupons, subscriptions and EDD license keys across, with redirects
+from the old product links. It only reads the old store, sends no emails, and running it twice never
+creates duplicates. Preview first; then import. The same runs from `wp ambikly migrate woocommerce`
+or `wp ambikly migrate edd`.
 
-Plan a migration as a cutover: run the old store until open orders are fulfilled, then start
-taking new orders in Ambikly.
+A store on another site or platform comes across by CSV (products only).
 
 See [Import & export (CSV)](/import-export).
 
 ### Can customers edit their saved address?
 
-No. **Storefront address editing does not exist** — the Addresses tab in the customer account area
-is display-only. A customer changes an address by entering a different one at checkout; a store
-operator can edit stored details from <span class="screen-path">Ambikly → Customers</span>.
+Yes. The account area's **Saved addresses** lets a customer add, edit and delete addresses and
+choose a default. A store operator can edit stored details from
+<span class="screen-path">Ambikly → Customers</span>.
 
 See [Customers](/customers).
 
 ### Why is there no shipping notification email?
 
-Because it does not exist in the free core. Only **four editable transactional emails** ship: order
-notification and order status change, each in a customer and an admin version. There are no
-shipping-notification, cancelled-order or refund-notification emails. Low-stock alerts and company
-buyer invitations are sent, but their content is hard-coded and not editable.
+Because the free core has none. The emails it sends are listed on
+<span class="screen-path">Ambikly → Settings → Emails & notifications</span>: order notification,
+order status change and order refund (each to the customer and the store), low stock, out of stock
+and the store digest. Each has its own screen with a switch, editable subject and wording, a
+preview and a test send.
 
-A status-change email does go out when you move an order to a shipped or completed status, and you
-can edit its wording — that is the closest thing available in the free core.
+A status-change email goes out when you move an order to a shipped or completed status, and you can
+word it as you like — that is the closest thing in the free core. For tracking numbers and a
+shipping email, use the [Shipment Tracking](/addons/shipment-tracking) add-on.
 
 See [Emails](/emails).
 
 ### Can I restrict a coupon to a product category?
 
-No. **Coupons have no category restriction**, despite older wording that suggested otherwise.
-Product include and exclude lists work, as do email restrictions, usage limits, minimum and maximum
-spend, expiry and free-shipping rules. To approximate a category rule, list the products
-explicitly.
+No. **Coupons have no category restriction**, and no coupon applies itself automatically — the
+shopper enters the code. Product include and exclude lists work, as do email restrictions, usage
+limits, minimum and maximum spend, expiry and free-shipping rules. To approximate a category rule,
+list the products explicitly.
 
 See [Coupons](/coupons).
 
 ### Do product shipping classes do anything?
 
-No. **Product shipping classes are cosmetic** — the list in the product editor is hard-coded and
-is never read when shipping is calculated. Rates come from the matched zone's methods only.
+Yes. Add classes under <span class="screen-path">Settings → Shipping → Shipping classes</span>, give a
+product its class in the editor, and enter what each class adds on each flat rate under **Costs by
+shipping class**. A flat rate can charge every class in the cart or only the most expensive one.
 
-See [Shipping](/shipping).
+See [Shipping](/shipping#shipping-classes).
 
 ### Why can't I set a per-item shipping cost?
 
-The flat-rate method supports a per-item cost internally, but **it has no admin field** — only
-Title, Cost and Enabled are editable, and per-item is created as 0. A flat rate charges its cost
-once per order, regardless of quantity.
+You can. Each flat rate has a **Plus per item** field, added for every item in the cart. A flat
+rate costs `Cost + (per item × units) + shipping class costs`. There are no weight-based rates in
+the free core; [Advanced Shipping](/addons/advanced-shipping) adds rules by weight, cart total,
+destination or products.
 
 See [Shipping](/shipping).
 
@@ -176,8 +186,8 @@ See [Tax](/tax) and [Troubleshooting](/troubleshooting).
 
 ### Can tax be calculated from the store address?
 
-No. The option appears, but **the "Store Address" calculation setting has no backend behavior** —
-calculation is by the customer's shipping or billing address only.
+No. **Calculate tax based on** offers the customer's shipping address or billing address only, and
+an order with nothing to ship always uses the billing address.
 
 See [Tax](/tax).
 
@@ -187,11 +197,15 @@ Because **product permalinks are query-string based**: `{shop page}?ambikly_prod
 is no pretty-permalink rewrite for products in the free core. Product pages are indexable and
 shareable as they are; they simply do not have a `/product/name/` form.
 
-See [Store pages](/store-pages).
+If you design your own product page (Settings → Products & inventory → **Product page layout**, or
+"Use as the product page" in the block editor or Elementor), links become
+`{your page}?ambikly_product={slug}` and old shop links redirect there.
+
+See [Store pages](/store-pages) and [Page builders](/page-builders).
 
 ### Is there a B2B admin screen?
 
-Yes. <span class="screen-path">Ambikly → Companies</span> lists company accounts and opens a
+Yes. <span class="screen-path">Ambikly → Customers → Companies</span> lists company accounts and opens a
 detail screen where you create and edit a company, switch on net terms, set payment terms and a
 credit limit, set a price-tier discount, and invite or remove buyers. Company orders are listed on
 the same screen.
@@ -203,14 +217,12 @@ See [B2B companies & Net Terms](/b2b-companies).
 
 ### How do download limits and expiry work?
 
-Both are stamped onto the download grant when the order is paid, from the product's stored values at
-that moment. Changing the product later does not change grants that already exist. A grant is
-refused once the counter reaches the limit or the expiry date passes, and access is revoked outright
-if the order is cancelled or fully refunded — regardless of what its payment status says.
-
-The catch: **the product editor has no field for either value.** The columns exist and are enforced,
-but unless a limit or expiry was written out of band — through the REST API or directly in the
-database — downloads are unlimited and never expire.
+Set them on a digital product's **Download limits** card in the product editor; they apply to every
+file of that product, and blank means no limit. Both are stamped onto the download grant when the
+order is paid, from the product's values at that moment. Changing the product later does not change
+grants that already exist. A grant is refused once the counter reaches the limit or the expiry date
+passes, and access is revoked outright if the order is cancelled or fully refunded — regardless of
+what its payment status says.
 
 See [Digital downloads](/digital-downloads).
 
@@ -230,14 +242,17 @@ Because stock is decremented when the order is **created**, not when it is paid.
 payment, a failed gateway response or an offline order awaiting a bank transfer all hold their
 stock until the order is cancelled or deleted.
 
+Switch on **Hold stock for unpaid orders** under
+<span class="screen-path">Settings → Products & inventory</span> to cancel card and PayPal orders
+still unpaid after the minutes you set and put their stock back.
+
 See [Inventory & stock](/inventory).
 
 ### Why do my invoices show the wrong company details?
 
-Because invoices and packing slips are built from the **Store** Information and Address fields, not
-from the Company Information fields. Those Company Information settings currently have no readers at
-all, so filling them in changes nothing on a printed document. Put the details you want on invoices
-into the Store fields.
+Invoices and packing slips print the store name, logo, address, email and Tax ID / VAT number from
+<span class="screen-path">Ambikly → Settings → Store details</span>. Check those fields; there is no
+separate set of invoice-only company details.
 
 See [Invoices & packing slips](/invoices) and [Settings reference](/settings).
 
@@ -266,21 +281,20 @@ See [Import & export (CSV)](/import-export) and [WP-CLI](/developers/wp-cli).
 
 ### Which payment gateways are built in?
 
-Seven: Stripe, PayPal, Cash on Delivery, Direct Bank Transfer, Check Payments, Manual, and Net
-Terms for company accounts. Stripe and PayPal are the two online gateways; the rest are offline
-methods that create an order and wait for payment out of band.
+Thirteen payment methods. Eight online gateways — Stripe, PayPal, Mollie, Razorpay, Paystack,
+Mercado Pago, Flutterwave and SSLCommerz — plus Cash on Delivery, Bank Transfer, Check, Net Terms
+("Bill my company", for B2B company accounts) and a Manual payment that only staff can use for
+orders entered in the admin. Ambikly Pro adds Square, Authorize.Net, Paddle and Airwallex.
 
 See [Payments overview](/payments) and [Offline payment methods](/payments-offline).
 
 ### Does PayPal work out of the box?
 
-No. **PayPal has no sandbox/live switch in the admin UI.** The gateway's `mode` setting defaults to
-`sandbox` and no admin field writes it, so PayPal talks to PayPal's sandbox API until the option is
-set to `live` in the database directly. Orders complete and customers see a success page, but no
-real money moves.
-
-Treat PayPal as not ready for real trading until you have set that option and confirmed a live
-payment landed in your PayPal account.
+Once you enter your credentials and switch it to live. PayPal's card under
+<span class="screen-path">Ambikly → Settings → Payments</span> has a **Mode** field:
+**Sandbox (test payments)** or **Live (real payments)**. Until it is live, orders complete and
+customers see a success page, but no real money moves. Each gateway has its own test or sandbox
+mode; there is no store-wide test mode.
 
 See [PayPal](/payments-paypal).
 
@@ -291,9 +305,9 @@ redirect flow; the order is only marked paid when Stripe's signed webhook reache
 `/wp-json/ambikly/v1/stripe/webhook` and verifies.
 
 Signature verification is mandatory — without a stored signing secret the endpoint returns `503`
-and refuses the event, because otherwise anyone could forge a successful payment. The signing
-secret has no field on the payments screen; it is read from `webhook_secret` inside the `stripe`
-entry of the payments settings group and has to be written there directly.
+and refuses the event, because otherwise anyone could forge a successful payment. Paste the secret
+into **Webhook signing secret** on Stripe's card under Settings → Payments, which also shows the
+webhook URL to add in Stripe.
 
 See [Stripe](/payments-stripe) and [Troubleshooting](/troubleshooting).
 
@@ -321,14 +335,14 @@ See [Payment gateway API](/developers/payment-gateways).
 
 ### How do refunds work?
 
-Refunds are issued from the order screen. For Stripe, the refund is sent to the gateway; for
-offline methods it is recorded against the order and you move the money yourself.
+Refunds are issued from the order screen. A card or wallet payment goes back through its provider;
+for cash, check or bank transfer the refund is recorded against the order and you move the money
+yourself.
 
-Three things to know, because none of them is obvious:
-
-- **The customer is never told.** Refunds do not run through the status-change path, so no
-  status-change email fires, and no refund email template exists. Tell them yourself.
-- **Only a full refund restocks.** A partial refund never returns stock — adjust it by hand.
+- **The customer is emailed**, unless the Order refund email is switched off on the Emails &
+  notifications screen.
+- **Stock comes back for the items you choose.** In the Refund dialog, pick the items and units
+  and tick **Put these items back in stock**.
 - **A partial refund leaves download links working.** Only a full refund or a cancellation revokes
   access.
 
@@ -336,11 +350,11 @@ See [Refunds & cancellations](/refunds).
 
 ### Why did the gateway I switched on not appear at checkout?
 
-Because the toggle alone saves nothing. On
-<span class="screen-path">Ambikly → Settings → Payment Settings</span>, flipping a gateway's on/off
-toggle only changes the screen — nothing is written until you open that gateway's **Configure**
-panel and click **Save Gateway**. Confirm the result in the system status report's
-`available_gateways`, which is what the server actually offers.
+Because each payment method is saved on its own. On
+<span class="screen-path">Ambikly → Settings → Payments</span>, switching on a method only changes
+the screen until you click that method's **Save**; until then it shows **Unsaved changes**. Confirm
+the result in the system status report's `available_gateways`, which is what the server actually
+offers.
 
 See [Payments overview](/payments) and [System status](/system-status).
 
@@ -348,16 +362,17 @@ See [Payments overview](/payments) and [System status](/system-status).
 
 ### What does Ambikly Pro add?
 
-Thirty-five add-ons under a single license — subscriptions, gift cards, license delivery, dynamic
-pricing, bundles, order bumps, abandoned cart recovery, wishlists, quick view, advanced shipping
-and reports, and more. Each is enabled individually.
+Forty-one add-ons under a single license — subscriptions, gift cards, license delivery, dynamic
+pricing, bundles, order bumps, abandoned cart recovery, wishlists, quick view, Multi-Currency,
+advanced shipping and reports, the Square, Authorize.Net, Paddle and Airwallex gateways, and more.
+Each is enabled individually.
 
 See [What Pro adds](/pro) and [All add-ons](/addons/).
 
 ### Is it one license for all the add-ons?
 
-Yes. One key unlocks every add-on. Pro covers one site; Agency covers ten. Pricing is $199/year or
-$549 once for Pro, and $499/year or $1,349 once for Agency.
+Yes. One key unlocks every add-on. Pro covers one site at $99/year or $199 lifetime; Agency covers
+ten sites at $249/year or $599 lifetime.
 
 See [What Pro adds](/pro) and [Install & activate a license](/pro-install).
 
@@ -379,7 +394,7 @@ do not have to re-enter it.
 
 Licenses are revalidated once a day in the background, so a change made at the store's end may take
 until the next check to appear — re-activating from
-<span class="screen-path">Ambikly → License</span> applies immediately.
+<span class="screen-path">Ambikly → Settings → License</span> applies immediately.
 
 See [Install & activate a license](/pro-install).
 
@@ -400,8 +415,9 @@ See [What Pro adds](/pro).
 
 ### Does the Checkout Field Editor change my checkout?
 
-Not yet. The add-on stores a field schema, but **the core checkout does not consume it**, so
-configuring fields there does not change what a customer sees. Its own page says the same.
+Yes. Its custom fields join the built-in checkout fields under
+<span class="screen-path">Settings → Checkout</span>. The checkout draws them, checks the required
+ones on the server, and saves the answers on the order, where they show under Additional details.
 
 See [/addons/checkout-field-editor](/addons/checkout-field-editor) and
 [Cart & checkout](/cart-checkout).
@@ -418,20 +434,22 @@ See [Webhooks](/developers/webhooks) and [/addons/subscriptions](/addons/subscri
 
 ### Where does Ambikly store my data?
 
-In its own tables, 45 of them, prefixed `{wp_prefix}ambikly_`. Products, orders, customers, coupons,
-shipping zones, tax rates, carts, downloads, reviews, webhooks and the job queue each have their
-own table. Settings are stored as WordPress options under `ambikly_settings_*`.
+In its own tables, about 50 of them, prefixed `{wp_prefix}ambikly_`. Products, orders, customers,
+coupons, shipping zones, tax rates, carts, downloads, reviews, stock history, webhooks and the job
+queue each have their own table. Settings are stored as WordPress options under
+`ambikly_settings_*`.
 
 See [Database schema](/developers/database).
 
 ### Does uninstalling delete my store data?
 
-No, not by default. **Uninstall removes data only if the `ambikly_remove_data_on_uninstall` option
-is truthy** — it defaults to false and has no admin UI, so deleting the plugin leaves your tables
-and options intact. Deactivating never touches data.
+No, not by default. **Uninstall removes data only if you switch on Remove all data when the
+plugin is deleted** under <span class="screen-path">Settings → Advanced → Data and privacy</span>
+(the `ambikly_remove_data_on_uninstall` option). It is off by default, so deleting the plugin leaves
+your tables and options intact. Deactivating never touches data.
 
-If you genuinely want a clean removal, set that option before deleting the plugin, and take a
-backup first.
+If you genuinely want a clean removal, switch it on before deleting the plugin, and take a backup
+first.
 
 See [Installation](/installation).
 
@@ -441,12 +459,13 @@ Only what a feature you enabled requires:
 
 | Service | When | What |
 |---|---|---|
-| Stripe | The Stripe gateway is enabled and used at checkout | Amount, currency and the billing details entered |
-| PayPal | The PayPal gateway is enabled and used at checkout | Order and buyer details needed to create and capture the transaction |
+| An online payment provider (Stripe, PayPal, Mollie, Razorpay, Paystack, Mercado Pago, Flutterwave, SSLCommerz) | Its gateway is enabled and chosen at checkout | Amount, currency and the order and buyer details it needs to take the payment |
+| The EU VIES service | EU VAT for business buyers is on and a buyer enters a VAT ID | The VAT ID being checked |
+| Amazon S3, Cloudflare R2 or another S3-compatible service | You chose it for file storage under Settings → Advanced | Your digital products' files |
 | store.ambikly.com | Ambikly Pro is installed | Your license key and site URL, at activation and once a day thereafter |
 
-Neither payment service is contacted unless its gateway is enabled and used. Nothing is sent for
-analytics or telemetry.
+No payment service is contacted unless its gateway is enabled and used. Nothing is sent for
+analytics or telemetry, and the admin loads no scripts from an outside CDN.
 
 See [Payments overview](/payments) and [Install & activate a license](/pro-install).
 
@@ -464,14 +483,11 @@ See [Customers](/customers).
 
 ### Can Support Agents and Store Managers see everything?
 
-No, and that is the point of the two custom roles. Store Manager holds `ambikly_manage_store`;
-Support Agent holds `ambikly_view_store` for read-only access. Settings, Payments, Webhooks,
-System Status, Import/Export, Email Templates and Setup all stay behind WordPress's own
-`manage_options` — so neither role can reach them.
-
-One asymmetry worth knowing: the shipping and tax routes require `ambikly_manage_store` even to
-**read**, so a Support Agent cannot view shipping zones or tax rates at all, even though they can
-read orders and customers.
+No. Store Manager holds `ambikly_manage_store`; Support Agent holds `ambikly_view_store` for
+read-only access. Under <span class="screen-path">Settings → Team & roles</span> you can also build
+custom roles from the areas of the store, each set to Manage, View or No access. Payments, plugins,
+file storage and the team screen stay with administrators, and so do the Emails screen, import and
+export, and the system status report, which require WordPress's own `manage_options`.
 
 See [Roles & permissions](/roles).
 
@@ -488,8 +504,7 @@ See [System status](/system-status).
 
 ### Is there a REST API?
 
-Yes — over 200 routes. The free core registers 117 route definitions under `ambikly/v1`, which
-expand to 123 at runtime; Ambikly Pro registers 94 under `ambikly-pro/v1`, expanding to 99.
+Yes — 185 routes under `ambikly/v1` in the free core and 141 more under `ambikly-pro/v1` with every Pro add-on on, 326 in all.
 
 Responses use a body-only envelope, `{ "success": true, "data": …, "message": … }`. Errors come
 back as WordPress errors: `{ "code": …, "message": …, "data": { "status": 400 } }`.
@@ -514,21 +529,27 @@ See [REST API](/developers/rest-api).
 
 ### Can I override storefront templates?
 
-No. **There is no storefront template-override system.** The plugin ships only three template
-files, all of them email: the email header, the email footer, and the order notification body.
-Shop, product, cart, checkout and account markup is generated inline in PHP.
+Yes, for the templates listed here. Copy the plugin's file into your theme, keeping its path under
+`ambikly/`, and edit the copy:
 
-You can restyle the storefront with CSS, adjust block attributes, and change behavior and output
-through the `ambikly_*` filters and actions — but you cannot drop a template into your theme and
-have it replace a storefront view.
+| Template | Copy to |
+|---|---|
+| Product card (`templates/shop/product-card.php`) | `yourtheme/ambikly/shop/product-card.php` |
+| Email header, footer and bodies (`templates/emails/…`) | `yourtheme/ambikly/emails/…` |
+| Invoice (`src/Templates/invoice.php`) | `yourtheme/ambikly/documents/invoice.php` |
+| Packing slip (`src/Templates/packing-slip.php`) | `yourtheme/ambikly/documents/packing-slip.php` |
 
-See [Template overrides](/developers/templates) and [Themes & template overrides](/themes).
+A child theme's copy wins over its parent's. Copies made for an older version of a template are
+flagged on the Plugins and Dashboard screens. The cart and checkout are not overridable on purpose —
+the browser redraws them after every change — so change those with CSS and the `ambikly_*` filters
+and actions.
+
+See [Themes & template overrides](/themes) and [Template overrides](/developers/templates).
 
 ### What hooks are available?
 
-47 concrete `ambikly_`-prefixed hooks in the free core — 16 actions and 31 filters — plus two
-dynamic patterns, `ambikly_account_tab_{tab}` and `ambikly_job_{hook}`. Use plain `add_action()`
-and `add_filter()`.
+About 200 `ambikly_`-prefixed actions and filters in the free core, plus dynamic patterns such as
+`ambikly_account_tab_{tab}` and `ambikly_job_{hook}`. Use plain `add_action()` and `add_filter()`.
 
 One trap worth knowing: `ambikly_checkout_completed` fires with `null` as its second argument on
 the thank-you page for redirect gateways such as Stripe and PayPal, so handlers must null-check.
@@ -538,7 +559,8 @@ See [Hooks & filters](/developers/hooks).
 ### How do webhooks sign their payloads?
 
 HMAC-SHA256 over the raw request body, using the webhook's secret, sent as
-`X-Ambikly-Signature: sha256=<hex>`. Nine events are available. Delivery goes through the job
+`X-Ambikly-Signature: sha256=<hex>`. Events cover orders, checkout, customers, reviews and
+subscriptions. Delivery goes through the job
 queue, never inline, with up to 8 attempts on a backoff schedule and a 5-second timeout, and the
 last 200 attempts per webhook are kept in the delivery log.
 
@@ -549,13 +571,15 @@ See [Webhooks](/developers/webhooks).
 
 ### Can I edit Ambikly blocks in the block editor?
 
-Not visually. All 8 blocks are server-rendered through a render callback only — there is no
-`block.json`, no editor script and no inspector controls. They work correctly on the front end; in
-the editor they appear as generic blocks with no preview and no settings panel.
+Yes. All 18 blocks appear in the inserter under **Ambikly**, preview as they will on the front end,
+and have their settings in the block sidebar. A **Product part** block, with one variation per
+piece of the product page (title, price, gallery, add to cart, reviews and more), builds a product
+page layout; turn on **Use as the product page** in the page's sidebar to make every product open in
+it.
 
-One block is also not the drop-in it looks like: `ambikly/product-grid` is **not** a replacement for
+One block is not the drop-in it looks like: `ambikly/product-grid` is **not** a replacement for
 `[ambikly_shop]`. The shortcode switches to the single-product view when `?ambikly_product=` is
-present; the block never does, so swapping one for the other breaks every product URL on the site.
+present; the grid never does. For a full shop with filters, use the **Shop with filters** block.
 
 See [Blocks & store pages](/blocks).
 
@@ -570,12 +594,14 @@ See [Addon SDK](/developers/addon-sdk).
 
 ### What WP-CLI commands are there?
 
-Three:
+Five:
 
 ```bash
 wp ambikly upgrade-db
+wp ambikly migrate <woocommerce|edd> [--dry-run]
 wp ambikly export <products|orders>
 wp ambikly recompute customer-totals
+wp ambikly stock <id|sku> <quantity|+n|-n>
 ```
 
 See [WP-CLI](/developers/wp-cli).
@@ -584,7 +610,8 @@ See [WP-CLI](/developers/wp-cli).
 
 Not in the free core. `ambikly_invoice_pdf_renderer` is a filter with no core implementation, so
 requesting `format=pdf` falls back to HTML. Supply your own renderer through that filter, or print
-the HTML invoice from the browser.
+the HTML invoice from the browser. For machine-readable invoices, every order can be downloaded as
+an XRechnung (EN 16931) XML file.
 
 See [Invoices & packing slips](/invoices).
 

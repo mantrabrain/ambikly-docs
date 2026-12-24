@@ -1,6 +1,6 @@
 ---
 title: "Advanced Shipping"
-description: "Conditional shipping rules driven by cart subtotal, weight, destination or contents. A rule engine that plugs into the core shipping-rates filter: the first matching rule…"
+description: "Conditional shipping rates driven by cart subtotal, quantity, weight, destination or contents — several options at once. A rule engine that plugs into the core shipping-rates…"
 prev:
   text: "Advanced Reports"
   link: /addons/advanced-reports
@@ -11,22 +11,26 @@ next:
 
 # Advanced Shipping <span class="pro-pill">PRO</span>
 
-> Conditional shipping rules driven by cart subtotal, weight, destination or contents.
+> Conditional shipping rates driven by cart subtotal, quantity, weight, destination or contents — several options at once.
 
 <p><strong>Category:</strong> Physical · <strong>Enable at:</strong> <span class="screen-path">Ambikly → Add-ons → Advanced Shipping</span></p>
 
 ## What it does
 
-A rule engine that plugs into the core shipping-rates filter: the first matching rule becomes the shipping line the customer sees. Rules are evaluated in priority order; if nothing matches and no other method exists, an optional flat fallback applies. Rules are created and deleted from the admin over REST with full validation.
+A rule engine that plugs into the core shipping-rates filter. Rules are checked in priority order, and every rule that matches is offered to the shopper as its own shipping option beside the zone's own methods, so "Standard" and "Express" can be two rules. A rule marked Stop here ends the check when it matches, which lets a "Free over 100" rule placed first hide the paid ones. Each rule carries its own tax status. If nothing matches and no zone method applies, an optional flat fallback is offered. Rules are created, edited and deleted from the admin over REST with full validation.
 
 ## Capabilities
 
-- Conditions: cart subtotal min/max, cart weight min/max, destination countries, has product, has category
+- Conditions: cart subtotal, item quantity and weight ranges, destination country, state and postcode, product, category and shipping class
+- Postcode lists with exact codes, wildcards (900*) and numeric ranges (90000...90299)
+- State entries as a code for any country (CA) or country and state (US:CA)
+- Category condition matches the product's category or any category above it
 - Results: free, flat, percentage of subtotal, or per item
+- Every matching rule offered as its own option; Stop here ends the check at a rule
+- Tax status per rule: taxable under the store's shipping tax rules, or never taxed
 - Priority ordering with a stable tie-break; up to 200 active rules
-- Optional fallback flat rate when no rule matches
-- Rejects invalid ranges and unknown result types at save time
-- Result amount floored at zero — a rule can never produce negative shipping
+- Optional fallback flat rate when nothing else is offered
+- Rejects invalid ranges, postcode ranges and unknown result types at save time; amounts floored at zero
 
 ## Turn it on
 
@@ -34,24 +38,26 @@ A rule engine that plugs into the core shipping-rates filter: the first matching
   <li>Make sure <strong>Ambikly Pro</strong> is active and your license is activated under <span class="screen-path">Ambikly → Settings → License</span>.</li>
   <li>Go to <span class="screen-path">Ambikly → Add-ons</span>, find <strong>Advanced Shipping</strong> and switch it on. There is nothing else to install.</li>
   <li>Open its settings panel and set the options listed below.</li>
-  <li>Visit your storefront to confirm the new surface appears: shipping method line at checkout, titled from the rule.</li>
+  <li>Visit your storefront to confirm the new surface appears: one shipping option at checkout per matching rule, titled from the rule.</li>
 </ol>
 
 ## Settings
 
 Open the add-on's settings panel from <span class="screen-path">Ambikly → Add-ons → Advanced Shipping</span>.
 
-- **Fallback flat rate**
+| Setting | What it controls |
+| --- | --- |
+| **Fallback flat rate** | Offered only when no shipping zone method and no rule applies to the cart. 0 offers nothing. Default 0. |
 
 ## Where it appears
 
 **On the storefront**
 
-- Shipping method line at checkout, titled from the rule
+- One shipping option at checkout per matching rule, titled from the rule
 
 **In the admin**
 
-- Shipping rules list, create, delete
+- Shipping rules list — create, edit, enable, delete
 
 ## For developers
 
@@ -74,19 +80,23 @@ The full list is in the [hooks reference](/developers/hooks).
 
 ### What happens if two rules both match?
 
-First match wins, ordered by priority then by age, so ties resolve deterministically to the oldest rule.
+Both are offered, in priority order, as separate shipping options — unless the first has Stop here set, in which case nothing after it is offered. Rules saved before 1.2.0 behave as Stop here, so an existing checkout does not change on update.
+
+### Can I charge shipping only to some states or postcodes?
+
+Yes. A rule can list states (CA, or US:CA for one country) and postcodes, as exact codes, wildcards such as 900* or numeric ranges such as 90000...90299. Spaces and case are ignored, and a ZIP+4 code matches its five-digit range.
+
+### Is shipping taxed?
+
+Each rule has a tax status. Taxable, the default, follows the store's tax rules for shipping; None is never taxed.
 
 ### Does it talk to carrier APIs for live rates?
 
 No. It is a rule engine evaluated against the cart; it is not a replacement for carrier-API integrations.
 
-### How is a category condition matched?
-
-Against the product’s category — Ambikly products carry one primary category.
-
 ## Works well with
 
-[Shipment Tracking](/addons/shipment-tracking)
+[Shipment Tracking](/addons/shipment-tracking) · [Multi-vendor](/addons/multi-vendor)
 
 ## Turning it off
 
@@ -94,6 +104,6 @@ Switch the add-on off from <span class="screen-path">Ambikly → Add-ons</span>.
 
 <div class="pro-callout">
   <div class="pro-callout__head"><span class="pro-callout__badge">PRO</span><span class="pro-callout__title">Advanced Shipping is part of Ambikly Pro</span></div>
-  <p class="pro-callout__desc">One license covers all 35 add-ons — $199 a year or $549 once for a single site. Nothing here is sold separately.</p>
+  <p class="pro-callout__desc">One license covers all 41 add-ons — $99 a year or $199 once for one site, or $249 a year or $599 once for up to 10 sites with Agency. Nothing here is sold separately.</p>
   <a class="pro-callout__cta" href="https://ambikly.com/pricing/">See pricing →</a>
 </div>

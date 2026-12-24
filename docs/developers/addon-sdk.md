@@ -11,9 +11,9 @@ next:
 
 # Addon SDK <span class="pro-pill">PRO</span>
 
-Ambikly Pro is a container for add-ons. All 35 shipped add-ons extend the same public `Addon` base class you can extend, and the class gives you settings storage, a rendered settings form, an enable/disable lifecycle, and a license gate — none of which you have to build.
+Ambikly Pro is a container for add-ons. All 41 shipped add-ons in Ambikly Pro 1.2.0 extend the same public `Addon` base class you can extend, and the class gives you settings storage, a rendered settings form, an enable/disable lifecycle, and a license gate — none of which you have to build.
 
-This page is the contract. It assumes Ambikly Pro is installed and licensed.
+This page is the contract. It assumes Ambikly Pro 1.2.0 is installed and licensed, which requires Ambikly 1.2.0 or newer, WordPress 5.4+ and PHP 7.4+.
 
 ## The `Addon` base class
 
@@ -30,6 +30,7 @@ abstract class Addon
     public $icon         = 'dashicons-admin-plugins';
     public $coming_soon  = false;
     public $pro_only     = true;
+    public $licenseGateExempt = false;
 
     abstract public function boot();
 
@@ -53,13 +54,16 @@ abstract class Addon
 | Property | Type | Required | Default | Purpose |
 |---|---|---|---|---|
 | `$slug` | string | **Yes** | none | kebab-case, unique. The primary key in `ambikly_addons` and the `{slug}` in every REST route |
-| `$name` | string | **Yes** | none | Human label on the Addons screen |
+| `$name` | string | **Yes** | none | Human label on the Add-ons screen |
 | `$description` | string | Recommended | `''` | One or two sentences on the add-on card |
 | `$category` | string | No | `'store'` | One of `store`, `marketing`, `checkout`, `digital`, `physical`, `customer`, `admin`, `ai`. Groups the card |
 | `$version` | string | No | `'1.0.0'` | SemVer. Compared against `ambikly_addons.version` to detect an upgrade |
 | `$icon` | string | No | `'dashicons-admin-plugins'` | A Dashicons class |
 | `$coming_soon` | bool | No | `false` | Shows the card as a roadmap preview. A coming-soon add-on cannot be enabled |
 | `$pro_only` | bool | No | `true` | Hides the add-on on a free-only install |
+| `$licenseGateExempt` | bool | No | `false` | Keeps the add-on booting when this site's own Pro license lapses. Only for an add-on whose REST surface serves other people — Software Licensing Pro sets it so the store's customers who bought licenses can still activate and check them. The add-on still respects its own enabled/disabled toggle |
+
+A payment gateway add-on can extend `AmbiklyPro\Addon\GatewayAddon` instead: implement `makeGateway()` to return an `\Ambikly\Payments\HostedGateway`, and the base class registers it through `ambikly_payment_gateways` in `boot()`. The four Pro gateways (Square, Authorize.Net, Paddle, Airwallex) are built this way — see [Payment gateway API](/developers/payment-gateways#hosted-gateways-and-the-callback-routes).
 
 Set them in your constructor. The slug and the namespace must correspond: `my-feature` maps to `AmbiklyPro\Addons\MyFeature\Addon`.
 
@@ -82,24 +86,21 @@ Three rules:
 | Method | Called by `AddonManager` | When | Use for |
 |---|---|---|---|
 | `boot()` | Yes, every request | The add-on is enabled and licensed | Registering hooks |
-| `activate()` | Yes, once | The add-on is enabled | Creating tables with `dbDelta()`, seeding defaults, scheduling cron |
+| `activate()` | Yes | The add-on is enabled, and once more for every enabled add-on on the first request after Ambikly Pro is updated | Creating tables with `dbDelta()`, seeding defaults, scheduling cron |
 | `deactivate()` | Yes, once | The add-on is disabled | Unscheduling cron, clearing caches |
 | `uninstall()` | **Never** | — | See the warning below |
 
 On enable, `AddonManager` writes `enabled = 1`, calls `activate()`, calls `boot()`, then fires `ambikly_addon_activated` with your slug. On disable it writes `enabled = 0`, calls `deactivate()`, then fires `ambikly_addon_deactivated`.
 
 ::: danger `uninstall()` is never called
-The base class defines `uninstall()` and the Pro developer guide describes it as running "one-time on full uninstall", but **nothing in `AddonManager` ever invokes it**. There is no code path that calls it — not disable, not plugin deactivation, not plugin deletion.
+The base class defines `uninstall()` and its docblock describes it as running "one-time on full uninstall", but **nothing in `AddonManager` ever invokes it** — not disable, not plugin deactivation, not plugin deletion. Any cleanup you put there never runs.
 
-Practical consequences:
+Tables are covered another way: when Ambikly Pro is deleted with "remove all data on uninstall" switched on (Settings → Advanced), Pro's `uninstall.php` drops every `{prefix}ambikly_*` table that the free core does not own. A table you create with the `ambikly_` prefix is therefore removed with it; a table under your own prefix is not. Options are removed only under `ambikly_pro_*`. See [Database schema](/developers/database#uninstall).
 
-- A table you create in `activate()` survives forever. Nothing drops it.
-- Any cleanup you put in `uninstall()` never runs.
-
-Write against `activate()`, `deactivate()` and `boot()` only. If your add-on needs real teardown, do it in `deactivate()` or expose your own command, and document that the table has to be dropped by hand.
+Write against `activate()`, `deactivate()` and `boot()` only.
 :::
 
-Beware that `activate()` runs on **every** enable, not only the first. Make it idempotent — `dbDelta()` already is, and seeding defaults should check before writing.
+Beware that `activate()` runs on **every** enable, not only the first, and again after each Ambikly Pro update (that is how add-on schema changes reach existing sites). Make it idempotent — `dbDelta()` already is, guard any `ALTER TABLE`, and seeding defaults should check before writing.
 
 ### Provided helpers
 
@@ -117,7 +118,7 @@ Settings are stored as a single JSON blob in `ambikly_addons.settings`, keyed by
 
 ## The settings schema
 
-`settingsSchema()` returns an associative array keyed by setting name. The Addons screen renders a form from it, and `updateSettings()` validates against it.
+`settingsSchema()` returns an associative array keyed by setting name. The Add-ons screen renders a form from it, and `updateSettings()` validates against it.
 
 ```php
 public function settingsSchema()
@@ -161,29 +162,30 @@ public function settingsSchema()
 | `default` | all | Used when nothing is saved. A missing `default` is `null` |
 | `label` | all | Field label in the admin, and the name used in an adjustment notice |
 | `options` | `enum` | The allowed values |
-| `min` | `int` | Lower bound. **Defaults to 0** |
-| `max` | `int` | Upper bound. Optional |
+| `min` | `int`, `float` | Lower bound. **Defaults to 0** |
+| `max` | `int`, `float` | Upper bound. Optional |
 
 ### Coercion rules
 
-`sanitizeSettings()` runs on every save. Only three types are coerced.
+`sanitizeSettings()` runs on every save. Four types are coerced.
 
 | `type` | On save |
 |---|---|
 | `bool` | Cast with `(bool)`. `"0"`, `""`, `0` and `false` all become `false` |
 | `int` | Cast with `(int)`, then clamped to `max($def['min'] ?? 0, $n)` and, when `max` is set, `min($def['max'], $n)`. A clamp is recorded in `getLastAdjustments()` |
+| `float` | Cast with `(float)`, then clamped the same way as `int` (`min` defaults to 0). A change of more than 0.0001 is recorded in `getLastAdjustments()` |
 | `enum` | Compared against `options` with strict `in_array(..., true)`. An invalid value is **unset**, leaving whatever was already stored |
 | anything else | Passed through **untouched** |
 
-::: warning `int` has an implicit minimum of 0
-`min` defaults to `0`, so an `int` field that omits `min` can never hold a negative number. Submit `-15` and it is stored as `0`. That is deliberate — every declared int field in the shipped add-ons is a count, a duration or a percentage — but if your setting legitimately needs negatives (a temperature offset, a price adjustment), you must set `'min' => -1000` or similar explicitly.
+::: warning `int` and `float` have an implicit minimum of 0
+`min` defaults to `0`, so an `int` or `float` field that omits `min` can never hold a negative number. Submit `-15` and it is stored as `0`. That is deliberate — every declared int field in the shipped add-ons is a count, a duration or a percentage — but if your setting legitimately needs negatives (a temperature offset, a price adjustment), you must set `'min' => -1000` or similar explicitly.
 
 A clamp is reported rather than hidden. `POST /addons/{slug}/settings` returns an `adjusted` key listing each clamped field with its label, the value submitted and the value stored, so the admin sees "we changed your number" rather than a generic success.
 :::
 
 ### Types with no coercion
 
-`string`, `float`, `json`, `secret` and `password` are passed through exactly as submitted — and so is any type name the schema does not recognize. This is deliberate: several string fields are free text or raw JSON, and generic sanitizing would corrupt them. **Validate and escape those yourself**, both on save and at the point of output.
+`string`, `json`, `secret` and `password` are passed through exactly as submitted — and so is any type name the schema does not recognize. This is deliberate: several string fields are free text or raw JSON, and generic sanitizing would corrupt them. **Validate and escape those yourself**, both on save and at the point of output.
 
 ### Unknown keys are silently dropped
 
@@ -206,12 +208,12 @@ Declare a credential as `type => 'secret'` or `'password'` and two protections e
 ### `discover()`
 
 1. `glob()`s `addons/*/Addon.php` and `require_once`s **every** matching file.
-2. Builds the first-party list by instantiating a **hardcoded array of 35 class names**, plus the coming-soon stubs from `ComingSoonManifest`.
+2. Builds the first-party list by instantiating a **hardcoded array of 41 class names**, plus the coming-soon stubs from `ComingSoonManifest` (empty in 1.2.0 — every roadmap entry has shipped).
 3. Passes that list through `apply_filters('ambikly_pro_addons', $list)`.
 4. Sorts the result: `coming_soon` entries go to a separate list, everything else into the live registry, keyed by slug.
 
 ::: danger Dropping a folder in `addons/` is not enough
-Step 1 loads your file. Step 2 only instantiates classes from a **hardcoded list inside `AddonManager`**, and your class is not on it. A third-party add-on dropped into `addons/my-feature/Addon.php` therefore has its file loaded and its class defined — and is then never instantiated, never registered, never shown on the Addons screen and never booted.
+Step 1 loads your file. Step 2 only instantiates classes from a **hardcoded list inside `AddonManager`**, and your class is not on it. A third-party add-on dropped into `addons/my-feature/Addon.php` therefore has its file loaded and its class defined — and is then never instantiated, never registered, never shown on the Add-ons screen and never booted.
 
 **A third-party add-on must register itself through the `ambikly_pro_addons` filter.** That is the only supported mechanism.
 :::
@@ -247,12 +249,12 @@ That version comparison is your migration signal. Bump `$version`, then detect t
 
 `bootEnabled()` reads `License::has_valid_license()` once, then, for each add-on whose `enabled` flag is set:
 
-- **Licensed** — calls `boot()` inside a try/catch. A `Throwable` from your `boot()` is logged with your slug and swallowed, so a broken add-on cannot fatal the site.
+- **Licensed, or the add-on sets `$licenseGateExempt`** — on the first request after a Pro update, calls `activate()` first; then calls `boot()` inside a try/catch. A `Throwable` from your `boot()` is logged with your slug and swallowed, so a broken add-on cannot fatal the site.
 - **Not licensed** — skips `boot()` and increments a suppressed count. Store staff see an admin notice naming how many add-ons are paused.
 
 An unlicensed site therefore keeps every `enabled` flag and every setting exactly as they were. Nothing is disabled or deleted; only whether hooks and routes register *for this request* changes. Activating a valid license resumes everything on the very next request.
 
-`has_valid_license()` is a cached option read, not a network call — it checks whether the stored license details say `license === 'valid'`. The real revalidation happens once a day on the `ambikly_pro_daily_license_check` cron event against `https://store.ambikly.com/edd-sl-api/`.
+`has_valid_license()` is a cached option read, not a network call — it checks whether the stored license status is `valid`. A license past its expiry date that the license server still reports as valid is in its grace period (`License::in_grace_period()`): add-ons keep running and the screens say when it expires. The real revalidation happens once a day on the `ambikly_pro_daily_license_check` cron event against the license server at `https://store.ambikly.com/wp-json/ambikly-pro/v1/`.
 
 `enable()` refuses outright without a valid license, returning a `WP_Error` with code `license_required` and status 403.
 
@@ -573,7 +575,7 @@ add_filter('ambikly_pro_addons', function (array $addons) {
 
 <ol class="step-list">
   <li>Activate the plugin in <span class="screen-path">Plugins</span>.</li>
-  <li>Go to <span class="screen-path">Ambikly → Addons</span> — your card appears alongside the 35 shipped add-ons, disabled.</li>
+  <li>Go to <span class="screen-path">Ambikly → Add-ons</span> — your card appears alongside the 41 shipped add-ons, disabled.</li>
   <li>Click <strong>Enable</strong>. Without a valid Pro license this returns <code>license_required</code>.</li>
   <li>Open its settings, enter the API key and save.</li>
   <li>Place a test order and check <code>GET /wp-json/ambikly-pro/v1/acme-crm/log</code>.</li>
