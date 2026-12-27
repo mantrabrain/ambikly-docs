@@ -1,6 +1,6 @@
 ---
 title: Developer overview
-description: "How to extend Ambikly 1.2.0 — the REST API, AI agent abilities and MCP, hooks and filters, webhooks, WP-CLI, the Pro Addon SDK, custom payment gateways and the durable job queue."
+description: "How to extend Ambikly 1.2.5 — the REST API, AI agent abilities and MCP, hooks and filters, webhooks, WP-CLI, the Pro Addon SDK, custom payment gateways and the durable job queue."
 prev:
   text: All add-ons
   link: /addons/
@@ -33,7 +33,7 @@ This section is the reference for that surface. It assumes you write PHP for Wor
 <a class="ak-card" href="/developers/rest-api"><span class="ak-card__icon">🔌</span><h3>REST API</h3><p>Authentication, the response envelope, pagination and error codes.</p><span class="ak-card__cta">Read more →</span></a>
 <a class="ak-card" href="/developers/endpoints"><span class="ak-card__icon">📋</span><h3>Endpoint reference</h3><p>Every route in both namespaces, with its permission callback.</p><span class="ak-card__cta">Read more →</span></a>
 <a class="ak-card" href="/developers/ai-agents"><span class="ak-card__icon">🤖</span><h3>AI agents and MCP</h3><p>32 store abilities, the MCP server and the two-step refund.</p><span class="ak-card__cta">Read more →</span></a>
-<a class="ak-card" href="/developers/hooks"><span class="ak-card__icon">🪝</span><h3>Hooks &amp; filters</h3><p>All 219 <code>ambikly_</code> hooks in the free core, with arguments.</p><span class="ak-card__cta">Read more →</span></a>
+<a class="ak-card" href="/developers/hooks"><span class="ak-card__icon">🪝</span><h3>Hooks &amp; filters</h3><p>All 267 <code>ambikly_</code> hooks in the free core, with arguments.</p><span class="ak-card__cta">Read more →</span></a>
 <a class="ak-card" href="/developers/webhooks"><span class="ak-card__icon">📡</span><h3>Webhooks</h3><p>13 events, the signed JSON envelope and the retry schedule.</p><span class="ak-card__cta">Read more →</span></a>
 <a class="ak-card" href="/developers/wp-cli"><span class="ak-card__icon">⌨️</span><h3>WP-CLI</h3><p>Five commands for upgrades, migrations, export, stock and totals.</p><span class="ak-card__cta">Read more →</span></a>
 <a class="ak-card" href="/developers/database"><span class="ak-card__icon">🗄️</span><h3>Database schema</h3><p>Every table, the migration mechanism and safe querying.</p><span class="ak-card__cta">Read more →</span></a>
@@ -44,7 +44,7 @@ This section is the reference for that surface. It assumes you write PHP for Wor
 
 ## Architecture in brief
 
-Ambikly ships as two plugins. The free core (`ambikly`) is a complete store on its own. Ambikly Pro (`ambikly-pro`) is a container for 41 optional add-ons behind one license. It requires the free core and refuses to load with an Ambikly older than `1.2.0`.
+Ambikly ships as two plugins. The free core (`ambikly`) is a complete store on its own. Ambikly Pro (`ambikly-pro`) is a container for 42 optional add-ons behind one license. It requires the free core and refuses to load with an Ambikly older than `1.2.5`.
 
 Four architectural decisions shape everything else:
 
@@ -60,10 +60,10 @@ Four architectural decisions shape everything else:
 
 | Component | Version | Requires |
 |---|---|---|
-| Ambikly (free core) | 1.2.0 | WordPress 5.4+, PHP 7.4+. Tested with WordPress 7.2 and PHP 7.4 to 8.5 |
-| Ambikly Pro | 1.2.0 | Ambikly 1.2.0+, WordPress 5.4+, PHP 7.4+, a valid license |
+| Ambikly (free core) | 1.2.5 | WordPress 5.4+, PHP 7.4+. Tested with WordPress 7.2 and PHP 7.4 to 8.5 |
+| Ambikly Pro | 1.2.5 | Ambikly 1.2.5+, WordPress 5.4+, PHP 7.4+, a valid license |
 
-The database schema version is `2.24.0` (`Schema::DB_VERSION`), and the base tables installer is at `1.2.1`. The AI agent abilities need WordPress 6.9+ for the Abilities API. The rest of the store runs on 5.4+.
+The database schema version is `2.26.0` (`Schema::DB_VERSION`), and the base tables installer is at `1.2.1`. The AI agent abilities need WordPress 6.9+ for the Abilities API. The rest of the store runs on 5.4+.
 
 Neither plugin has a PHP build step. Both load a committed `vendor/autoload.php` that contains only the Composer runtime — there are no runtime Composer packages to install.
 
@@ -83,21 +83,21 @@ Settings → Team & Roles gives these roles to existing users and creates custom
 
 | Thing | Count |
 |---|---|
-| REST routes | 326: `ambikly/v1` 185, `ambikly-pro/v1` 141 with every add-on on |
+| REST routes | 353: `ambikly/v1` 207, `ambikly-pro/v1` 146 with every add-on on |
 | AI agent abilities | 32, on the WordPress Abilities API and the MCP server at `/wp-json/ambikly/mcp` |
-| `ambikly_` hooks in the free core | 219 named (55 actions, 164 filters), plus 4 dynamic patterns |
-| Database tables | 57 in the free core, across two schema owners, plus 23 created by Pro add-ons |
+| `ambikly_` hooks in the free core | 267 named (63 actions, 204 filters), plus 4 dynamic patterns |
+| Database tables | 58 in the free core, across two schema owners, plus 23 created by Pro add-ons |
 | Payment gateways | 13 in the free core, plus 4 as Pro add-ons (Square, Authorize.Net, Paddle, Airwallex) |
 | Webhook events | 13 |
-| WP-CLI commands | 5 |
-| Gutenberg blocks / shortcodes | 19 / 9 in the free core, plus 10 blocks that appear while their Pro add-on is on |
-| Pro add-ons | 41, on one license |
+| WP-CLI commands | 8 |
+| Gutenberg blocks / shortcodes | 65 / 9 in the free core, plus 12 blocks that appear while their Pro add-on is on |
+| Pro add-ons | 42, on one license |
 
 ## Conventions
 
 **Namespaces.** The free core is PSR-4 under `Ambikly\` mapped to `src/`. Pro is `AmbiklyPro\` mapped to its own `src/`, with add-ons at `AmbiklyPro\Addons\{PascalCase}\Addon`. There is no build step for PHP: both plugins load a committed `vendor/autoload.php` with no runtime Composer packages.
 
-**The `ambikly_` prefix.** Every hook name, option name, database table, REST namespace, block name and capability starts with `ambikly_` (or `ambikly/` for blocks and routes, `ambikly-pro/` for Pro routes). Use your own prefix for your own hooks; do not add new `ambikly_`-prefixed hooks from third-party code.
+**The `ambikly_` prefix.** Every hook name, option name, database table, REST namespace, block name and capability starts with `ambikly_` (or `ambikly/` for blocks and routes, `ambikly-pro/` for Pro routes and Pro's currency switcher block). Use your own prefix for your own hooks; do not add new `ambikly_`-prefixed hooks from third-party code.
 
 **Capabilities, not `manage_options`.** Store operations are gated on `ambikly_manage_store` and `ambikly_view_store` so the Store Manager and Support Agent roles work. Reserve `manage_options` for genuinely administrative surfaces — settings, payments, webhooks, import/export.
 
@@ -149,7 +149,7 @@ Prefer a hook to a template copy. A hook keeps working across updates; a copied 
 
 <div class="pro-callout">
   <div class="pro-callout__head"><span class="pro-callout__badge">PRO</span><span class="pro-callout__title">The Addon SDK</span></div>
-  <p class="pro-callout__desc">Ambikly Pro's 41 add-ons are all written against the same public <code>Addon</code> base class you can extend — settings schema, enable/disable lifecycle, per-add-on storage and REST routes included.</p>
+  <p class="pro-callout__desc">Ambikly Pro's 42 add-ons are all written against the same public <code>Addon</code> base class you can extend — settings schema, enable/disable lifecycle, per-add-on storage and REST routes included.</p>
   <a class="pro-callout__cta" href="https://ambikly.com/pricing/">See pricing →</a>
 </div>
 

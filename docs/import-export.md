@@ -2,8 +2,8 @@
 title: Import & export (CSV)
 description: The Ambikly Tools screen — product and order CSV exports, the product importer, moving from WooCommerce or Easy Digital Downloads, the full column reference, error reporting and the WP-CLI equivalents.
 prev:
-  text: Inventory & stock
-  link: /inventory
+  text: Back-in-stock alerts
+  link: /stock-alerts
 next:
   text: Reviews
   link: /reviews

@@ -19,8 +19,8 @@ Every shortcode enqueues the storefront stylesheet and script when it renders, s
 
 | Shortcode | Renders | Usual page |
 |---|---|---|
-| `[ambikly_shop]` | Product grid, or a single product when `?ambikly_product=` is set | Shop |
-| `[ambikly_product]` | One product's detail page | Shop (via the query string) |
+| `[ambikly_shop]` | Product grid, or a single product when the address names one | Shop |
+| `[ambikly_product]` | One product's detail page | Shop (via the product's address) |
 | `[ambikly_cart]` | The cart application | Cart |
 | `[ambikly_checkout]` | The checkout application | Checkout |
 | `[ambikly_account]` | Customer account, or a sign-in form | My Account |
@@ -39,6 +39,7 @@ The catalog grid, and the busiest shortcode in the plugin.
 | `columns` | `""` | Empty or `auto`, or 1–6 | Empty fits four across on a wide screen and fewer as it narrows. A number is kept as your choice. |
 | `category` | `""` | Category ID | Restrict to one category. A `?category=` query arg overrides it. |
 | `featured` | `""` | See below | Show only featured products. |
+| `type` | `""` | `physical`, `digital` or `external`, or several joined by commas | Show only products of that type, for example `type="digital"` or `type="physical,digital"`. Since 1.2.1. |
 | `show_filters` | `yes` | `no` hides them | Show the filters (see [Shop filters](/store-pages#shop-filters)). |
 | `show_sort` | `yes` | `no` hides it | Show the sort dropdown. |
 | `show_search` | `yes` | `no` hides it | Show the search box. |
@@ -48,9 +49,9 @@ The catalog grid, and the busiest shortcode in the plugin.
 
 ### Delegating to the single product page
 
-When the URL carries `?ambikly_product=<slug>`, `[ambikly_shop]` hands off to the single-product renderer instead of drawing the grid. That is what lets one WordPress page serve as both the catalog and every product detail page.
+When the address names a product (`/product/<slug>/` with pretty permalinks, `?ambikly_product=<slug>` without), `[ambikly_shop]` hands off to the single-product renderer instead of drawing the grid. A product's address is drawn by the Shop page, which is what lets one WordPress page serve as both the catalog and every product detail page.
 
-This is also why the Shop page must keep this shortcode, or the **Shop with filters** block or widget, which does the same. Replacing it with the Product Grid block breaks every product URL on the site, unless you have set a [product page layout](/page-builders#design-one-page-as-the-product-page).
+This is also why the Shop page must keep this shortcode, or the **Shop** block (the **Shop with filters** widget in a page builder), which does the same. Replacing it with the Product Grid block breaks every product URL on the site, unless you have set a [product page layout](/page-builders#design-one-page-as-the-product-page).
 
 ### Sorting
 
@@ -85,7 +86,7 @@ If you ask for a page past the end of the result set — a stale bookmark, or `?
 | `?filter_{attribute}=` | `?filter_color[]=red&filter_color[]=blue` | An attribute from the library marked as filterable: one term slug, several joined by commas, or a list. |
 | `?orderby=` | `?orderby=price_asc` | Sort, as above. |
 | `?ap=` | `?ap=3` | Page number. |
-| `?ambikly_product=` | `?ambikly_product=blue-mug` | Render that product's detail page. |
+| `?ambikly_product=` | `?ambikly_product=blue-mug` | Render that product's detail page. With pretty permalinks this redirects (301) to `/product/blue-mug/`. |
 
 Each active filter shows as a chip above the grid ("Search: mug", "Price: $10.00 – $50.00", "In stock") with its own remove link, plus **Clear all**.
 
@@ -113,7 +114,7 @@ One product's full detail page: gallery, attribute selectors, variations, pricin
 | `id` | `""` | Look the product up by numeric ID. |
 | `slug` | `""` | Look the product up by slug. |
 
-With neither attribute set, the shortcode falls back to the `?ambikly_product=` query arg. That is how the Shop page serves product detail pages.
+With neither attribute set, the shortcode shows the product the address names. That is how the Shop page serves product detail pages.
 
 If the product does not exist, or exists but is not `published`, the page sends a **404** status header, disables caching, and renders:
 
@@ -125,13 +126,24 @@ The page also adds real SEO output on `wp_head`: a `rel="canonical"` link to the
 
 ### Product URLs
 
-Product permalinks are query-string based:
+Since 1.2.1, store addresses follow the site's permalink setting. With pretty permalinks:
+
+| Kind | Address | Base |
+|---|---|---|
+| Product | `/product/{slug}/` | `product` |
+| Category | `/product-category/{slug}/` | `product-category` |
+| Tag | `/product-tag/{slug}/` | `product-tag` |
+| Brand | `/brand/{slug}/` | `brand` |
+
+Change the bases under <span class="screen-path">Ambikly → Settings → Store → Permalinks</span>, which shows a live example address and checks for clashes before saving, or on the WordPress Permalinks screen. Links under an old base move to the new one with a 301. These addresses have no post type behind them: a rewrite rule matches the address, Ambikly checks the product or term exists, and the Shop page (or the [product page layout](/page-builders#design-one-page-as-the-product-page), for a product) draws it. An address for a product or term that does not exist is a real 404.
+
+The old addresses keep working: with pretty permalinks on, the Shop page opened with `?ambikly_product=`, `?category=`, `?tag=` or `?brand=` redirects (301) to the address that names it, keeping every other argument (a sort order, a price filter). With plain permalinks nothing changes, and product URLs stay query-string based:
 
 ```
 {shop page URL}?ambikly_product={slug}
 ```
 
-There is no pretty-permalink rewrite in the free core. Every product URL is built by one helper, which passes the finished URL through the `ambikly_product_permalink` filter — so a theme or plugin can swap in its own rewrite without touching the plugin.
+Every product URL is built by one helper and passed through the `ambikly_product_permalink` filter; category, tag and brand addresses go through `ambikly_category_permalink` and `ambikly_term_permalink`. `ambikly_pretty_permalinks` returning `false` keeps the query-string addresses on a site with pretty permalinks. See [Hooks & filters](/developers/hooks).
 
 ## [ambikly_cart]
 
@@ -195,7 +207,7 @@ Delegates to the shop grid, so it honors `?ambikly_s=`, `?orderby=`, `?ap=` and 
 | `per_page` | `12` | Clamped to 1–100 by the grid |
 | `columns` | `3` | Not clamped |
 
-Also delegates to the shop grid. It is meant for category, tag and brand listings driven by `?category=`, `?tag=` and `?brand=`. The tag and brand chips on a product detail page link here by default.
+Also delegates to the shop grid. It is meant for category, tag and brand listings driven by `?category=`, `?tag=` and `?brand=`. With pretty permalinks, category, tag and brand links go to their own addresses (`/product-category/{slug}/` and the rest), which the Shop page draws.
 
 ## [ambikly_order_lookup]
 

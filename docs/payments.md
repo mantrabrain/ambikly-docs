@@ -5,8 +5,8 @@ prev:
   text: Cart & checkout
   link: /cart-checkout
 next:
-  text: Stripe
-  link: /payments-stripe
+  text: Store test mode
+  link: /test-mode
 ---
 
 # Payments overview
@@ -183,7 +183,7 @@ The other methods are offered whenever they are switched on.
 
 If no method passes, the checkout page shows: `No payment methods are enabled. Enable one in admin → Settings → Payments.`
 
-There is no store-wide test mode. Whether a gateway takes test or real payments depends on its own keys or its own mode setting. A gateway in test mode shows **Test mode** on its row.
+Whether a gateway takes test or real payments depends on its own keys or its own mode setting. A gateway in test mode shows **Test mode** on its row. To try the whole store at once, switch on [store test mode](/test-mode): every gateway then uses its test keys or sandbox, a gateway without them is hidden at checkout, and orders are marked Test and kept out of reports.
 
 ## How credentials are masked
 

@@ -187,7 +187,8 @@
    "integrations": [],
    "works_with": [
     "shipment-tracking",
-    "multi-vendor"
+    "multi-vendor",
+    "shippo"
    ],
    "faq": [
     {
@@ -204,7 +205,7 @@
     },
     {
      "q": "Does it talk to carrier APIs for live rates?",
-     "a": "No. It is a rule engine evaluated against the cart; it is not a replacement for carrier-API integrations."
+     "a": "No. It is a rule engine evaluated against the cart. For real-time carrier rates, use [Live Shipping Rates & Labels](/addons/shippo), which can sit in the same zone."
     }
    ],
    "category": "physical",
@@ -2706,7 +2707,8 @@
    ],
    "works_with": [
     "advanced-shipping",
-    "multi-vendor"
+    "multi-vendor",
+    "shippo"
    ],
    "faq": [
     {
@@ -3348,6 +3350,89 @@
    "category": "store",
    "categoryLabel": "Store",
    "card": "Save favorites, share the list by link and add it all to the cart. Works for guests too."
+  },
+  {
+   "slug": "shippo",
+   "name": "Live Shipping Rates & Labels",
+   "tagline": "Real-time carrier rates at checkout and printable shipping labels from the order screen, through your own Shippo account.",
+   "overview": "Add a “Live rates (Shippo)” method to any shipping zone and checkout shows one rate per carrier service Shippo returns for the cart and the address, cheapest first, with your markup, rounding and an optional delivery estimate on its own line. Rates are cached for ten minutes, and if Shippo is slow or down the zone's other methods still show, so checkout never stops. On a paid order (or a cash-on-delivery order being prepared), the Shipping label card quotes rates for up to 10 parcels, with the items you place in each, buys the labels after a confirm, stores each tracking number and lets you download or void each label. International parcels get a customs declaration built from each product's HS code and country of origin. Step-by-step setup, from the API token to the first label, is in [Live rates & labels (Shippo)](/shipping-labels).",
+   "features": [
+    "Live rates for USPS, UPS, FedEx, DHL and the other carriers on your Shippo account",
+    "Carrier and service allowlist, fixed or percent markup, and rounding (to the cent, up to a whole amount, the next half or .99)",
+    "Optional delivery estimate on its own line under each rate",
+    "Rates cached per parcel and address for ten minutes; checkout falls back to the zone's other methods on any error or a five-second timeout",
+    "Separate test and live tokens, with a Test connection check that lists the account's carriers and catches a token in the wrong field",
+    "Up to 10 parcels per order, each from a Packaging box or a size of its own, with the items and quantities placed in each; rates as one multi-piece shipment or a label per parcel (domestic orders, or abroad once the items are placed)",
+    "Buy, download and void labels from the order screen (PDF 4 × 6 in or letter); a label bought in test mode can still be voided after the store goes live",
+    "Customs declaration for international parcels from each product's and variant's HS code and country of origin, with a default HS code",
+    "Tracking numbers added to Shipment Tracking, whose one shipped email lists every parcel's carrier, tracking number and link; without it, the customer's order page lists the labels in use",
+    "Tracking updates through a secret webhook address mark a delivered order fulfilled, and can complete it",
+    "A cash-on-delivery order being prepared can have its label before the money arrives"
+   ],
+   "settings": [
+    "Mode: test (test labels, nothing charged) or live",
+    "Test API token and Live API token, with a Test connection button",
+    "Ship-from address (each empty field uses the store address)",
+    "Parcel size: the box from Settings → Shipping → Packaging, or one size entered here, an empty box weight and a weight for products with none",
+    "Carriers and services to offer",
+    "Markup (none, fixed or percent) and rounding",
+    "Show the delivery estimate",
+    "Label format: PDF 4 × 6 in or letter",
+    "Default HS code for customs",
+    "Update orders from Shippo tracking, and complete the order when the carrier delivers it"
+   ],
+   "storefront": [
+    "Live carrier rates in the checkout's shipping options"
+   ],
+   "admin": [
+    "“+ Live rates (Shippo)” method in Settings → Shipping zones",
+    "Shipping label card on the order screen: parcels, rates, buy, download, void, buy another",
+    "Test connection in the add-on settings"
+   ],
+   "rest_routes": [
+    "POST /ambikly-pro/v1/shippo/orders/{id}/rates",
+    "POST /ambikly-pro/v1/shippo/orders/{id}/labels",
+    "POST /ambikly-pro/v1/shippo/orders/{id}/labels/{label}/void",
+    "POST /ambikly-pro/v1/shippo/test",
+    "POST /ambikly-pro/v1/shippo/webhook/{secret}"
+   ],
+   "hooks_used": [
+    "ambikly_shipping_method_types",
+    "ambikly_admin_order_data",
+    "rest_api_init"
+   ],
+   "integrations": [
+    "Shippo API (your own account and token)"
+   ],
+   "works_with": [
+    "shipment-tracking",
+    "advanced-shipping"
+   ],
+   "faq": [
+    {
+     "q": "Do I need a Shippo account?",
+     "a": "Yes. Rates and labels are bought through your own Shippo account at Shippo's prices; Ambikly adds no fee."
+    },
+    {
+     "q": "What happens at checkout if Shippo is down?",
+     "a": "Live rates are left out after a five-second timeout and the zone's other methods still show, so a shopper can always check out. The last error is shown in the add-on's settings."
+    },
+    {
+     "q": "Can I ship one order in several boxes?",
+     "a": "Yes, up to 10 parcels, and you choose which items go in each. Carriers that take multi-piece shipments quote them as one; the same service is also offered as a label per parcel, for a domestic order or abroad once each parcel's items are placed. Each parcel gets its own tracking number and customs declaration."
+    },
+    {
+     "q": "Can I void a label?",
+     "a": "Yes, from the order screen, until the carrier has the parcel. The void goes through the mode and provider the label was bought with, even after you switch from test to live."
+    },
+    {
+     "q": "How do tracking updates reach the order?",
+     "a": "Add the webhook address shown in the settings to Shippo for the Track updated event. The address carries a secret, and a delivered parcel marks the order fulfilled."
+    }
+   ],
+   "category": "physical",
+   "categoryLabel": "Physical",
+   "card": "Live carrier rates at checkout and shipping labels from the order screen, through Shippo."
   }
  ]
 }

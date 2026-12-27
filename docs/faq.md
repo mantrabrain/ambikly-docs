@@ -28,8 +28,8 @@ See [Introduction](/) and [Installation](/installation).
 
 ### What are the requirements?
 
-WordPress 5.4 or newer and PHP 7.4 or newer; Ambikly 1.2.0 is tested with WordPress 7.2 and PHP
-7.4 to 8.5. Ambikly Pro 1.2.0 additionally requires the free core at version `1.2.0` or newer and
+WordPress 5.4 or newer and PHP 7.4 or newer; Ambikly 1.2.5 is tested with WordPress 7.2 and PHP
+7.4 to 8.5. Ambikly Pro 1.2.5 additionally requires the free core at version `1.2.5` or newer and
 refuses to load below it. The AI agent abilities need WordPress 6.9 or later.
 
 Your host also needs to let WordPress create tables on activation, and to run WP-Cron — the job
@@ -191,15 +191,18 @@ an order with nothing to ship always uses the billing address.
 
 See [Tax](/tax).
 
-### Why do product URLs have a query string?
+### What do product URLs look like?
 
-Because **product permalinks are query-string based**: `{shop page}?ambikly_product={slug}`. There
-is no pretty-permalink rewrite for products in the free core. Product pages are indexable and
-shareable as they are; they simply do not have a `/product/name/` form.
+Since Ambikly 1.2.1, with any permalink structure other than Plain, a product is at
+`/product/{slug}/`, a category at `/product-category/{slug}/`, a tag at `/product-tag/{slug}/` and
+a brand at `/brand/{slug}/`. Change the bases under
+<span class="screen-path">Ambikly → Settings → Permalinks</span>. Old `?ambikly_product=` and
+`?category=` links redirect there with a 301. With Plain permalinks, a product is still the shop
+page with `?ambikly_product={slug}`.
 
 If you design your own product page (Settings → Products & inventory → **Product page layout**, or
-"Use as the product page" in the block editor or Elementor), links become
-`{your page}?ambikly_product={slug}` and old shop links redirect there.
+"Use as the product page" in the block editor or Elementor), the product addresses stay the same and
+that page draws them.
 
 See [Store pages](/store-pages) and [Page builders](/page-builders).
 
@@ -294,7 +297,8 @@ Once you enter your credentials and switch it to live. PayPal's card under
 <span class="screen-path">Ambikly → Settings → Payments</span> has a **Mode** field:
 **Sandbox (test payments)** or **Live (real payments)**. Until it is live, orders complete and
 customers see a success page, but no real money moves. Each gateway has its own test or sandbox
-mode; there is no store-wide test mode.
+mode, and since Ambikly 1.2.4 [store test mode](/test-mode) puts every gateway on its test keys at
+once with one switch.
 
 See [PayPal](/payments-paypal).
 
@@ -504,7 +508,7 @@ See [System status](/system-status).
 
 ### Is there a REST API?
 
-Yes — 185 routes under `ambikly/v1` in the free core and 141 more under `ambikly-pro/v1` with every Pro add-on on, 326 in all.
+Yes — 207 routes under `ambikly/v1` in the free core and 146 more under `ambikly-pro/v1` with every Pro add-on on, 353 in all (Ambikly 1.2.5).
 
 Responses use a body-only envelope, `{ "success": true, "data": …, "message": … }`. Errors come
 back as WordPress errors: `{ "code": …, "message": …, "data": { "status": 400 } }`.
@@ -571,15 +575,15 @@ See [Webhooks](/developers/webhooks).
 
 ### Can I edit Ambikly blocks in the block editor?
 
-Yes. All 18 blocks appear in the inserter under **Ambikly**, preview as they will on the front end,
+Yes. All 65 blocks (77 with Pro) appear in the inserter under **Ambikly**, preview as they will on the front end,
 and have their settings in the block sidebar. A **Product part** block, with one variation per
 piece of the product page (title, price, gallery, add to cart, reviews and more), builds a product
 page layout; turn on **Use as the product page** in the page's sidebar to make every product open in
 it.
 
 One block is not the drop-in it looks like: `ambikly/product-grid` is **not** a replacement for
-`[ambikly_shop]`. The shortcode switches to the single-product view when `?ambikly_product=` is
-present; the grid never does. For a full shop with filters, use the **Shop with filters** block.
+`[ambikly_shop]`. The shortcode switches to the single-product view for a product address (or
+`?ambikly_product=` with plain permalinks); the grid never does. For a full shop with filters, use the **Shop with filters** block.
 
 See [Blocks & store pages](/blocks).
 

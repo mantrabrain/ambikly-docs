@@ -1,6 +1,6 @@
 ---
 title: Page builders
-description: Ambikly's native widgets for Elementor, Bricks, Divi 4 and 5 and Beaver Builder. 36 in the free plugin, 46 with Pro add-ons on. The Bricks query loop and dynamic tags, and how to design one page as the product page.
+description: Ambikly's native widgets for Elementor, Bricks, Divi 4 and 5 and Beaver Builder. 36 in the free plugin, 47 with Pro add-ons on. The Bricks query loop and dynamic tags, and how to design one page as the product page.
 prev:
   text: Blocks & store pages
   link: /blocks
@@ -11,12 +11,12 @@ next:
 
 # Page builders
 
-Ambikly 1.2.0 adds native store widgets to four page builders: **Elementor**, **Bricks**, **Divi** (Divi 4 and Divi 5) and **Beaver Builder** (Lite or paid). They come with the free plugin, and you don't install anything extra. Each builder's support loads only when that builder is active.
+Since 1.2.0, Ambikly has native store widgets for four page builders: **Elementor**, **Bricks**, **Divi** (Divi 4 and Divi 5) and **Beaver Builder** (Lite or paid). They come with the free plugin, and you don't install anything extra. Each builder's support loads only when that builder is active.
 
 | | Free plugin | With Ambikly Pro |
 |---|---|---|
-| Store widgets in every builder | **36** | **46**. The 10 extra widgets appear while their add-on is on |
-| Blocks in the block editor | 18, plus the Product part block | 28, plus the Product part block |
+| Store widgets in every builder | **36** | **47**. The 11 extra widgets appear while their add-on is on |
+| Blocks in the block editor | 65 | 77 |
 
 Every builder gets the same widget list, with the same settings and defaults. Every widget draws its output with the same code the storefront uses for the shop, the product page, the cart and the rest. A page looks the same whichever builder you made it in, and a storefront fix reaches every builder at once. The same list also feeds the block editor's blocks (see [Blocks & store pages](/blocks)).
 
@@ -83,13 +83,14 @@ Each part draws one piece of the product page, on its own. Each has one setting,
 | Product review form | The form to write a review |
 | Product related products | The related products row |
 
-## The 10 Pro widgets
+## The 11 Pro widgets
 
 These are added to every builder, and as blocks, while their [Pro add-on](/addons/) is on. Turn an add-on off and its widget leaves the list. A page that still holds that widget shows nothing in its place.
 
 | Widget | Add-on | Its settings |
 |---|---|---|
 | Wishlist | Wishlist | None |
+| Wishlist button | Wishlist | Label (empty says "Wishlist"). A heart with the number of saved items that opens the wishlist, made for a header |
 | Product comparison | Product Compare | None |
 | Recently viewed | Recently Viewed | Products to show, Heading |
 | Recommended products | Frequently Bought Together | Product, Products to show, Heading |

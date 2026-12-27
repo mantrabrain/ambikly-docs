@@ -17,27 +17,15 @@ Read the PayPal warning first — it is the one item on this page that silently 
 
 ## Read this before you enable PayPal
 
-::: warning PayPal runs in sandbox mode until you change the database
-PayPal's `mode` setting defaults to `sandbox`, and **there is no sandbox/live switch anywhere in the Ambikly admin**. Enter live credentials, enable the gateway, and the plugin still sends every transaction to `api-m.sandbox.paypal.com`. Checkout appears to work. Orders are created. No real money ever moves.
+::: warning PayPal starts in Sandbox mode
+PayPal's **Mode** setting defaults to **Sandbox (test payments)**. Enter live credentials and enable the gateway, and PayPal still sends every transaction to its sandbox until you set **Mode** to **Live (real payments)** in PayPal's panel under <span class="screen-path">Ambikly → Settings → Payments</span>. Checkout appears to work and orders are created, but no real money moves. While Mode is Sandbox, PayPal's row says **Test mode**.
 
-The only fix is to set the option directly. With WP-CLI:
-
-```bash
-wp option patch update ambikly_settings_payments paypal mode live
-```
-
-Or in PHP, from a mu-plugin or one-off snippet:
-
-```php
-$payments = get_option( 'ambikly_settings_payments', [] );
-$payments['paypal']['mode'] = 'live';
-update_option( 'ambikly_settings_payments', $payments );
-```
-
-Then verify with a real £1/$1 purchase using a real PayPal account, and confirm the transaction lands in your live PayPal dashboard — not in the sandbox one. If it does not appear there, the flag did not take.
+Then verify with a real $1 purchase using a real PayPal account, and confirm the transaction lands in your live PayPal dashboard, not in the sandbox one.
 :::
 
 If you are not using PayPal, skip that entirely. Stripe reads its own test/live mode from the key prefix you paste in, so it has no equivalent trap.
+
+Also check that [store test mode](/test-mode) is off. While it is on, every gateway uses its test keys whatever its own settings say, and the WordPress toolbar says **Store test mode**.
 
 ## The checklist
 
@@ -71,11 +59,9 @@ Confirm it in System status: `is_ssl` should be `true`.
 
 ## 2. Permalinks
 
-Ambikly registers no rewrite rules, so any permalink structure works — but Plain produces URLs like `/?page_id=42&ambikly_product=blue-mug`, which are ugly, hard to share, and awkward for search engines.
+Plain permalinks produce URLs like `/?page_id=42&ambikly_product=blue-mug`, which are ugly, hard to share, and awkward for search engines.
 
-Set <span class="screen-path">Settings → Permalinks</span> to **Post name** and save. You never need to flush rewrite rules for Ambikly specifically.
-
-Remember that product URLs remain query-string based in the free core — `{shop page}?ambikly_product={slug}` — regardless of this setting. That is expected and is canonicalized properly. See [Store pages](/store-pages).
+Set <span class="screen-path">Settings → Permalinks</span> to **Post name** and save. Products then live at `/product/{slug}/` and categories at `/product-category/{slug}/`, and Ambikly rebuilds its own rewrite rules, so you never need to flush them for Ambikly. Choose the bases before launch under <span class="screen-path">Ambikly → Settings → Permalinks</span>: a later change redirects old links, but your shared links are cleaner if the bases never change. See [Store pages](/store-pages#permalinks).
 
 ## 3. Payment credentials
 
@@ -181,7 +167,7 @@ Open the Ambikly admin and click the **wrench icon in the top-right header** —
 
 | Field | Wanted value |
 |---|---|
-| `plugin.version` | 1.2.0 or newer |
+| `plugin.version` | 1.2.5 or newer |
 | `plugin.db_version` | Equal to `expected_db_version` |
 | `database.missing_tables` | An empty list |
 | `environment.php_version` | 7.4 or newer; 8.1+ preferred |
@@ -220,19 +206,14 @@ A store is the one kind of WordPress site where losing a day of data means losin
 
 ## Things that are not implemented — plan around them
 
-Do not build a launch plan on any of these. Each is verified absent from the current release.
+Do not build a launch plan on any of these. Each is verified absent from Ambikly 1.2.5.
 
 | Expectation | Reality |
 |---|---|
-| A sandbox/live toggle for PayPal | Database only. See the warning at the top |
 | Manual card capture on Stripe | Capture is always automatic |
-| Shipping, cancellation or refund emails | Only four templates exist |
 | Postcode ranges or comma lists in tax rates | Exact match plus `*` only |
 | Coupon restrictions by category | Product include/exclude and email restriction only |
-| Storefront template overrides | Only the three email templates can be overridden; storefront markup is CSS, blocks and filters only |
-| Customers editing their saved addresses | The account Addresses tab is display-only |
-| Importing orders, customers or subscriptions | Products import by CSV; nothing else imports |
-| A working Storage, Roles or Features settings tab | Those three tabs save values that nothing reads |
+| A shipped email with tracking in the free core | The status-change email only; tracking emails come with Pro's [Shipment Tracking](/addons/shipment-tracking) |
 | White-labeling the admin | No white-label option exists |
 
 ## Launch day

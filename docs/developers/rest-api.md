@@ -24,7 +24,7 @@ There are two namespaces.
 | `ambikly/v1` | `https://example.com/wp-json/ambikly/v1` | Free core |
 | `ambikly-pro/v1` | `https://example.com/wp-json/ambikly-pro/v1` | Ambikly Pro, including add-on routes |
 
-In Ambikly 1.2.0 the free core registers **185 routes** under `ambikly/v1`, measured at runtime and not counting the namespace index. Ambikly Pro 1.2.0 registers **141** under `ambikly-pro/v1` when every add-on is on: 10 for add-on and license management, and 131 that belong to add-ons and exist only while their add-on is enabled. That is **326 REST routes** across both namespaces.
+In Ambikly 1.2.5 the free core registers **207 routes** under `ambikly/v1`, measured at runtime and not counting the namespace index. Ambikly Pro 1.2.5 registers **146** under `ambikly-pro/v1` when every add-on is on: 9 for add-on and license management, and 137 that belong to add-ons and exist only while their add-on is enabled. That is **353 REST routes** across both namespaces.
 
 AI agents reach the store through a third address: the MCP server at `/wp-json/ambikly/mcp`, created when the WordPress MCP Adapter plugin is active. Its tools call the `ambikly/v1` routes inside the request. See [AI agents and MCP](/developers/ai-agents).
 

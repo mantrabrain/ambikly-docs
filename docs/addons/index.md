@@ -1,6 +1,6 @@
 ---
 title: "All add-ons"
-description: "Every Ambikly Pro add-on, grouped by what it does. All 41 are included in one license — enable any of them from Ambikly → Add-ons."
+description: "Every Ambikly Pro add-on, grouped by what it does. All 42 are included in one license — enable any of them from Ambikly → Add-ons."
 prev:
   text: "Managing add-ons"
   link: /addons-manage
@@ -11,7 +11,7 @@ next:
 
 # All add-ons
 
-Ambikly Pro ships **41 add-ons**. They are not separate plugins: they live inside Ambikly Pro, run on the same engine and database as the free core, and are switched on one at a time from <span class="screen-path">Ambikly → Add-ons</span>.
+Ambikly Pro ships **42 add-ons**. They are not separate plugins: they live inside Ambikly Pro, run on the same engine and database as the free core, and are switched on one at a time from <span class="screen-path">Ambikly → Add-ons</span>.
 
 One license covers every add-on on this page. See [what Pro adds](/pro) for the difference between the free core and Pro, or [managing add-ons](/addons-manage) for how enabling and disabling behaves.
 
@@ -61,6 +61,7 @@ One license covers every add-on on this page. See [what Pro adds](/pro) for the 
 
 <div class="ak-addon-grid">
 <a class="ak-addon" href="/addons/advanced-shipping"><strong>Advanced Shipping</strong><span>Conditional shipping rates by subtotal, quantity, weight, destination, postcode or contents.</span></a>
+<a class="ak-addon" href="/addons/shippo"><strong>Live Shipping Rates & Labels</strong><span>Live carrier rates at checkout and shipping labels from the order screen, through Shippo.</span></a>
 <a class="ak-addon" href="/addons/multi-vendor"><strong>Multi-vendor</strong><span>Vendor onboarding, per-vendor dashboards, and commission on every sale.</span></a>
 <a class="ak-addon" href="/addons/shipment-tracking"><strong>Shipment Tracking</strong><span>Add tracking numbers to orders, with carrier links and customer notifications.</span></a>
 </div>
@@ -122,6 +123,7 @@ One license covers every add-on on this page. See [what Pro adds](/pro) for the 
 | [Frequently Bought Together](/addons/ai-recommendations) | AI | “Customers who bought this also bought” recommendations, driven by real purchase co-occurrence — no AI model involved. |
 | [Gift Cards](/addons/gift-cards) | Marketing | Sell gift cards, send them to someone else, and let customers redeem them at checkout. |
 | [Integrations](/addons/integrations) | Admin | Paid orders open LMS courses, community spaces and roles; FluentCRM tags, lists and triggers; orders in Fluent Support. |
+| [Live Shipping Rates & Labels](/addons/shippo) | Physical | Live carrier rates at checkout and shipping labels from the order screen, through Shippo. |
 | [Loyalty Points](/addons/loyalty-points) | Marketing | Earn-and-redeem loyalty program: points for orders, sign-ups and reviews, redeemed at checkout. |
 | [Multi-Currency](/addons/multi-currency) | Checkout | Sell in your shoppers' currencies: daily or manual rates, rounding rules, fixed prices and reports in your own currency. |
 | [Multi-vendor](/addons/multi-vendor) | Physical | Vendor onboarding, per-vendor dashboards, and commission on every sale. |

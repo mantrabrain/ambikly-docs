@@ -60,18 +60,20 @@ at `/shop/`), the Plugins and Dashboard screens say so, and the store checks und
 <span class="screen-path">Ambikly → Tools</span> name the page and how to fix it — usually giving
 your page a new slug, or deactivating the other plugin once you have moved across.
 
-Also check what is on the page. `[ambikly_shop]` switches to the single-product view when
-`?ambikly_product=` is present; the `ambikly/product-grid` block never does. Replacing the
+Also check what is on the page. `[ambikly_shop]` switches to the single-product view for a product
+address; the `ambikly/product-grid` block never does. Replacing the
 shortcode with that block breaks every product URL on the site.
 
 See [Store pages](/store-pages) and [Shortcodes](/shortcodes).
 
 ### Product links go to a 404
 
-Product URLs are query-string based: `{shop page}?ambikly_product={slug}`. There is no pretty
-permalink rewrite in the free core. A 404 means the shop page slug in the link no longer resolves —
-check that page still exists and is published, and link to the shop page rather than hard-coding
-product URLs.
+With pretty permalinks, a product is at `/product/{slug}/` (or the base set under
+<span class="screen-path">Ambikly → Settings → Permalinks</span>). An address for a product that does
+not exist, or is not published, is a real 404. Check the product's slug and status. Links under a
+base you changed redirect to the new one, so an old link 404s only when the product itself is gone.
+With Plain permalinks, a product is the shop page with `?ambikly_product={slug}`, so a 404 there
+means the shop page no longer resolves. See [Store pages](/store-pages#product-and-category-addresses).
 
 If you chose a **Product page layout** under <span class="screen-path">Settings → Products &
 inventory</span>, product links point at that page instead, and old shop links are redirected to
@@ -126,7 +128,9 @@ See [REST API](/developers/rest-api).
 ### A gateway takes no real money
 
 Each online gateway has its own test or sandbox mode, set on its own card under
-<span class="screen-path">Ambikly → Settings → Payments</span>. There is no store-wide test mode.
+<span class="screen-path">Ambikly → Settings → Payments</span>. First check that
+[store test mode](/test-mode) is off: while it is on, every gateway uses its test keys, and the
+WordPress toolbar says **Store test mode**.
 PayPal's card has a **Mode** field, **Sandbox (test payments)** or **Live (real payments)**; the
 card's badge reads **Test mode: no real money moves** or **Live mode: real payments**.
 

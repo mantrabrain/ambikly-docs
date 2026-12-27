@@ -22,9 +22,9 @@ The tables are created by two classes with separate responsibilities and separat
 | Owner | File | Version constant | Owns |
 |---|---|---|---|
 | `Ambikly\Database\Install` | `src/Database/Install.php` | `Install::DB_VERSION = '1.2.1'` | The 10 product and category tables — the original schema |
-| `Ambikly\Database\Schema` | `src/Database/Schema.php` | `Schema::DB_VERSION = '2.24.0'` | The 47 tables added since — orders, customers, carts, jobs, stock history and the rest. 46 are `CREATE TABLE` statements in `Schema` itself; the 47th, `ambikly_audit_log`, is created by `Services\AuditLog::install()`, which `Schema::migrate()` calls |
+| `Ambikly\Database\Schema` | `src/Database/Schema.php` | `Schema::DB_VERSION = '2.26.0'` | The 48 tables added since — orders, customers, carts, jobs, stock history, stock alerts and the rest. 47 are `CREATE TABLE` statements in `Schema` itself; the 48th, `ambikly_audit_log`, is created by `Services\AuditLog::install()`, which `Schema::migrate()` calls |
 
-That is **57 tables** in the free core, as of Ambikly 1.2.0. `Install` is the older of the two and keeps the product-side tables it has always owned; everything added after the first release went into `Schema`. Pro add-ons create 23 more tables of their own — see [Add-on tables](#add-on-tables).
+That is **58 tables** in the free core, as of Ambikly 1.2.5. `Install` is the older of the two and keeps the product-side tables it has always owned; everything added after the first release went into `Schema`. Pro add-ons create 23 more tables of their own — see [Add-on tables](#add-on-tables).
 
 ## Tables owned by `Install`
 
@@ -83,6 +83,7 @@ The product catalog and its supporting structures.
 
 | Table | Purpose | Key columns |
 |---|---|---|
+| `ambikly_stock_alerts` | Back-in-stock alerts (2.26.0): a shopper who asked to be emailed when a sold-out product, or one variation of it, is back. One row per address, product and variation. The secret in the confirm and unsubscribe links is never stored, only its SHA-256 | `id`, `product_id`, `variation_id` (0 for the product itself), `email`, `customer_id`, `status` (`pending` until a guest clicks the confirm link, `active`, `sent`, `unsubscribed`), `token_hash`, `locale` (the email goes out in the shopper's language), `created_at`, `confirmed_at`, `notified_at`. UNIQUE (`email`, `product_id`, `variation_id`) |
 | `ambikly_stock_history` | One row per stock change of a product or variation: who or what changed it, by how much, and why. Kept 365 days by default and pruned daily by the `ambikly_prune_stock_history` event | `id`, `product_id`, `variation_id` (0 for the product itself), `source` (`order_placed`, `order_cancelled`, `order_refunded`, `refund_restock`, `order_edited`, `product_editor`, `product_created`, WP-CLI and others), `quantity_before` (NULL when the row was not counted before), `quantity_after`, `delta`, `order_id`, `user_id`, `note`, `created_at` |
 
 ### Discounts and pricing
@@ -168,7 +169,7 @@ Saved list views (the filter sets staff save on the Orders and Customers lists) 
 
 ### Add-on tables
 
-Pro add-ons create tables of their own with `dbDelta()` when they are enabled. Those are outside the 57 counted above. Ambikly Pro 1.2.0 ships 23:
+Pro add-ons create tables of their own with `dbDelta()` when they are enabled. Those are outside the 58 counted above. Ambikly Pro 1.2.5 ships 23:
 
 | Add-on | Tables |
 |---|---|
@@ -190,6 +191,8 @@ Pro add-ons create tables of their own with `dbDelta()` when they are enabled. T
 | Shipment Tracking | `ambikly_shipments` |
 | Store Credit Wallet | `ambikly_store_credit` |
 
+Live Shipping Rates & Labels creates no table: each label it buys is kept in the order's `meta` column under `shippo_labels`, with its carrier, service, tracking number, cost, the provider and mode it was bought in, and its state.
+
 Several Pro features — subscriptions, gift cards, wishlists, dynamic pricing, order bumps, bundles — store their data in core tables listed above (marked <span class="pro-pill">PRO</span>), which the free core creates whether or not Pro is installed.
 
 ## Migrations
@@ -199,7 +202,7 @@ Several Pro features — subscriptions, gift cards, wishlists, dynamic pricing, 
 `Schema::migrate()` does four things in order:
 
 1. Runs every `CREATE TABLE` statement through `dbDelta()`. `dbDelta` creates a missing table and adds missing columns to an existing one, so the statements are also the migration.
-2. Runs explicit passes for changes `dbDelta` cannot make — `extendProductsTable()`, `extendOrderItemsTable()`, `extendOrdersTable()`, `extendCartsTable()` and `extendPricingPlansTable()` add columns and indexes (one of them drops the obsolete `order_code` column, which `dbDelta` would never remove on its own), and `linkProductAttributesToLibrary()` links product attributes to the shared attribute library.
+2. Runs explicit passes for changes `dbDelta` cannot make — `extendProductsTable()` (which also adds the products' `created_at` index in 2.25.0, so the admin list reads newest first without sorting the whole table), `extendOrderItemsTable()`, `extendOrdersTable()`, `extendCartsTable()` and `extendPricingPlansTable()` add columns and indexes (one of them drops the obsolete `order_code` column, which `dbDelta` would never remove on its own), and `linkProductAttributesToLibrary()` links product attributes to the shared attribute library.
 3. Creates the audit log table through `AuditLog::install()`.
 4. Writes `Schema::DB_VERSION` into the `ambikly_db_version` option, then seeds default settings (`Defaults::seed()`).
 
@@ -216,9 +219,9 @@ Several Pro features — subscriptions, gift cards, wishlists, dynamic pricing, 
 
 ### The shared version option
 
-Both owners read and write the **same** option, `ambikly_db_version`, from different version numbers — `Install` writes `1.2.1`, `Schema` writes `2.24.0`.
+Both owners read and write the **same** option, `ambikly_db_version`, from different version numbers — `Install` writes `1.2.1`, `Schema` writes `2.26.0`.
 
-Because `Schema`'s number is the higher of the two and runs after activation, the option normally holds `2.24.0`, which is greater than `1.2.1`. `Install::create_tables()` never lowers the option: it writes `1.2.1` only when the stored value is below that. `Install::maybe_create_tables()` therefore sees a version that is already ahead of its own and **never fires again** on a site that has run `Schema::migrate()` even once.
+Because `Schema`'s number is the higher of the two and runs after activation, the option normally holds `2.26.0`, which is greater than `1.2.1`. `Install::create_tables()` never lowers the option: it writes `1.2.1` only when the stored value is below that. `Install::maybe_create_tables()` therefore sees a version that is already ahead of its own and **never fires again** on a site that has run `Schema::migrate()` even once.
 
 The consequences you need to know:
 
@@ -273,7 +276,7 @@ When the option is truthy, uninstall removes:
 
 | Removed | How |
 |---|---|
-| All 57 tables | `Install::drop_tables()` and `Schema::drop_all()`, the two authoritative lists |
+| All 58 tables | `Install::drop_tables()` and `Schema::drop_all()`, the two authoritative lists |
 | The Store Manager and Support Agent roles, and every custom store role | `Capabilities::removeRoles()` and `StoreRoles::removeAll()` |
 | Every `ambikly_%` option | Direct query against `wp_options`, then `delete_option()` on each |
 | Every `_transient_ambikly_%` transient | Same approach |
@@ -285,7 +288,7 @@ On multisite the routine runs once per site, and each site's own opt-in decides 
 Roles are removed on uninstall rather than on deactivation, so a temporary deactivation does not strip Store Manager assignments from your staff accounts.
 
 ::: warning Pro add-on tables go with Ambikly Pro's own uninstall
-Deleting Ambikly Pro with the same opt-in on drops every `{prefix}ambikly_*` table the free core does not own — so the 23 add-on tables, and any table a third-party add-on created with the `ambikly_` prefix — plus the `ambikly_pro_*` options. The free core's 57 tables are never touched by Pro. If the free core was deleted first, it leaves the `ambikly_pro_remove_data_on_uninstall` note so a later Pro delete still honors the opt-in. `Addon::uninstall()` itself is not called by `AddonManager`.
+Deleting Ambikly Pro with the same opt-in on drops every `{prefix}ambikly_*` table the free core does not own — so the 23 add-on tables, and any table a third-party add-on created with the `ambikly_` prefix — plus the `ambikly_pro_*` options. The free core's 58 tables are never touched by Pro. If the free core was deleted first, it leaves the `ambikly_pro_remove_data_on_uninstall` note so a later Pro delete still honors the opt-in. `Addon::uninstall()` itself is not called by `AddonManager`.
 :::
 
 ## Querying Ambikly data

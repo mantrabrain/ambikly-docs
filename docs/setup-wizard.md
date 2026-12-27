@@ -5,8 +5,8 @@ prev:
   text: Installation
   link: /installation
 next:
-  text: Store pages
-  link: /store-pages
+  text: Demo store
+  link: /demo-store
 ---
 
 # Setup wizard

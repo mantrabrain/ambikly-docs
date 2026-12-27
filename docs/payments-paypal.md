@@ -88,6 +88,31 @@ You do not register this anywhere — Ambikly sets it on each PayPal order as th
 
 If the buyer cancels on PayPal's page, they are returned to your cart page. Their cart is still there. PayPal sends no event for a cancellation, so the order stays `pending` for now. An hourly check fails PayPal orders that are still unpaid after 24 hours and puts their stock back.
 
+## Express buttons: PayPal, Pay Later and Venmo
+
+Since Ambikly 1.2.3, PayPal can draw express buttons beside Apple Pay, Google Pay and Link, in the same places: "Shoppers pay in PayPal's own window without filling in the checkout form; the delivery address and the shipping choice come from PayPal and are priced by your shipping and tax rules." Set them up in the PayPal panel under **Express buttons: PayPal, Pay Later and Venmo**.
+
+| Setting | Options | Default |
+|---|---|---|
+| Places | **Product page (buy that product now)**, **Cart page**, **Mini cart**, **Top of checkout** | All but the mini cart |
+| Funding | **Pay Later (pay in installments, where PayPal offers it)**, **Venmo (US shoppers, where PayPal offers it)** | Both on |
+| **Button words** | **PayPal** logo only, **PayPal Checkout**, **PayPal Buy Now**, **Pay with PayPal** | Logo only |
+| **Button color** | **Gold**, **Blue**, **Silver**, **White**, **Black** | Gold |
+| **Button shape** | **Rounded corners**, **Pill**, **Square corners** | Rounded corners |
+| **Button height** | 40 to 55 px | 48 px |
+
+Use the same height as the Apple Pay and Google Pay buttons when both are on, so they line up as one group. Each button shows only where PayPal offers it to the buyer.
+
+How they work:
+
+- A press creates the PayPal order on the server from a copy of the cart, so nothing the buyer does in PayPal's window changes their cart until they pay. As they pick an address and a delivery option there, the store prices the cart with its own shipping and tax rules and updates the PayPal order.
+- Once they approve, the order is placed through the same checks as checkout (stock, coupon limits, the store's rules, add-ons, emails and webhooks) and captured.
+- The buttons are hidden when PayPal does not take the store's currency, when checkout requires something PayPal does not hand over (a company, a phone number or a custom field; the settings name it), when guests cannot check out, in catalog mode, and when there is nothing to pay. A subscription shows the PayPal button alone, and only once PayPal has approved the account for saving PayPal accounts, since renewals are charged to the saved one.
+
+## Sandbox app for store test mode
+
+Under **Sandbox app for test mode**, enter a **Sandbox client ID** and **Sandbox client secret**. They are used instead of the main app while [store test mode](/test-mode) is on, and are not needed when **Mode** is already Sandbox. An order is always refunded through the mode it was placed in.
+
 ## The webhook
 
 The webhook handles events that arrive without a browser: refunds issued from PayPal's own dashboard, declines, reversals, disputes, captures that complete later, and saved PayPal accounts for subscriptions.

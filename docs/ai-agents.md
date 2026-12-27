@@ -11,7 +11,7 @@ next:
 
 # AI agents & MCP
 
-Ambikly 1.2.0 gives AI agents **32 abilities** on WordPress's Abilities API. They cover looking up and changing products, stock, orders, customers, coupons, reviews and sales figures. With the official **WordPress MCP adapter** plugin installed, any MCP client (Claude, ChatGPT, Cursor and others) can use them as tools. You can ask an agent "which products are low on stock?", "mark order 1042 completed with a note" or "how did last month compare?" and it does the work in your store.
+Ambikly gives AI agents **32 abilities** on WordPress's Abilities API. They cover looking up and changing products, stock, orders, customers, coupons, reviews and sales figures. With the official **WordPress MCP adapter** plugin installed, any MCP client (Claude, ChatGPT, Cursor and others) can use them as tools. You can ask an agent "which products are low on stock?", "mark order 1042 completed with a note" or "how did last month compare?" and it does the work in your store.
 
 The abilities are in the free plugin. They need **WordPress 6.9 or later**, which is when WordPress added the Abilities API. On older WordPress, none of this runs and the rest of the store is unaffected.
 

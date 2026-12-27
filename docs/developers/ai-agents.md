@@ -11,7 +11,7 @@ next:
 
 # AI agents and MCP
 
-Ambikly 1.2.0 registers 32 store **abilities** on the WordPress Abilities API. With the official WordPress MCP Adapter plugin installed, they become MCP tools that Claude, ChatGPT, Cursor and other MCP clients can call. An agent can look up products, orders, customers, coupons, reviews and sales figures. It can also create and update products and coupons, move an order along, write notes and refund an order.
+Ambikly 1.2.5 registers 32 store **abilities** on the WordPress Abilities API. With the official WordPress MCP Adapter plugin installed, they become MCP tools that Claude, ChatGPT, Cursor and other MCP clients can call. An agent can look up products, orders, customers, coupons, reviews and sales figures. It can also create and update products and coupons, move an order along, write notes and refund an order.
 
 The code is in `src/AI/Abilities.php` in the free core.
 

@@ -5,8 +5,8 @@ prev:
   text: "Gift Cards"
   link: /addons/gift-cards
 next:
-  text: "Loyalty Points"
-  link: /addons/loyalty-points
+  text: "Live Shipping Rates & Labels"
+  link: /addons/shippo
 ---
 
 # Integrations <span class="pro-pill">PRO</span>
@@ -165,6 +165,6 @@ Switch the add-on off from <span class="screen-path">Ambikly → Add-ons</span>.
 
 <div class="pro-callout">
   <div class="pro-callout__head"><span class="pro-callout__badge">PRO</span><span class="pro-callout__title">Integrations is part of Ambikly Pro</span></div>
-  <p class="pro-callout__desc">One license covers all 41 add-ons — $99 a year or $199 once for one site, or $249 a year or $599 once for up to 10 sites with Agency. Nothing here is sold separately.</p>
+  <p class="pro-callout__desc">One license covers all 42 add-ons — $99 a year or $199 once for one site, or $249 a year or $599 once for up to 10 sites with Agency. Nothing here is sold separately.</p>
   <a class="pro-callout__cta" href="https://ambikly.com/pricing/">See pricing →</a>
 </div>

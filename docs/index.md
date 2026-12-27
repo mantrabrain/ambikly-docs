@@ -18,7 +18,7 @@ next:
   </div>
 </div>
 
-This site documents Ambikly 1.2.0 and Ambikly Pro 1.2.0. Every page is written against the plugin source, so where a feature is incomplete or has no admin screen, the page says so.
+This site documents Ambikly 1.2.5 and Ambikly Pro 1.2.5. Every page is written against the plugin source, so where a feature is incomplete or has no admin screen, the page says so.
 
 ## What Ambikly is
 
@@ -28,8 +28,9 @@ Ambikly is a standalone eCommerce plugin. It does not extend or require another 
 - A storefront: shop listing, product page, cart, checkout, order-received page, and a customer account area.
 - Orders with line items, notes, status workflow, refunds, invoices and packing slips.
 - 13 payment methods in the core: eight online gateways (Stripe, PayPal, Mollie, Razorpay, Paystack, Mercado Pago, Flutterwave and SSLCommerz), Cash on Delivery, Bank Transfer, Check, Net Terms ("Bill my company", for B2B companies) and a staff-only Manual payment for orders entered in the admin.
-- Shipping zones and methods, tax rates by country and state, and coupons.
-- Transactional emails, outgoing webhooks, CSV import and export, and a REST API with 185 routes (326 with Ambikly Pro).
+- Shipping zones and methods, pickup locations, tax rates by country and state, and coupons.
+- Apple Pay, Google Pay, Link and PayPal express buttons, back-in-stock alerts, a store-wide test mode, and a one-click demo store.
+- Transactional emails, outgoing webhooks, CSV import and export, and a REST API with 207 routes (353 with Ambikly Pro).
 
 Two things shape how Ambikly is built:
 
@@ -44,9 +45,9 @@ Two things shape how Ambikly is built:
 <a class="ak-card" href="/products"><span class="ak-card__icon">📦</span><h3>Products</h3><p>Every field in the product editor, for physical, variable and digital products.</p><span class="ak-card__cta">Read more →</span></a>
 <a class="ak-card" href="/payments"><span class="ak-card__icon">💳</span><h3>Payments</h3><p>The 13 built-in payment methods, what each one needs, and how to test them.</p><span class="ak-card__cta">Read more →</span></a>
 <a class="ak-card" href="/orders"><span class="ak-card__icon">🧾</span><h3>Orders</h3><p>The order list, the order screen, statuses, notes, refunds and invoices.</p><span class="ak-card__cta">Read more →</span></a>
-<a class="ak-card" href="/blocks"><span class="ak-card__icon">🧱</span><h3>Blocks & store pages</h3><p>The 18 blocks and 9 shortcodes that render the storefront.</p><span class="ak-card__cta">Read more →</span></a>
+<a class="ak-card" href="/blocks"><span class="ak-card__icon">🧱</span><h3>Blocks & store pages</h3><p>The 65 blocks and 9 shortcodes that render the storefront.</p><span class="ak-card__cta">Read more →</span></a>
 <a class="ak-card" href="/settings"><span class="ak-card__icon">⚙️</span><h3>Settings</h3><p>Every settings tab, field by field — including the ones that do nothing yet.</p><span class="ak-card__cta">Read more →</span></a>
-<a class="ak-card" href="/addons/"><span class="ak-card__icon">🧩</span><h3>Add-ons catalog</h3><p>All 41 Pro add-ons, what each one does, and how to turn it on.</p><span class="ak-card__cta">Read more →</span></a>
+<a class="ak-card" href="/addons/"><span class="ak-card__icon">🧩</span><h3>Add-ons catalog</h3><p>All 42 Pro add-ons, what each one does, and how to turn it on.</p><span class="ak-card__cta">Read more →</span></a>
 <a class="ak-card" href="/developers/"><span class="ak-card__icon">🛠️</span><h3>Developers</h3><p>REST API, hooks, webhooks, WP-CLI, the database schema and the addon SDK.</p><span class="ak-card__cta">Read more →</span></a>
 <a class="ak-card" href="/troubleshooting"><span class="ak-card__icon">🩺</span><h3>Troubleshooting</h3><p>What to check when the storefront, checkout or emails misbehave.</p><span class="ak-card__cta">Read more →</span></a>
 </div>
@@ -60,7 +61,7 @@ Ambikly is not a custom post type layered onto WordPress. Knowing where things a
 | Products, orders, customers, coupons | Ambikly's own database tables, not `wp_posts` |
 | The admin | One menu item that opens a full-screen React app with its own sidebar |
 | The storefront | Five ordinary WordPress pages, each holding one shortcode |
-| Product pages | The shop page plus `?ambikly_product={slug}` — or a product layout page you design yourself (see [Page builders](/page-builders)) |
+| Product pages | `/product/{slug}/` with pretty permalinks, drawn by the shop page or a product layout page you design yourself (see [Page builders](/page-builders)) |
 | Settings | Options named `ambikly_settings_*` |
 | Background work | A database-backed job queue that ticks every minute |
 

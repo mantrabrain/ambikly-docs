@@ -1,6 +1,6 @@
 ---
 title: Settings reference
-description: Every screen under Ambikly → Settings in Ambikly 1.2.0, in its four groups (Store, Money, Operations, Developer), with the fields on each and where each one is documented in depth.
+description: Every screen under Ambikly → Settings in Ambikly 1.2.5, in its four groups (Store, Money, Operations, Developer), with the fields on each and where each one is documented in depth.
 prev:
   text: Themes & template overrides
   link: /themes
@@ -11,16 +11,16 @@ next:
 
 # Settings reference
 
-Everything under <span class="screen-path">Ambikly → Settings</span> in Ambikly 1.2.0. Settings is one list of screens in four groups. On a wide screen the list sits on the left. On a phone or tablet it is a single menu at the top, with the groups as headings.
+Everything under <span class="screen-path">Ambikly → Settings</span> in Ambikly 1.2.5. Settings is one list of screens in four groups. On a wide screen the list sits on the left. On a phone or tablet it is a single menu at the top, with the groups as headings.
 
 | Group | Screens |
 |---|---|
-| **Store** | [Store details](#store-details), [Checkout](#checkout), [Products & inventory](#products-inventory), [Storefront appearance](#storefront-appearance) |
+| **Store** | [Store details](#store-details), [Checkout](#checkout), [Products & inventory](#products-inventory), [Storefront appearance](#storefront-appearance), [Permalinks](#permalinks) |
 | **Money** | [Payments](#payments), [Tax & duties](#tax-duties), [Invoices & packing slips](#invoices-packing-slips) |
 | **Operations** | [Shipping](#shipping), [Emails & notifications](#emails-notifications), [Team & roles](#team-roles) |
 | **Developer** | [Webhooks](#webhooks), [Audit log](#audit-log), [Advanced](#advanced), [License](#license) |
 
-Payments, Team & roles, Audit log and Advanced are shown to administrators only. Staff with a [custom role](/roles) see only the screens their role reaches.
+Payments, Permalinks, Team & roles, Audit log and Advanced are shown to administrators only. Staff with a [custom role](/roles) see only the screens their role reaches.
 
 ::: tip What moved in 1.2.0
 The old **Store details** screen is now three screens: **Store details**, **Checkout**, and **Products & inventory**. The settings that used to sit at the bottom of the Settings sidebar (Emails, Webhooks, Audit log, License) now open inside the same frame, so the whole list stays in view.
@@ -57,6 +57,7 @@ What happens after a shopper adds to cart, who may check out, and the policies c
 |---|---|
 | **Cart and checkout** | **After adding to cart**: *Stay on the page and show a notice* (the default) or *Go to the cart page*. See [After adding to cart](/store-pages#after-adding-to-cart). **Enable guest checkout**. **Enable coupons**. |
 | **Checkout fields** | Every built-in checkout field, each set to Required, Optional or Hidden, in an order you can change. Fields an order cannot do without (the email, and the address when the cart ships) stay required, and the server enforces the same rules when the order is placed. Ambikly Pro's Checkout Field Editor adds custom fields to the same list. |
+| **Address suggestions** | With your own Google Places API key, checkout and My account → Addresses suggest the address as the street is typed and fill in the street, city, state and postcode. Keyboard and screen-reader friendly. Other providers can be added with the `ambikly_address_autocomplete_providers` filter. |
 | **Policies** | **Terms and conditions**, **Privacy policy** and **Refund and returns policy** pages (published pages only), **Ask shoppers to accept the terms** (a required checkbox above Place order; the order notes when it was accepted), **Show the privacy notice at checkout**. |
 
 ### Products & inventory
@@ -69,7 +70,7 @@ How the catalog is shown, reviews, and how stock is tracked, held and kept.
 | **Shop page** | **Shop filters**: *Left sidebar* (the default) or *Above the products*. On phones the filters always open from a Filters button. See [Shop filters](/store-pages#shop-filters). |
 | **Product page** | **Product page layout**: *The store's own product page*, or a page you designed with the Ambikly Product blocks or page-builder widgets, which every product then opens in. Has **Edit this layout page** and **Create a layout page** links. See [Page builders](/page-builders#design-one-page-as-the-product-page). |
 | **Reviews** | **Enable product reviews**. See [Reviews](/reviews). |
-| **Inventory** | **Track stock on new products**, **Low stock threshold**, **Out-of-stock products in the shop** (show them marked out of stock, or hide them), **Keep stock history for** (days; 365 by default, 30 to 3650), **Hold stock for unpaid orders** with **Minutes to hold** and **Also cancel unpaid orders paid by** (offline methods, off by default). See [Inventory & stock](/inventory). |
+| **Inventory** | **Track stock on new products**, **Low stock threshold**, **Out-of-stock products in the shop** (show them marked out of stock, or hide them), **Keep stock history for** (days; 365 by default, 30 to 3650), **Back-in-stock alerts** (on by default; see [Back-in-stock alerts](/stock-alerts)), **Hold stock for unpaid orders** with **Minutes to hold** and **Also cancel unpaid orders paid by** (offline methods, off by default). See [Inventory & stock](/inventory). |
 
 The low-stock and out-of-stock emails to you are on the Emails & notifications screen, which this section links to.
 
@@ -86,13 +87,17 @@ Colors, type and corners of the shop, cart and checkout.
 
 A **Preview** shows the result, and **Reset to default** puts the store's own look back. A page-builder widget can override the colors for that widget alone (see [Page builders](/page-builders#where-to-find-them)).
 
+### Permalinks
+
+Administrators only. "The web addresses of your products, and of the shop filtered by a category, tag or brand." The **Product base**, **Product category base**, **Product tag base** and **Brand base** (by default `product`, `product-category`, `product-tag` and `brand`), each with an example address. It saves by itself, checks for clashes first, and redirects links under an old base to the new one. The same four fields are in the **Ambikly store** section of the WordPress Settings → Permalinks screen. See [Store pages](/store-pages#changing-the-bases).
+
 ## Money
 
 ### Payments
 
 Administrators only. The free plugin has 13 payment methods built in: Stripe, PayPal, Mollie, Razorpay, Paystack, Mercado Pago, Flutterwave and SSLCommerz, plus offline methods such as Cash on Delivery, Bank Transfer and Check. Ambikly Pro adds Square, Authorize.Net, Paddle and Airwallex. Each method is set up and saved on its own, and the title and description you give a method are what the shopper sees at checkout.
 
-Credentials, test and live keys, and webhooks for each method are documented on [Payments](/payments) and the pages under it.
+Credentials, test and live keys, express buttons and webhooks for each method are documented on [Payments](/payments) and the pages under it. The **Store test mode** switch puts every method on its test keys at once; see [Store test mode](/test-mode).
 
 ### Tax & duties
 
@@ -123,10 +128,11 @@ See [Invoices & packing slips](/invoices). Your theme can override the invoice a
 
 Where you deliver and what each delivery method costs. A customer is offered the methods of the first zone that covers their address.
 
-- **Shipping zones**, each with its **Regions covered** (countries, optionally narrowed by a state code) and **Flat rate**, **Free shipping** and **Local pickup** methods, and **shipping classes** whose extra cost a flat rate can add.
+- **Shipping zones**, each with its **Regions covered** (countries, optionally narrowed by a state code) and **Flat rate**, **Free shipping** and **Local pickup** methods (plus any method type an add-on registers, such as Pro's live Shippo rates), and **shipping classes** whose extra cost a flat rate can add.
+- **Pickup locations**: the places shoppers can collect an order, each with an address, opening hours, instructions and an on/off switch. See [Pickup locations](/shipping#pickup-locations).
 - **Packaging**: the boxes you ship in (name, inside length, width and height, empty weight and the most it may carry), and a default box for orders whose products name none. Choose a box on a product or a variant under its Shipping card.
 
-See [Shipping](/shipping). Rules by cart total, weight, destination or product, and tracking numbers, come with Pro's Advanced Shipping and Shipment Tracking add-ons.
+See [Shipping](/shipping). Rules by cart total, weight, destination or product, live carrier rates and labels, and tracking numbers come with Pro's Advanced Shipping, [Live Shipping Rates & Labels](/shipping-labels) and Shipment Tracking add-ons.
 
 ### Emails & notifications
 

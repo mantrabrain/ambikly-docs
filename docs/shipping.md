@@ -1,12 +1,12 @@
 ---
 title: Shipping
-description: Ambikly shipping zones, regions, the three method types, shipping classes and packaging presets — how a zone is matched to an address and how each method's cost is computed.
+description: Ambikly shipping zones, regions, the method types (including add-on live rates), pickup locations, shipping classes and packaging presets, and how each method's cost is computed.
 prev:
   text: Offline payment methods
   link: /payments-offline
 next:
-  text: Tax
-  link: /tax
+  text: Live rates & labels (Shippo)
+  link: /shipping-labels
 ---
 
 # Shipping
@@ -15,9 +15,9 @@ Ambikly calculates shipping from zones. A zone covers a set of regions and holds
 
 ## Where shipping lives
 
-Everything is on one screen: <span class="screen-path">Ambikly → Settings → Shipping</span>, in the Operations group. It holds three cards: **Shipping zones**, **Shipping classes** and **Packaging**.
+Everything is on one screen: <span class="screen-path">Ambikly → Settings → Shipping</span>, in the Operations group. It holds the **Shipping zones**, **Shipping classes**, **Packaging** and **Pickup locations** cards.
 
-The free core matches zones by **country and state** only. There are no postcode-based zones, and no weight-based rates: the three method types below charge by a fixed cost, a per-item amount and shipping classes. Rate rules by cart total, weight, destination or products come with [Advanced Shipping](/addons/advanced-shipping) in Ambikly Pro.
+The free core matches zones by **country and state** only. There are no postcode-based zones, and no weight-based rates: the three built-in method types below charge by a fixed cost, a per-item amount and shipping classes. Rate rules by cart total, weight, destination or products come with [Advanced Shipping](/addons/advanced-shipping) in Ambikly Pro, and real-time carrier rates with [Live Shipping Rates & Labels](/shipping-labels).
 
 ## What a fresh install starts with
 
@@ -64,17 +64,23 @@ A zone with no regions matches no address, and the screen says so.
 
 Deleting a zone removes every shipping method under it. Orders already placed are not affected — an order stores its shipping method title as text, not a reference.
 
-## The three method types
+## The method types
 
-Add a method from the buttons inside an expanded zone: **+ Flat rate**, **+ Free shipping**, **+ Local pickup**.
+Add a method from the buttons inside an expanded zone: **+ Flat rate**, **+ Free shipping**, **+ Local pickup**, plus a button for each method type an add-on registers (for example **+ Live rates (Shippo)** with Ambikly Pro's Live Shipping Rates & Labels on).
 
 | Method | ID | Cost formula |
 |---|---|---|
 | Flat rate | `flat_rate` | `Cost + (per item × total units in the cart) + shipping class costs` |
 | Free shipping | `free_shipping` | Always 0, but hidden entirely when the cart is below the method's minimum order |
-| Local pickup | `local_pickup` | `Cost` |
+| Local pickup | `local_pickup` | `Cost`, offered once per enabled [pickup location](#pickup-locations) |
 
-Any method whose type is not recognized falls through to the flat-rate formula.
+A method that costs nothing reads **Free** at checkout. Checkout starts on the cheapest delivery method, not on a free Local pickup.
+
+### Methods from add-ons
+
+Since Ambikly 1.2.4 an add-on can register a method type of its own through the `ambikly_shipping_method_types` filter. Once added to a zone, the add-on prices it at checkout: it can offer nothing (the zone's other methods stay), one rate, or several rates, each with its own title and an optional line under it, such as a delivery estimate. The estimate shows on its own line under the rate at checkout. Each rate's key is the method key plus the rate, such as `shippo_live:12@usps_priority`, so the cart re-checks it like any other method.
+
+A zone's method whose add-on is switched off is not offered at all. It never falls back to a flat rate. The developer side is in [Hooks & filters](/developers/hooks).
 
 ### The fields you can edit
 
@@ -82,7 +88,7 @@ Each method in a zone's **Shipping methods** list has these fields. A change sav
 
 | Field | Applies to | Notes |
 |---|---|---|
-| Method | All | Flat rate, Free shipping or Local pickup — set when you add the method and not changeable afterwards |
+| Method | All | Flat rate, Free shipping, Local pickup or an add-on's type. Set when you add the method and not changeable afterwards |
 | Title at checkout | All | What the customer sees at checkout |
 | Cost | Flat rate, Local pickup | The base cost. Cannot be negative |
 | Plus per item | Flat rate | Added for every item in the cart |
@@ -94,6 +100,20 @@ Each method in a zone's **Shipping methods** list has these fields. A change sav
 Removing a method takes it out of checkout immediately. You can re-add it later; it gets a new ID, so any cart holding the old selection will be told to choose again.
 
 One value still has no field: a method's `tax_status`, which defaults to `taxable`. Set it to `none` through the REST API to keep a method's cost out of the tax base.
+
+## Pickup locations
+
+Since Ambikly 1.2.2 you can list several places to collect an order, under <span class="screen-path">Ambikly → Settings → Shipping → Pickup locations</span>: "Where shoppers can collect an order they choose Local pickup for, with opening hours and instructions."
+
+Each location has a **Name**, an **Address** (the country decides the tax of an order picked up there), **Opening hours**, **Pickup instructions** ("Shown at checkout and on the receipt") and an **Offer at checkout** switch. Off keeps the location for later without offering it. Up to 50 locations.
+
+- **At checkout** a Local pickup method is offered once per location that is on, as its own choice ("Local pickup: Downtown store"), with the address, hours and instructions under it. Checkout then asks for a billing address instead of a delivery address.
+- **Tax** for a pickup order is worked out at the chosen location's address.
+- **The order keeps a copy** of the location it was placed for. The thank-you page, My account, the emails, the invoice, the packing slip and the admin order screen say "Pickup location" with its address, and a later edit to the location does not change what an old order says.
+- **Until you save a list**, the store's address from Store details is the one place to pick up, and checkout offers Local pickup as one choice, "Pick up at" that address. Local pickup without a location list is taxed by the store's address.
+- The screen warns when checkout would offer Local pickup with no address: every location off, and no store address.
+
+To stop offering pickup altogether, remove the Local pickup method from the shipping zone.
 
 ## Shipping classes
 
@@ -184,7 +204,7 @@ A flat rate with a cost of $5.00, **Plus per item** of $2.00 and a "Heavy" class
 
 ### Local pickup
 
-A local pickup method priced at $0.00 gives the customer a no-charge collection option. Priced at, say, $3.00, it becomes a handling fee. Its cost never varies with cart size.
+A local pickup method priced at $0.00 gives the customer a no-charge collection option, shown as **Free**. Priced at, say, $3.00, it becomes a handling fee. Its cost never varies with cart size.
 
 ## Shipping and tax
 
@@ -207,7 +227,7 @@ Whether shipping is taxed depends on the **shipping method's** own tax status, n
 | POST | `/shipping/quote` | What shipping would cost for a set of lines sent to an address (the New order screen uses it) |
 | POST | `/checkout/shipping` | Public: methods and costs for an address |
 
-Reading zones, methods, classes and packaging needs view permission; every change, and the quote, needs store-manage permission. Only `flat_rate`, `free_shipping` and `local_pickup` are accepted as a method type; anything else is rejected with `Unknown shipping method.`
+Reading zones, methods, classes and packaging needs view permission; every change, and the quote, needs store-manage permission. Accepted method types are `flat_rate`, `free_shipping`, `local_pickup` and any type an add-on registers; anything else is rejected with `Unknown shipping method.` `GET` and `PUT /shipping/pickup-locations` read and save the pickup locations.
 
 ## Extending the rates
 
@@ -215,11 +235,12 @@ Add-ons can add methods to whatever the zone matching produced, through the `amb
 
 <div class="pro-callout">
   <div class="pro-callout__head"><span class="pro-callout__badge">PRO</span><span class="pro-callout__title">More than flat rates</span></div>
-  <p class="pro-callout__desc">Advanced Shipping adds shipping rules by cart total, weight, destination or products on top of the zones you already have. Shipment Tracking adds tracking numbers, carrier links and customer emails.</p>
+  <p class="pro-callout__desc">Advanced Shipping adds shipping rules by cart total, weight, destination or products on top of the zones you already have. Live Shipping Rates &amp; Labels adds real-time carrier rates at checkout and shipping labels through Shippo. Shipment Tracking adds tracking numbers, carrier links and customer emails.</p>
   <a class="pro-callout__cta" href="https://ambikly.com/pricing/">See pricing →</a>
 </div>
 
 - [Advanced shipping](/addons/advanced-shipping)
+- [Live Shipping Rates & Labels](/addons/shippo), with its [setup guide](/shipping-labels)
 - [Shipment tracking](/addons/shipment-tracking)
 
 ## Next

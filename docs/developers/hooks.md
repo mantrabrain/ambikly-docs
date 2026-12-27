@@ -11,17 +11,17 @@ next:
 
 # Hooks & filters
 
-The free core fires **219 named `ambikly_` hooks**: 55 actions and 164 filters. On top of those come four dynamic patterns whose name is built at runtime: `ambikly_account_tab_{tab}`, `ambikly_job_{hook}`, `ambikly_{$event}_subject_to_{$audience}` and `ambikly_{$event}_message_to_{$audience}`.
+The free core fires **267 named `ambikly_` hooks**: 63 actions and 204 filters. On top of those come four dynamic patterns whose name is built at runtime: `ambikly_account_tab_{tab}`, `ambikly_job_{hook}`, `ambikly_{$event}_subject_to_{$audience}` and `ambikly_{$event}_message_to_{$audience}`.
 
 Register for them with plain `add_action()` and `add_filter()` from a small plugin of your own. Every hook on this page is available whether or not Ambikly Pro is installed. Hooks that only Pro fires are listed [at the end](#hooks-emitted-by-ambikly-pro).
 
 ::: tip How the count is made
-The figure is the number of distinct literal hook names passed to `do_action()`, `apply_filters()` or their `_ref_array` variants in the free plugin's `src/` and `templates/` (Ambikly 1.2.0). A name with several call sites counts once. `ambikly_checkout_completed`, for example, has two call sites and the second passes `null` as the payment. See [the note below](#checkout-completed-can-fire-with-null).
+The figure is the number of distinct literal hook names passed to `do_action()`, `apply_filters()` or their `_ref_array` variants in the free plugin's `src/` and `templates/` (Ambikly 1.2.5). A name with several call sites counts once. `ambikly_checkout_completed`, for example, has two call sites and the second passes `null` as the payment. See [the note below](#checkout-completed-can-fire-with-null).
 :::
 
 ## Actions
 
-All 55 actions in the free core.
+All 63 actions in the free core.
 
 ### Orders and checkout
 
@@ -55,6 +55,7 @@ All 55 actions in the free core.
 | `ambikly_razorpay_webhook_event` | `array $event` | For a verified Razorpay webhook |
 | `ambikly_paystack_webhook_event` | `array $event` | For a verified Paystack webhook |
 | `ambikly_mercado_pago_webhook_payment` | `array $payment` | For a Mercado Pago notification, with the payment fetched from Mercado Pago |
+| `ambikly_test_mode_changed` | `bool $on` | When store test mode is switched on or off, after the change is written to the audit log |
 | `ambikly_flutterwave_webhook_event` | `array $event` | For a verified Flutterwave webhook |
 | `ambikly_sslcommerz_ipn` | `array $posted`, `Order $order` | For an SSLCommerz IPN that passed validation |
 
@@ -69,6 +70,11 @@ All 55 actions in the free core.
 | `ambikly_before_products_deleted` | `int[] $ids` | Before products are deleted for good. Order lines keep their name, SKU and price |
 | `ambikly_inventory_grid_saved` | `array $plans` | After rows were saved on the Stock & prices screen. Each plan: `product_id`, `variation_id`, `set` (columns written), `delta` (stock moved by) |
 | `ambikly_inventory_alert_sent` | `string $event`, `Product $product`, `int $qty` | After a low-stock or out-of-stock email was sent. `$event` is `low_stock` or `out_of_stock` |
+| `ambikly_stock_changed` | `int $productId`, `int $variationId`, `int\|null $before`, `int $after` | A tracked stock count changed, or tracking was turned on or off, by any route: orders, refunds, the editors, import, REST or WP-CLI. Fires whether or not the stock history is kept. `$variationId` is `0` for the product's own count, `$before` is `null` when it was not counted before. Back-in-stock alerts listen here |
+| `ambikly_stock_alert_subscribed` | `int $id`, `string $status` | An address was put on a back-in-stock list. `$status` is `pending` (a guest, until the email is confirmed) or `active` |
+| `ambikly_stock_alert_confirmed` | `int $id` | A guest clicked the confirm link in the email |
+| `ambikly_stock_alert_unsubscribed` | `int $id` | A shopper used the one-click unsubscribe link |
+| `ambikly_stock_alert_sent` | `int $id`, `array $row` | After a shopper was told a product is back in stock |
 | `ambikly_review_submitted` | `Review $review` | After `POST /reviews` writes the row, whether or not it was auto-approved |
 | `ambikly_review_approved` | `Review $review` | When a review is published, one at a time or in bulk |
 
@@ -78,6 +84,7 @@ All 55 actions in the free core.
 |---|---|---|
 | `ambikly_customer_created` | `Customer $customer` | When a customer record is created: at checkout, on a logged-in shopper's first use of the account area, from the admin, or by a company invite. Backs the `customer.created` webhook |
 | `ambikly_customer_deleted` | `Customer $customer` | Inside `Customer::delete()`, before the row is removed |
+| `ambikly_customer_registered` | `int $userId` | A shopper made an account on the store's own account page |
 | `ambikly_account_dashboard_after` | `Customer $customer` | At the end of the account dashboard tab |
 | `ambikly_account_order_detail_after` | `Order $order`, `array $context` | At the end of one order's page in the account area |
 
@@ -87,6 +94,7 @@ All 55 actions in the free core.
 |---|---|---|
 | `ambikly_download_served` | `string $token`, `array $result`, `string $file_url` | After a digital download is authorized and the file URL resolved |
 | `ambikly_download_refused` | `string $token`, `array $result`, `WP_Error $refusal` | When `ambikly_download_blocked` refused a download |
+| `ambikly_download_file_protected` | `string $url`, `string $newUrl` | A digital product's file was moved into the protected folder (Tools, or `wp ambikly downloads protect`). Every product, order and media reference already points at `$newUrl` |
 
 ### Emails
 
@@ -127,7 +135,7 @@ Getting this wrong is the most common cause of "my hook fires but the variables 
 
 ## Filters
 
-164 filters. The ones a store integration reaches for most often are grouped first; the email subject and message filters have [their own section](#email-subject-and-message-filters).
+204 filters. The ones a store integration reaches for most often are grouped first; the email subject and message filters have [their own section](#email-subject-and-message-filters).
 
 ### Cart and checkout
 
@@ -157,6 +165,9 @@ Getting this wrong is the most common cause of "my hook fires but the variables 
 | `ambikly_guest_checkouts_per_10_minutes` | `int $max` | Guest checkout attempts per IP per 10 minutes. Default `20` |
 | `ambikly_order_number_prefix` | `string $prefix` | The prefix of new order numbers. Default `'AMB-'` |
 | `ambikly_shipping_rates` | `array $rates`, `array $context` | The rates `ShippingService` resolved for an address. Each rate has `title`, `cost`, `tax_status`; `$context` has `subtotal`, `quantity`, `weight`, `items`, `address` and `subtotal_after_discount` (the figure free shipping measures against) |
+| `ambikly_cart_cross_sells` | `array[] $rows`, `int[] $inCart`, `int $limit` | The products the cart page suggests ("You may also like") beside what is in the cart, at most `$limit` |
+| `ambikly_cart_free_shipping_progress` | `array\|null $progress`, `array $cart` | How far the cart is from free shipping: `{ threshold, remaining, reached }`, or `null` for no progress bar. `$cart` is the `/cart` view |
+| `ambikly_state_required` | `bool $required`, `string $country` | Whether checkout and the account address form require a state for this country. Default: true where the country has a state list, except the countries whose post goes without one |
 
 ### Payments
 
@@ -188,12 +199,29 @@ Getting this wrong is the most common cause of "my hook fires but the variables 
 | `ambikly_flutterwave_payment_body` | `array $body`, `Order $order` | The Flutterwave payment request |
 | `ambikly_sslcommerz_session_body` | `array $body`, `Order $order` | The SSLCommerz session request |
 | `ambikly_refund_merchandise_portion` | `float $portion`, `float $refunded`, `float $base`, `float $nonGoods`, `Order $order` | How much of a refund counts against the goods rather than shipping and tax |
+| `ambikly_gateway_test_mode_ready` | `bool $ready`, `PaymentGateway $gateway` | Whether a gateway can take test payments in store test mode. One that cannot is hidden at checkout while test mode is on, and Settings → Payments says why. See [Payment gateway API](/developers/payment-gateways#store-test-mode) |
+| `ambikly_include_test_orders` | `bool $include` | Count orders placed in store test mode in the dashboard, the reports and the store digest. Default `false` |
+| `ambikly_stripe_express_blocker` | `string $reason` | Why the Stripe express buttons (Apple Pay, Google Pay, Link) are not offered. Default `''` after the built-in checks; return a non-empty reason to hide them |
+| `ambikly_stripe_express_on_page` | `bool $here` | Whether the Stripe express buttons load on this page, from the places chosen under Payments → Stripe → Express buttons |
+| `ambikly_stripe_express_saves_card` | `bool $save`, `CartService $cart` | Whether an express wallet payment keeps the card for later off-session charges, for a cart with no subscription. Default `false` |
+| `ambikly_stripe_express_intent_body` | `array $body`, `Order $order` | The Stripe PaymentIntent request an express wallet payment makes |
+| `ambikly_paypal_express_blocker` | `string $reason` | Why the PayPal, Pay Later and Venmo express buttons are not offered. Return a non-empty reason to hide them |
+| `ambikly_paypal_express_on_page` | `bool $here` | Whether the PayPal express buttons load on this page |
+| `ambikly_paypal_express_order_body` | `array $body`, `array $unit` | The PayPal order request a press of an express button makes |
+| `ambikly_paypal_express_orders_per_10_minutes` | `int $max` | PayPal express orders one network may start, and captures it may make, in ten minutes. Default `30` |
 
 ### Products and storefront
 
 | Hook | Arguments | Filters |
 |---|---|---|
-| `ambikly_product_permalink` | `string $url`, `Product $product` | Every product URL. The default is `{shop page}?ambikly_product={slug}` |
+| `ambikly_product_permalink` | `string $url`, `Product $product` | Every product URL. The default is `/product/{slug}/` (the base is set under Settings → Store → Permalinks), or `{shop page}?ambikly_product={slug}` on plain permalinks |
+| `ambikly_category_permalink` | `string $url`, `mixed $category` | A product category's address: `/product-category/{slug}/`, or the shop with `?category={id}` on plain permalinks |
+| `ambikly_term_permalink` | `string $url`, `string $taxonomy`, `string $slug` | A product tag's or brand's address. `$taxonomy` is `tag` or `brand` |
+| `ambikly_pretty_permalinks` | `bool $on` | Whether the store's pretty addresses are used. Return `false` to keep the query-string addresses on a site with pretty permalinks |
+| `ambikly_product_card_badge_limit` | `int $limit` | How many badges a product card shows at most. Default `2` |
+| `ambikly_stock_alerts_enabled` | `bool $enabled` | Whether back-in-stock alerts are on. Starts from Settings → Store rules → Inventory, on by default |
+| `ambikly_stock_alerts_offered` | `bool $offered`, `object $product` | Whether this sold-out product offers the alert form. Asked only for a published product that is not external and whose price catalog mode shows |
+| `ambikly_stock_alert_page` | `null $handled`, `int $status`, `string $html`, `string $title` | The small page the alert's confirm and unsubscribe links answer with. Return anything but `null` to stop it being printed (the plugin's tests use this) |
 | `ambikly_product_on_sale` | `bool $onSale`, `Product $product` | Inside `Product::isOnSale()` |
 | `ambikly_product_campaign_price` | `float\|null $price`, `Product $product` | A running campaign's price for the product, or `null` |
 | `ambikly_variation_campaign_price` | `float\|null $price`, `array $variation`, `int $productId` | The same for a variation (Pro Flash Sales). A lower stored sale price still wins |
@@ -238,6 +266,14 @@ Getting this wrong is the most common cause of "my hook fires but the variables 
 | `ambikly_bundle_assets` | `bool $bundle` | Whether storefront assets are bundled. Off under `SCRIPT_DEBUG` |
 | `ambikly_preload_head_styles` | `bool $preload` | Whether storefront styles are preloaded in the head |
 | `ambikly_preload_cart` | `bool $preload` | Whether the cart is printed into the page so it shows without a request |
+| `ambikly_block_renderers` | `array $renderers` | Render callbacks and other registration arguments for the blocks in the plugin's `blocks/` folder, by block name |
+| `ambikly_block_template` | `string $slug` | The block template a store page is drawn with on a block theme: `single-ambikly-product`, `archive-ambikly-product`, or `''` for the page's own |
+| `ambikly_styles_after_theme` | `bool $after` | Whether the store's styles are moved after the theme's. Default `true` |
+| `ambikly_store_full_width` | `bool $full` | Whether store pages take the theme's full-width layout through the theme's own setting (Astra, GeneratePress, Kadence, OceanWP and others). Return `false` to keep the theme's |
+| `ambikly_wide_store` | `bool $on`, `string $theme`, `string $tag` | Whether a store shortcode's output is drawn wide inside a classic theme's narrow reading column. Default true on Twenty Nineteen, Twenty Twenty and Twenty Twenty-One |
+| `ambikly_follow_dark_page` | `bool $follow` | Whether the store takes its dark colors on a theme's dark page. Return `false` when the theme styles the store for its dark page itself |
+| `ambikly_archive_replaces_page_title` | `bool $replace`, `mixed $archive` | Whether a category, tag or brand page's heading becomes the list's name instead of the shop page's title ("Shop") |
+| `ambikly_show_archive_intro` | `bool $show`, `mixed $archive` | Whether a category, tag or brand page shows its picture and description above the products |
 
 ### Customer account
 
@@ -251,6 +287,9 @@ Getting this wrong is the most common cause of "my hook fires but the variables 
 | `ambikly_order_lookups_per_15_minutes` | `int $max` | Guest order lookups per IP. Default `5` |
 | `ambikly_order_lookup_emails_per_hour` | `int $max` | Order lookup emails per address. Default `3` |
 | `ambikly_order_link_ttl` | `int $seconds` | How long an emailed order link works. Default one day, at least 300 seconds |
+| `ambikly_register_verifies_email` | `bool $verify` | Whether an account made on the account page proves the email first, with a link to choose the password. Default `true`. Return `false` to let the shopper type a password at once |
+| `ambikly_register_limit` | `int $limit` | Account sign-up attempts allowed per visitor address in 15 minutes. Default `5` |
+| `ambikly_legacy_account_paths` | `string[] $bases` | The paths an account page used to be at (WooCommerce's `my-account`, its own page, Ambikly's), whose `/orders/`, view-order and other links redirect (301) to the Ambikly account page |
 
 ### Orders in the admin
 
@@ -274,6 +313,7 @@ Getting this wrong is the most common cause of "my hook fires but the variables 
 | `ambikly_refund_smart_tags` | `array $tags`, `Order $order`, `Refund $refund` | The refund email's tags |
 | `ambikly_order_email_extras` | `string $html`, `Order $order`, `string $audience` | HTML inside the order email body |
 | `ambikly_send_order_status_email` | `bool $send`, `Order $order`, `string $old`, `string $new` | Return `false` to send no status email for this change |
+| `ambikly_send_customer_order_status_email` | `bool $send`, `Order $order`, `string $oldStatus`, `string $newStatus` | Return `false` to send no shopper copy of this status email, when an add-on sends its own, better one for the same change. The store's copy still goes. Subscriptions uses it for a declined renewal, whose own email carries the pay link |
 | `ambikly_send_order_refund_email` | `bool $send`, `Order $order`, `Refund $refund` | Return `false` to send no refund email for this refund |
 | `ambikly_store_emails` | `array $emails` | The registry of store emails beyond the order emails. Core registers `low_stock`, `out_of_stock` and `store_digest`; Pro add-ons add their own |
 | `ambikly_log_store_emails` | `bool $log`, `string $event`, `string $audience` | Whether a store email is written to the email log |
@@ -298,6 +338,23 @@ Getting this wrong is the most common cause of "my hook fires but the variables 
 | `ambikly_issue_licenses_for_order` | `bool $issue`, `Order $order` | Whether license keys are issued for an order |
 | `ambikly_order_deliverable_items` | `array $items`, `Order $order` | The lines an order delivers (a bundle delivers its parts) |
 
+### Shipping, pickup and addresses
+
+| Hook | Arguments | Filters |
+|---|---|---|
+| `ambikly_shipping_method_types` | `array $types` | Shipping method types added by add-ons. Each is offered as "+ label" in every zone under Settings → Shipping and priced at checkout by its own `cost` callback. See [Add a shipping method type](#add-a-shipping-method-type) |
+| `ambikly_is_pickup_method` | `bool $pickup`, `string $methodOrKey` | Whether a shipping method is a pickup at the store, so the order is taxed by the store's address and asks for no delivery address. `$methodOrKey` is `local_pickup` or a key such as `local_pickup:7` |
+| `ambikly_pickup_tax_address` | `array\|null $address` | The address a pickup order is taxed by: the chosen pickup location's, else the store's. Return `null` to tax it by the shopper's address like an order that ships |
+| `ambikly_address_autocomplete_providers` | `array $providers` | The address suggestion providers a store can choose under Settings → Checkout → Address suggestions: id => `label`, `needs_key`, and for one an add-on brings, the `script` URL that registers it. Core offers `google` (Google Places) |
+| `ambikly_address_autocomplete_on_page` | `bool $on` | Load address suggestions on a page other than checkout and My account. Default `false` |
+
+### Visitor addresses and proxies
+
+| Hook | Arguments | Filters |
+|---|---|---|
+| `ambikly_client_ip` | `string $ip`, `string $remote` | The address Ambikly counts a request against for every rate limit. `$remote` is `REMOTE_ADDR` |
+| `ambikly_trusted_proxies` | `string[] $proxies` | Public addresses or CIDR ranges of proxies in front of the store that set `X-Forwarded-For`, such as a CDN other than Cloudflare or a hosted load balancer. `X-Forwarded-For` counts only from these; `CF-Connecting-IP` counts only from Cloudflare's own ranges |
+
 ### Stock, audit log and jobs
 
 | Hook | Arguments | Filters |
@@ -320,6 +377,7 @@ Getting this wrong is the most common cause of "my hook fires but the variables 
 | `ambikly_money_format` | `array $parts`, `string $currency` | The pieces a formatted amount is built from |
 | `ambikly_countries` | `array $names` | The country list |
 | `ambikly_states` | `array $states` | The state and province lists |
+| `ambikly_inclusive_tax_note` | `string $note`, `array $entries`, `string $currency` | The "(includes $3.33 VAT)" line under a tax-inclusive total |
 
 ### AI agents, staff and Pro integration
 
@@ -427,6 +485,40 @@ add_action('ambikly_job_acme_sync', function (array $args, array $job) {
 ```
 
 ## Worked examples
+
+### Add a shipping method type
+
+A shipping method type is how an add-on puts its own rates in a zone, as Ambikly Pro's Live Shipping Rates & Labels does for Shippo. Once registered, the type is offered in every zone under <span class="screen-path">Settings → Shipping</span> as its `add_label`, and at checkout its `cost` callback prices it.
+
+```php
+add_filter('ambikly_shipping_method_types', function ($types) {
+    $types['my_rates'] = [
+        'label'        => __('Live rates', 'my-plugin'),
+        'add_label'    => __('+ Live rates', 'my-plugin'),       // optional, default "+ {label}"
+        'description'  => __('Priced by the carrier.', 'my-plugin'), // optional
+        'settings_url' => admin_url('admin.php?page=my-plugin'), // optional
+        // ShippingMethod $method, array $context (the cart context plus 'address').
+        'cost'         => function ($method, array $context) {
+            if (empty($context['address']['postcode'])) {
+                return false; // not offered yet
+            }
+            return [
+                ['id' => 'ground',  'title' => 'Ground',  'cost' => 7.5,  'description' => '3 business days'],
+                ['id' => 'express', 'title' => 'Express', 'cost' => 19.0, 'description' => '1 business day'],
+            ];
+        },
+    ];
+    return $types;
+});
+```
+
+The callback answers one of three ways:
+
+- `false` or `null`: the method is not offered for this cart.
+- A number: one rate, under the method's own title.
+- A list of rates, each with an `id`, a `cost`, and optionally a `title` (else the method's own) and a `description` (shown on its own line under the rate). A rate without an id, or with an id already used, is dropped. Each rate is keyed in the cart like `my_rates:12@ground`: the type, the zone method's id, then the rate's id.
+
+The id must not be a built-in type's, and the `cost` must be callable, or the type is ignored. A callback that throws offers nothing, and the zone's other methods stay on offer, so a carrier being down never blocks checkout. A zone's row of a type no add-on registers any more (its add-on was switched off) is not offered, and never falls back to a flat rate.
 
 ### Post to Slack when an order is paid
 
@@ -578,7 +670,16 @@ These come from Ambikly Pro and its add-ons, so they fire only when Pro is activ
 | `ambikly_subscription_resumed` | `Subscription $sub` | A paused subscription was resumed |
 | `ambikly_subscription_expired` | `Subscription $sub` | A subscription reached its end |
 
-Pro also emits `ambikly_pro_addons` (the add-on registry filter), `ambikly_pro_license_data_updated` (after any license API call), more Subscriptions actions (`ambikly_subscription_amount_changed`, `_plan_changed`, `_rescheduled`, `_paid_off`, `_card_updated`, `_payment_method_changed`, `_payment_method_lost`, `_paypal_updated`), webhook actions for its gateway add-ons (`ambikly_square_webhook_event`, `ambikly_authorize_net_webhook_event`, `ambikly_paddle_webhook_event`, `ambikly_airwallex_webhook_event`) and add-on specific hooks such as `ambikly_popup_lead_captured`, `ambikly_upsell_accepted` and `ambikly_social_login_connected`. The subscription actions in the table back the `subscription.*` [webhook events](/developers/webhooks).
+Pro also emits `ambikly_pro_addons` (the add-on registry filter), `ambikly_pro_license_data_updated` (after any license API call), more Subscriptions actions (`ambikly_subscription_amount_changed`, `_plan_changed`, `_rescheduled`, `_paid_off`, `_card_updated`, `_payment_method_changed`, `_payment_method_lost`, `_paypal_updated`), webhook actions for its gateway add-ons (`ambikly_square_webhook_event`, `ambikly_authorize_net_webhook_event`, `ambikly_paddle_webhook_event`, `ambikly_airwallex_webhook_event`) and add-on specific hooks such as `ambikly_popup_lead_captured`, `ambikly_upsell_accepted` and `ambikly_social_login_connected`.
+
+Live Shipping Rates & Labels adds four:
+
+| Hook | Arguments | Use |
+|---|---|---|
+| `ambikly_pro_shipping_provider` | `Provider $provider`, `array $settings` | Filter. The rates and labels service, Shippo by default. Return another object that implements the add-on's `Provider` interface to plug in a different service |
+| `ambikly_shipping_label_created` | `Order $order`, `array $label` | Action. After a label was bought, once per parcel |
+| `ambikly_shipping_label_tracking` | `Order $order`, `array $label`, `string $before` | Action. After a tracking update from the webhook changed a label. `$before` is its previous tracking status |
+| `ambikly_shippo_log` | `bool $log`, `string $message` | Filter. Whether a Shippo error is written to the PHP error log (once an hour per message). Default `true` | The subscription actions in the table back the `subscription.*` [webhook events](/developers/webhooks).
 
 ## Next
 

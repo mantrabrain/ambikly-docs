@@ -74,7 +74,7 @@ wp ambikly upgrade-db
 ```
 
 A `pro_active: false` on a site where Ambikly Pro is activated usually means the free core is too
-old — Pro 1.2.0 hard-checks for free core `1.2.0` or newer and refuses to load below that.
+old — Pro 1.2.5 hard-checks for free core `1.2.5` or newer and refuses to load below that.
 
 See [Changelog](/changelog) and [WP-CLI](/developers/wp-cli).
 
@@ -116,7 +116,7 @@ The check covers sixteen tables:
 `ambikly_downloads`, `ambikly_license_keys`, `ambikly_reviews`, `ambikly_tags`, `ambikly_brands`,
 `ambikly_sessions`, `ambikly_wishlists`, `ambikly_addons`.
 
-<div class="ui-warn"><strong>Careful:</strong> Ambikly installs 45 tables in total. This check verifies sixteen of them — the ones whose absence breaks something visible immediately. An empty <code>missing_tables</code> is good news, but it is not proof that every table exists.</div>
+<div class="ui-warn"><strong>Careful:</strong> Ambikly installs 58 tables in total (Ambikly 1.2.5). This check verifies sixteen of them — the ones whose absence breaks something visible immediately. An empty <code>missing_tables</code> is good news, but it is not proof that every table exists.</div>
 
 **What a missing table means.** Tables are created on activation and extended by migrations. A
 table in `missing_tables` means activation did not complete, a migration failed, or something

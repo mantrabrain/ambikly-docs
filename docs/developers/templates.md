@@ -13,7 +13,7 @@ next:
 
 Ambikly ships a small template system borrowed from the familiar WooCommerce pattern: a helper looks for your file in the theme first and falls back to the plugin's own copy.
 
-As of Ambikly 1.2.0 it covers **seven files**: the product card used in every product grid, the four email templates, the invoice and the packing slip. Everything else is customized a different way, and this page is explicit about which is which so you do not spend an afternoon creating a `wp-content/themes/your-theme/ambikly/checkout.php` that will never be read.
+As of Ambikly 1.2.5 it covers **seven files**: the product card used in every product grid, the four email templates, the invoice and the packing slip. Everything else is customized a different way, and this page is explicit about which is which so you do not spend an afternoon creating a `wp-content/themes/your-theme/ambikly/checkout.php` that will never be read.
 
 ## What is overridable
 
@@ -37,7 +37,7 @@ The product card's class names and `data-ambikly-*` attributes are how the add-t
 
 ## Versions and the outdated-copy check
 
-Every template carries an `@version` line in its docblock saying when its markup last changed — `@version 1.2.0` for all seven in Ambikly 1.2.0. Keep that line in your copy, and update it when you bring the copy up to date.
+Every template carries an `@version` line in its docblock saying when its markup last changed — in Ambikly 1.2.5 that is `@version 1.2.1` for the product card, `1.2.2` for the invoice and the packing slip, and `1.2.0` for the four email templates. Keep that line in your copy, and update it when you bring the copy up to date.
 
 Ambikly scans the active theme (child first, then parent) for files under `ambikly/` and compares each copy's `@version` with the plugin's:
 
@@ -55,12 +55,12 @@ curl -u 'admin:app password' \
 {
   "success": true,
   "data": {
-    "templates": [{ "name": "shop/product-card.php", "version": "1.2.0" }],
+    "templates": [{ "name": "shop/product-card.php", "version": "1.2.1" }],
     "overrides": [{
       "template": "shop/product-card.php",
       "theme_file": "themes/acme-child/ambikly/shop/product-card.php",
       "theme_version": "1.1.0",
-      "core_version": "1.2.0",
+      "core_version": "1.2.1",
       "outdated": true,
       "unknown": false
     }],

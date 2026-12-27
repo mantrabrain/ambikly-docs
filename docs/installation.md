@@ -97,7 +97,7 @@ Ambikly Pro is a **separate plugin**, not an upgrade of the free one. Both stay 
 Pro enforces the dependency in two places:
 
 - **On activation.** If the free plugin's `Ambikly\Database\Schema` class is missing, Pro deactivates itself and shows a "Plugin dependency missing" page rather than half-installing.
-- **On every page load.** Pro checks `AMBIKLY_VERSION` against a hard-coded minimum of **1.2.0**. If the free core is older, Pro prints an admin notice naming the required version and does not boot. No add-on runs, and no Pro screen appears.
+- **On every page load.** Pro checks `AMBIKLY_VERSION` against a hard-coded minimum of **1.2.5** (in Pro 1.2.5). If the free core is older, Pro prints an admin notice naming the required version and does not boot. No add-on runs, and no Pro screen appears.
 
 So the order matters: update the free core first, then Pro. Never the other way around.
 
@@ -106,7 +106,7 @@ Pro activation also runs `Schema::migrate()` again, which is how the Pro-facing 
 See [Install & activate a license](/pro-install) for the license flow and [Managing add-ons](/addons-manage) for enabling individual add-ons.
 
 <div class="pro-callout">
-  <div class="pro-callout__head"><span class="pro-callout__badge">PRO</span><span class="pro-callout__title">One license, 41 add-ons</span></div>
+  <div class="pro-callout__head"><span class="pro-callout__badge">PRO</span><span class="pro-callout__title">One license, 42 add-ons</span></div>
   <p class="pro-callout__desc">Ambikly Pro is a single purchase that unlocks every add-on — subscriptions, gift cards, bundles, abandoned cart, one-page checkout and the rest. There is no per-add-on pricing and no transaction fee.</p>
   <a class="pro-callout__cta" href="https://ambikly.com/pricing/">See pricing →</a>
 </div>
@@ -117,7 +117,7 @@ Run these five checks before you add real products. Each one catches a different
 
 | Check | Where | What you want to see |
 |---|---|---|
-| Plugin active | <span class="screen-path">Plugins → Installed Plugins</span> | Ambikly listed as active, version 1.2.0 or newer |
+| Plugin active | <span class="screen-path">Plugins → Installed Plugins</span> | Ambikly listed as active, version 1.2.5 or newer |
 | Admin loads | <span class="screen-path">Ambikly</span> | The full-screen dashboard, not a blank white page |
 | Tables present | <span class="screen-path">Ambikly → Tools → System status</span> | `missing_tables` is an empty list |
 | DB version current | <span class="screen-path">Ambikly → Tools → System status</span> | `db_version` matches `expected_db_version` |

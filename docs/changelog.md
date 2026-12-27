@@ -18,30 +18,172 @@ reach your site, and the order to apply them in without breaking a live store.
 
 | Plugin | Version | Requires WordPress | Requires PHP | Tested with | Also requires |
 |---|---|---|---|---|---|
-| Ambikly (free core) | **1.2.0** | 5.4+ | 7.4+ | WordPress 7.2, PHP 7.4 to 8.5 | — |
-| Ambikly Pro | **1.2.0** | 5.4+ | 7.4+ | WordPress 7.2, PHP 7.4 to 8.5 | Ambikly free core `1.2.0` or newer |
+| Ambikly (free core) | **1.2.5** | 5.4+ | 7.4+ | WordPress 7.2, PHP 7.4 to 8.5 | — |
+| Ambikly Pro | **1.2.5** | 5.4+ | 7.4+ | WordPress 7.2, PHP 7.4 to 8.5 | Ambikly free core `1.2.5` or newer |
 
-Ambikly 1.2.0 is the current release on [WordPress.org](https://wordpress.org/plugins/ambikly/),
-published on December 24, 2026. Ambikly Pro 1.2.0 is available from your account at
-[store.ambikly.com](https://store.ambikly.com/account/). The free core's database schema version
-is `2.24.0`.
+Ambikly 1.2.5 is the current release on [WordPress.org](https://wordpress.org/plugins/ambikly/).
+Ambikly Pro 1.2.5 is available from your account at
+[store.ambikly.com](https://store.ambikly.com/account/). Update both at the same time. The free
+core's database schema version is `2.26.0`.
 
 <div class="ui-tip"><strong>Tip:</strong> The version actually running on your site is in the system status report, along with the database version it expects. See <a href="/system-status">System status</a>.</div>
 
 ### Version compatibility between the two plugins
 
-Ambikly Pro checks the free core's version at load time and requires `1.2.0` or newer. Below that,
-Pro does not boot at all (no add-ons, no Pro routes, no License screen) and the admin shows the
-notice "Ambikly Pro requires Ambikly 1.2.0 or higher. Please update the free plugin." Pro 1.2.0
-uses core classes that first ship in Ambikly 1.2.0, so an older core cannot run it.
+Ambikly Pro checks the free core's version at load time, and each Pro release requires the free
+core of the same version or newer: Pro 1.2.5 requires Ambikly `1.2.5`. Below that, Pro does not
+boot at all (no add-ons, no Pro routes, no License screen) and the admin shows the notice "Ambikly
+Pro requires Ambikly 1.2.5 or higher. Please update the free plugin." Each Pro release uses core
+features that first ship in the matching free release (in Pro 1.2.5, the sticky Add to cart bar and
+the currency switcher join the free plugin's bottom dock), so an older core cannot run it.
 
-Pro also checks PHP itself: on a host below PHP 7.4 it shows a notice and stays off. Pro 1.2.0
+Pro also checks PHP itself: on a host below PHP 7.4 it shows a notice and stays off. Pro 1.2.x
 runs on PHP 7.4 and newer, the same range as the free plugin (earlier Pro releases needed PHP 8.0).
 
 Pro declares the free plugin as a required plugin in its header (`Requires Plugins: ambikly`), so
 WordPress itself refuses to activate Pro without the core installed.
 
 ## Release history
+
+### Ambikly 1.2.5 and Ambikly Pro 1.2.5
+
+**Ambikly (free core)**
+
+- **Back-in-stock alerts everywhere a product is sold.** A sold-out item on a product card, in
+  the Add to cart block or the page-builder button shows **Notify me**, which opens the alert
+  form in place, with no page load. A variant is named by its options ("Size: 7, Color: White")
+  in the form, the email, the Stock alerts list, the CSV and the personal data export. Without
+  JavaScript, a variable product's page offers a list of its sold-out options. See
+  [Back-in-stock alerts](/stock-alerts).
+- **HS code and country of origin** on products and variants (product form, REST API and CSV),
+  for customs declarations. See [Products](/products#customs).
+- **One bottom dock on phones.** The floating cart button and Pro's sticky Add to cart bar and
+  currency switcher share one layer that respects the phone's safe area, and the page gets room
+  for it, so nothing covers the footer or the last products. Without JavaScript, nothing is pinned
+  over the page. See [Store pages](/store-pages#the-bottom-dock-on-phones).
+- Store test mode orders stay out of the Customers list, each customer's figures, the customers
+  CSV and the dashboard's Recent activity, and carry a Test badge wherever they are listed.
+- A shipping rate's delivery estimate shows on its own line under the rate at checkout.
+- Product page badges use the product cards' badge design in every theme, and a digital product's
+  page says Digital, as its card does.
+- Fixed: after a store page was renamed, Stripe and PayPal sent a shopper back to the old address.
+  A product whose options are all on sale at one price now shows the old price struck through.
+  The demo store's free-shipping coupon is now `FREESHIP`, free shipping on any order.
+
+**Ambikly Pro**
+
+- **Live Shipping Rates & Labels: more parcels, customs and a connection check.** **Test
+  connection** checks the token with Shippo and lists the account's carriers, and catches a live
+  token in the test field (or the reverse). An order can go out in up to 10 parcels, with the
+  items placed in each; rates come as one multi-piece shipment or a label per parcel. Customs
+  declarations use each product's and variant's HS code and country of origin. The shipped email
+  and the customer's order page list every parcel's tracking. A label bought in test mode can still
+  be voided after the store goes live, and a cash-on-delivery order being prepared can have its
+  label. See [Live rates & labels (Shippo)](/shipping-labels).
+- The Sticky Add to Cart bar and the currency switcher sit in the free plugin's bottom dock on
+  phones. Product Badges uses the storefront's badge design. Store test mode orders stay out of
+  Frequently Bought Together and FluentCRM contact figures.
+
+### Ambikly 1.2.4 and Ambikly Pro 1.2.4
+
+**Ambikly (free core)**
+
+- **Back-in-stock alerts.** A sold-out product or variant offers "Email me when it's back". Guests
+  confirm by email first, signed-in shoppers in one click. When stock returns, from any edit,
+  import, refund or API call, the alerts go out in batches of 50, each with a one-click
+  unsubscribe. On by default. See [Back-in-stock alerts](/stock-alerts).
+- **Store test mode.** One switch under <span class="screen-path">Settings → Payments</span> puts
+  Stripe, PayPal and every other gateway on its test keys or sandbox. Test orders carry a Test badge
+  and stay out of the dashboard, reports and store digest; refunds, renewals and webhooks use the
+  mode their order was placed in. See [Store test mode](/test-mode).
+- **Shipping methods from add-ons.** Add-ons can add their own method type to a zone (the
+  `ambikly_shipping_method_types` filter). See [Shipping](/shipping#methods-from-add-ons).
+
+**Ambikly Pro**
+
+- **New add-on: [Live Shipping Rates & Labels](/addons/shippo)** (42 add-ons in total), through
+  Shippo: real-time carrier rates at checkout with markup and rounding, cached for ten minutes,
+  never blocking checkout; labels bought, downloaded and voided from the order screen; tracking
+  updates through a secret webhook address. See [Live rates & labels (Shippo)](/shipping-labels).
+
+### Ambikly 1.2.3 and Ambikly Pro 1.2.3
+
+**Ambikly (free core)**
+
+- **PayPal, Pay Later and Venmo express buttons** beside Apple Pay, Google Pay and Link. Express
+  pay through Stripe now keeps the card, so subscriptions renew and post-purchase offers work after
+  it. See [PayPal](/payments-paypal#express-buttons-paypal-pay-later-and-venmo).
+- **Shoppers can create an account on My account**, with the email proven first by a link to
+  choose the password. Password reset and new-account emails use the store's own layout.
+- **Safer payments**: a Stripe webhook settles an order only for the amount and currency it owes,
+  a test key and a live key together are refused, and refunds asked twice carry the same key.
+- **Faster at scale**: CSV exports read after the last id, the shop page is about twice as fast to
+  build, and a new products index (schema 2.25.0) speeds up the admin list.
+- Pickup orders say "Pickup location" with its address everywhere the order is shown; free
+  methods read "Free"; checkout starts on the cheapest delivery; the setup wizard starts on the
+  site's country with its currency and units.
+
+**Ambikly Pro**
+
+- One Page Checkout gets the PayPal, Pay Later and Venmo buttons, the core checkout's address
+  checks and the shopper's saved address. Pro blocks look in the editor as they do on the page.
+- Security: gift card codes show only their last four characters to support staff, and the gift
+  card, search and popup rate limits count the real address.
+
+### Ambikly 1.2.2 and Ambikly Pro 1.2.2
+
+**Ambikly (free core)**
+
+- **Every store page as blocks**: a Product Collection shop with card and toolbar blocks, a Single
+  Product container with 18 product blocks, a Cart Page container with 10 cart blocks, patterns,
+  and Site Editor templates on WordPress 6.7 and later. 65 blocks in all. See [Blocks](/blocks).
+- **Settings → Permalinks** inside Ambikly for the product, category, tag and brand bases, with
+  clash checks and 301s from an old base. See [Store pages](/store-pages#changing-the-bases).
+- **Every country and currency**: checkout offers all 249 countries and 155 currencies.
+- **Express pay**: Apple Pay, Google Pay and Link through Stripe on the product page, cart, mini
+  cart and checkout. See [Stripe](/payments-stripe#express-buttons-apple-pay-google-pay-and-link).
+- **Address suggestions** with your own Google Places key (Settings → Checkout).
+- **Pickup locations** with addresses, hours and instructions. See
+  [Shipping](/shipping#pickup-locations).
+- **One icon set** across the admin, the shop and the Pro add-ons.
+- Security: digital files are uploaded to a protected folder, and `wp ambikly downloads protect`
+  moves older files there. Refunds need the finance permission.
+- Prices that include tax show "(includes $3.33 VAT)", the mini cart has quantity buttons, the
+  product CSV has a row per variation and reads WooCommerce product CSVs, and the admin's lists fit
+  a laptop and a tablet.
+
+**Ambikly Pro**
+
+- The wishlist heart, Compare and Quick view sit on the product photo. A flash-sale countdown
+  panel. Pro never waits for the license server on a normal admin page.
+- One Page Checkout shows the express buttons, address suggestions, pickup locations and
+  tax-inclusive notes. A gift card no longer pays for another gift card.
+- Fixed: a renewal sent three emails; accepting a post-purchase upsell charged without a receipt;
+  refunding one vendor's item reversed part of every vendor's payout.
+
+### Ambikly 1.2.1 and Ambikly Pro 1.2.1
+
+**Ambikly (free core)**
+
+- **Demo store**: 16 products with photos in four categories, variations, a digital download,
+  reviews, two coupons and a menu, plus pages with the Ambikly Shop theme, in one click. **Remove
+  demo content** takes away only what it made. See [Demo store](/demo-store).
+- **Live preview** on WordPress.org in WordPress Playground.
+- **Store addresses that follow the permalink setting**: `/product/<slug>/`,
+  `/product-category/<slug>/`, `/product-tag/<slug>/` and `/brand/<slug>/`, with old query-string
+  links redirected (301). See [Store pages](/store-pages#product-and-category-addresses).
+- A Wishlist button block and widget for the header (with Pro's wishlist); the Product Grid
+  block's Product type setting filters, and `[ambikly_shop]` takes `type="digital"`.
+- A refund made in the payment provider's own panel can be recorded without charging the provider
+  again.
+
+**Ambikly Pro**
+
+- **Fixed: a license key could not be activated.** Activation, deactivation, the daily check and
+  updates now try the store's License Pro API first and fall back to EDD Software Licensing,
+  remembering which one answered. A refused key says why. See [Install & activate a license](/pro-install).
+- Smart search, live filters, sticky add to cart, recently viewed and AI recommendations link to
+  the store's own product and category addresses.
 
 ### Ambikly 1.2.0 (free core)
 
@@ -233,10 +375,10 @@ their state in the same `ambikly_db_version` option:
 
 | Owner | Tables | Expected version |
 |---|---|---|
-| `Schema` | 47 | `2.24.0` |
+| `Schema` | 48 | `2.26.0` |
 | `Install` | 10 | `1.2.1` |
 
-All 57 tables are prefixed `{wp_prefix}ambikly_`. The system status report shows the stored
+All 58 tables are prefixed `{wp_prefix}ambikly_`. The system status report shows the stored
 `db_version` next to `expected_db_version` — that comparison is the one to act on.
 
 See [Database schema](/developers/database).

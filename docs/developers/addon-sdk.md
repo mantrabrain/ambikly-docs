@@ -11,9 +11,9 @@ next:
 
 # Addon SDK <span class="pro-pill">PRO</span>
 
-Ambikly Pro is a container for add-ons. All 41 shipped add-ons in Ambikly Pro 1.2.0 extend the same public `Addon` base class you can extend, and the class gives you settings storage, a rendered settings form, an enable/disable lifecycle, and a license gate — none of which you have to build.
+Ambikly Pro is a container for add-ons. All 42 shipped add-ons in Ambikly Pro 1.2.5 extend the same public `Addon` base class you can extend, and the class gives you settings storage, a rendered settings form, an enable/disable lifecycle, and a license gate — none of which you have to build.
 
-This page is the contract. It assumes Ambikly Pro 1.2.0 is installed and licensed, which requires Ambikly 1.2.0 or newer, WordPress 5.4+ and PHP 7.4+.
+This page is the contract. It assumes Ambikly Pro 1.2.5 is installed and licensed, which requires Ambikly 1.2.5 or newer, WordPress 5.4+ and PHP 7.4+.
 
 ## The `Addon` base class
 
@@ -208,7 +208,7 @@ Declare a credential as `type => 'secret'` or `'password'` and two protections e
 ### `discover()`
 
 1. `glob()`s `addons/*/Addon.php` and `require_once`s **every** matching file.
-2. Builds the first-party list by instantiating a **hardcoded array of 41 class names**, plus the coming-soon stubs from `ComingSoonManifest` (empty in 1.2.0 — every roadmap entry has shipped).
+2. Builds the first-party list by instantiating a **hardcoded array of 42 class names**, plus the coming-soon stubs from `ComingSoonManifest` (empty in 1.2.5 — every roadmap entry has shipped).
 3. Passes that list through `apply_filters('ambikly_pro_addons', $list)`.
 4. Sorts the result: `coming_soon` entries go to a separate list, everything else into the live registry, keyed by slug.
 
@@ -575,7 +575,7 @@ add_filter('ambikly_pro_addons', function (array $addons) {
 
 <ol class="step-list">
   <li>Activate the plugin in <span class="screen-path">Plugins</span>.</li>
-  <li>Go to <span class="screen-path">Ambikly → Add-ons</span> — your card appears alongside the 41 shipped add-ons, disabled.</li>
+  <li>Go to <span class="screen-path">Ambikly → Add-ons</span> — your card appears alongside the 42 shipped add-ons, disabled.</li>
   <li>Click <strong>Enable</strong>. Without a valid Pro license this returns <code>license_required</code>.</li>
   <li>Open its settings, enter the API key and save.</li>
   <li>Place a test order and check <code>GET /wp-json/ambikly-pro/v1/acme-crm/log</code>.</li>

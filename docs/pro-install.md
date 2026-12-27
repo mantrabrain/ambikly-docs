@@ -17,7 +17,7 @@ Ambikly Pro installs as a second plugin next to the free core. This page covers 
 
 | Requirement | Detail |
 |---|---|
-| Free core installed and active | Ambikly **1.2.0 or newer** |
+| Free core installed and active | Ambikly **1.2.5 or newer** |
 | WordPress | 5.4 or newer |
 | PHP | 7.4 or newer (tested with 7.4 to 8.5) |
 | An administrator account | License management requires `manage_options` |
@@ -33,7 +33,7 @@ Pro checks for the free plugin twice, and neither check is advisory.
 
 **On every page load.** If the free core's main class or version constant is missing, Pro does nothing except show an admin notice with a link to install Ambikly. If the free core is present but older than **1.2.0**, Pro also does nothing and shows:
 
-> **Ambikly Pro** requires **Ambikly 1.2.0** or higher. Please update the free plugin.
+> **Ambikly Pro** requires **Ambikly 1.2.5** or higher. Please update the free plugin.
 
 In both cases Pro is loaded but inert — no add-ons, no REST routes, no admin screens. It is not a fatal error and nothing is damaged. Install or update the free core and Pro picks up on the next request.
 
@@ -41,7 +41,7 @@ In both cases Pro is loaded but inert — no add-ons, no REST routes, no admin s
 
 <ol class="step-list">
   <li>Sign in at <a href="https://store.ambikly.com/account/">store.ambikly.com/account</a> and download the <strong>Ambikly Pro</strong> zip. Copy your license key from the same page.</li>
-  <li>Confirm the free Ambikly plugin is installed and active, and that it is version 1.2.0 or newer. Check under <span class="screen-path">Plugins → Installed Plugins</span>.</li>
+  <li>Confirm the free Ambikly plugin is installed and active, and that it is version 1.2.5 or newer. Check under <span class="screen-path">Plugins → Installed Plugins</span>.</li>
   <li>Go to <span class="screen-path">Plugins → Add New → Upload Plugin</span>, choose the zip and click <strong>Install Now</strong>.</li>
   <li>Click <strong>Activate Plugin</strong>. Activation runs the free core's database migration, so any new tables an add-on needs are created.</li>
   <li>Confirm <span class="screen-path">Ambikly → Add-ons</span> now lists the full catalog with toggles rather than a locked preview.</li>
@@ -59,7 +59,7 @@ Pro adds **no** entries to the WordPress admin menu. Everything lives inside the
   <li>Go to <span class="screen-path">Ambikly → Add-ons</span> and switch on the add-ons you want. See <a href="/addons-manage">Managing add-ons</a>.</li>
 </ol>
 
-Activation calls the license server at `store.ambikly.com` with your key and this site's URL, then stores the response. The request has a 15-second timeout.
+Activation calls the license server at `store.ambikly.com` with your key and this site's URL, then stores the response. The request has a 15-second timeout. Since Pro 1.2.1, activation, deactivation, the daily check and automatic updates try the store's License Pro API first and fall back to EDD Software Licensing when the store does not have it, remembering which one answered.
 
 ### What the License screen shows
 
@@ -155,7 +155,15 @@ Work through these in order.
   <li><strong>Check the key.</strong> Copy it again from <a href="https://store.ambikly.com/account/">your account</a>. Watch for a trailing space or a line break picked up by the copy.</li>
   <li><strong>Check the site URL.</strong> A license is activated against the site's home URL. If you moved from <code>http</code> to <code>https</code>, or added or removed <code>www</code>, the license server sees a different site. Deactivate and re-activate.</li>
   <li><strong>Check outbound HTTPS.</strong> The site must be able to POST to <code>store.ambikly.com</code>. A firewall, a security plugin blocking outbound requests, or a locked-down host will break this. The request times out after 15 seconds.</li>
-  <li><strong>Read the message.</strong> "Activation failed: Expired" means the license term has ended, not that the key is wrong. "Activation failed: No Site Limit" or a similar seat error means you are out of activations — see below.</li>
+  <li><strong>Read the message.</strong> A refused key says why:
+    <ul>
+      <li>"This license key was not found. Check it for typos, or copy it from your account at store.ambikly.com."</li>
+      <li>"This key exists on store.ambikly.com but belongs to a different product, not Ambikly Pro…": use the Ambikly Pro key from your account.</li>
+      <li>"This license expired on (date)…": the license term has ended, not that the key is wrong.</li>
+      <li>"This license has been disabled. Please contact Ambikly support."</li>
+      <li>"This key is already active on its (number) allowed sites…": you are out of activations — see below.</li>
+    </ul>
+  </li>
   <li><strong>Could not reach the license server</strong> on deactivation is a network problem, not a license problem. Retry once the site can reach the server.</li>
 </ol>
 
@@ -197,6 +205,6 @@ For anything else, see [Troubleshooting](/troubleshooting) and [System status](/
 
 ## Where to go next
 
-- [Managing add-ons](/addons-manage) — enabling, disabling and configuring the 41 add-ons.
+- [Managing add-ons](/addons-manage) — enabling, disabling and configuring the 42 add-ons.
 - [All add-ons](/addons/) — the full catalog.
 - [What Pro adds](/pro) — the free-versus-Pro boundary and pricing.

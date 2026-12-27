@@ -5,8 +5,8 @@ prev:
   text: Categories, tags & brands
   link: /categories
 next:
-  text: Import & export (CSV)
-  link: /import-export
+  text: Back-in-stock alerts
+  link: /stock-alerts
 ---
 
 # Inventory & stock
@@ -150,6 +150,8 @@ If you need to keep selling past zero today, turn stock tracking off for that pr
 
 ## Low-stock and out-of-stock alerts
 
+These are emails to the store. For emails to shoppers who wait for a sold-out product, see [Back-in-stock alerts](/stock-alerts).
+
 Alerts are checked when an order takes stock (`ambikly_order_created`). For each line that tracks stock (a variation's own stock for a variation line), Ambikly compares the new quantity with the threshold, the product's own **Low stock alert at** if set, otherwise the store's **Low stock threshold**, and sends:
 
 | Email | When | Default subject |
@@ -212,8 +214,8 @@ Filter by variant, by **Changed by**, by **All changes / Added / Removed**, by a
 | Products list, Stock column | In stock, Low stock or Out of stock, using the product's threshold or the store's |
 | Stock & prices | Every product and variant, with its stock and status |
 | `GET /ambikly/v1/products` | `stock_quantity`, `stock_status`, `manage_stock` and the resolved `low_stock_threshold` |
-| Storefront product card | Add to Cart is disabled and relabeled **Out of stock** |
-| Storefront product page | Same, plus `schema.org` availability of `InStock` or `OutOfStock` |
+| Storefront product card | **Notify me** for a [back-in-stock alert](/stock-alerts), or a disabled **Out of stock** button when alerts are off |
+| Storefront product page | The **Email me when it's back** form in place of Add to cart (or the disabled button when alerts are off), plus `schema.org` availability of `InStock` or `OutOfStock` |
 
 ## For developers
 

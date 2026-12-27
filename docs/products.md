@@ -118,7 +118,7 @@ The editor is one page of cards: the main column holds the product's content, th
 | Name | Text | Yes | Saved to `name`. |
 | Web address (URL slug) | Text | No | Auto-generated from the name. Made unique on save by appending `-1`, `-2` and so on. |
 
-Product URLs are query-string based: `{your shop page}?ambikly_product={slug}`. There is no pretty-permalink rewrite in the free core, so changing the slug changes that query value and nothing else.
+With pretty permalinks the slug is the product's address, `/product/{slug}/` (the base is set under <span class="screen-path">Ambikly → Settings → Permalinks</span>). With Plain permalinks it is the shop page with `?ambikly_product={slug}`. Changing the slug changes the address. See [Store pages](/store-pages#product-and-category-addresses).
 
 ### Photos
 
@@ -178,6 +178,19 @@ Full behavior is on [Inventory & stock](/inventory).
 
 A product with variants ships every variant in the same box unless you tick **Choose a box per variant** and pick a **Box per variant** for the ones that need another size ("Same as the product" keeps the product's box). Packaging presets, the default box and moving up to a bigger box are covered in [Shipping](/shipping).
 
+### Customs
+
+Since Ambikly 1.2.5 the Shipping section has a **Customs** part, "For parcels that cross a border: printed on the customs declaration of a shipping label."
+
+| Field | Stored as | Notes |
+|---|---|---|
+| HS code | Product meta `hs_code` | The tariff number customs classify the product by: 6 digits, or up to 10 for one country. Letters and spaces are taken out when it is saved. |
+| Country of origin | Product meta `origin_country` | Where the product was made, not where it ships from. A two-letter country code. |
+
+For a variable product, tick **Set customs per variant** to give a variant that differs (one made of another material, say) its own HS code or country of origin. A field left empty uses the product's. The values are in the products REST API (`hs_code`, `origin_country`, and `customs_variations` for the variants) and in the products CSV, export and import.
+
+The free plugin does not file customs forms itself. A shipping-label add-on reads these fields. Ambikly Pro's [Live Shipping Rates & Labels](/shipping-labels#customs-for-international-parcels) builds each international parcel's customs declaration from them.
+
 ### Search engine listing
 
 | Field | Stored as | Front-end effect |
@@ -188,7 +201,7 @@ A product with variants ships every variant in the same box unless you tick **Ch
 
 <div class="ui-warn"><strong>Careful:</strong> <code>meta_keywords</code> is captured, sanitized and saved, but nothing on the front end ever outputs it. It appears only in the admin product view. Treat the field as an internal note.</div>
 
-Ambikly also prints a `<link rel="canonical">` pointing at the product's own `?ambikly_product=` URL, so products are not reported to search engines as duplicates of the shop page.
+Ambikly also prints a `<link rel="canonical">` pointing at the product's own address (`/product/{slug}/`, or the `?ambikly_product=` URL with Plain permalinks), so products are not reported to search engines as duplicates of the shop page.
 
 ### Right-hand column
 

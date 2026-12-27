@@ -1,6 +1,6 @@
 ---
 title: Endpoint reference
-description: Every REST route in the ambikly/v1 and ambikly-pro/v1 namespaces in Ambikly 1.2.0 and Ambikly Pro 1.2.0, grouped by resource, with the permission each one requires and the publicly accessible routes listed separately.
+description: Every REST route in the ambikly/v1 and ambikly-pro/v1 namespaces in Ambikly 1.2.5 and Ambikly Pro 1.2.5, grouped by resource, with the permission each one requires and the publicly accessible routes listed separately.
 prev:
   text: REST API
   link: /developers/rest-api
@@ -18,10 +18,10 @@ Routes are relative to a namespace base URL:
 - `ambikly/v1` → `https://example.com/wp-json/ambikly/v1`
 - `ambikly-pro/v1` → `https://example.com/wp-json/ambikly-pro/v1`
 
-| Namespace | Distinct routes (1.2.0) | Notes |
+| Namespace | Distinct routes (1.2.5) | Notes |
 |---|---|---|
-| `ambikly/v1` | 185 | Plus the namespace index. Measured at runtime |
-| `ambikly-pro/v1` | 141 with every add-on on | 10 Pro core routes plus 131 add-on routes, from 142 `register_rest_route()` calls. Each add-on's routes exist only while that add-on is on |
+| `ambikly/v1` | 207 | Plus the namespace index. Measured at runtime |
+| `ambikly-pro/v1` | 146 with every add-on on | 9 Pro core routes plus 137 add-on routes. Each add-on's routes exist only while that add-on is on |
 
 The AI agents' MCP server is not under either namespace. It is `/wp-json/ambikly/mcp`, created by the WordPress MCP Adapter. See [AI agents and MCP](/developers/ai-agents).
 
@@ -144,6 +144,19 @@ Tags and brands are registered from the same loop, so their routes have the same
 
 Stock history rows are written by the store as stock moves (orders, refunds, the grid, imports, WP-CLI). No API route writes them.
 
+### Stock alerts
+
+Back-in-stock alerts, the list under <span class="screen-path">Products → Inventory → Stock alerts</span>. See [Inventory](/inventory).
+
+| Method | Route | Permission | Notes |
+|---|---|---|---|
+| POST | `/stock-alerts` | **Public** | A shopper asks to be told. Body: `product_id`, optional `variation_id`, `email`, and `website` (a honeypot that must stay empty). Rate limited per IP and per address. The answer to a guest never says whether the address is already known |
+| GET | `/stock-alerts` | View | Products and variations with someone waiting. `product_id`, `search`, `availability` (`instock` or `outofstock`), `page`, `per_page` |
+| GET | `/stock-alerts/subscribers` | View | The people waiting for one product. `product_id`, optional `variation_id` |
+| GET | `/stock-alerts/export` | View | CSV of every alert, or one product's |
+| POST | `/stock-alerts/send` | Manage | Body: `{ product_id, variation_id? }`. Emails those waiting now |
+| POST | `/stock-alerts/delete` | Manage | Body: `{ "ids": [...] }` |
+
 ### Orders
 
 | Method | Route | Permission | Notes |
@@ -151,6 +164,7 @@ Stock history rows are written by the store as stock moves (orders, refunds, the
 | GET | `/orders` | View | Paginated, default 25. `search`, `status`, `payment_status`, `customer_id`, `date_from`, `date_to`, `orderby`, `order`, plus advanced filter rules |
 | POST | `/orders` | Manage | Creates an order from the admin |
 | GET | `/orders/statuses` | View | The store's order and payment status vocabulary |
+| GET | `/tab-counts` | View | The status tab counts of the Products or Orders list in one request. `list` (`products` or `orders`) and `values` (comma-separated statuses, `all` for the total, at most 20) |
 | GET | `/orders/views` | View | The signed-in person's saved order views |
 | PUT | `/orders/views` | View | Saves them. Body: `{ "views": [ { name, filters } ] }` |
 | GET | `/orders/labels` | View | The store's order labels |
@@ -249,6 +263,20 @@ Every cart route is public, because a guest shopper has no WordPress account. Th
 | POST | `/checkout/shipping` | **Public** | Shipping rates for an address |
 | POST | `/checkout/vat` | **Public** | Checks an EU VAT ID and reprices before the order is placed. Throttled to 30 checks per 10 minutes per IP |
 
+### Express pay
+
+The express buttons on the product page, cart, mini cart and checkout call these routes: Apple Pay, Google Pay and Link through Stripe, and PayPal, Pay Later and Venmo through PayPal. See [Stripe](/payments-stripe) and [PayPal](/payments-paypal).
+
+| Method | Route | Permission | Notes |
+|---|---|---|---|
+| POST | `/express/stripe/quote` | **Public** | The lines, shipping rates and total for a product or the cart, for the address the wallet chose. Writes nothing |
+| POST | `/express/stripe/pay` | **Public** | Places the order and charges the wallet, through the same checks as checkout |
+| POST | `/express/stripe/complete` | **Public** | Finishes the payment after a 3-D Secure step in the browser |
+| POST | `/express/paypal/quote` | **Public** | Whether a product or the cart can be paid with the buttons. Writes nothing and asks PayPal nothing |
+| POST | `/express/paypal/order` | **Public** | A press of a button. Creates the PayPal order and gives the browser the ticket the next two routes ask with. Throttled per network (`ambikly_paypal_express_orders_per_10_minutes`, 30 by default) |
+| POST | `/express/paypal/shipping` | **Public** | The buyer picked an address or a delivery option in PayPal's window. The PayPal order is priced for it |
+| POST | `/express/paypal/capture` | **Public** | The buyer approved. Places the order and captures the payment |
+
 ### Customer account
 
 | Method | Route | Permission | Notes |
@@ -302,6 +330,8 @@ Every cart route is public, because a guest shopper has no WordPress account. Th
 | POST, PUT, DELETE | `/shipping/classes` | Manage | Create, update and delete shipping classes |
 | GET | `/shipping/packaging` | View | The store's box sizes for packaging |
 | PUT | `/shipping/packaging` | Manage | |
+| GET | `/shipping/pickup-locations` | View | The pickup locations, each with its address, hours, instructions and on/off switch |
+| PUT | `/shipping/pickup-locations` | Manage | Saves the whole list at once |
 | POST | `/shipping/quote` | Manage | Rates for a staff-made order |
 
 ### Tax
@@ -320,6 +350,9 @@ Every cart route is public, because a guest shopper has no WordPress account. Th
 | GET | `/payments/gateways` | Admin | All registered gateways with their settings |
 | POST | `/payments/gateways/{id}` | Admin | `{id}` matches `[a-z0-9_-]+`. Credentials are stored under a `credentials` sub-array. The title and description saved here are what checkout shows |
 | POST | `/payments/gateways/paypal/recurring-check` | Admin | Checks whether the PayPal account can store payment methods for renewals |
+| GET | `/payments/test-mode` | Admin | Store test mode: `enabled`, and each switched-on gateway with `ready` and the `reason` it is hidden at checkout while test mode is on |
+| POST | `/payments/test-mode` | Admin | Body: `{ "enabled": true }`. Fires `ambikly_test_mode_changed` and returns the same state |
+| POST | `/payments/stripe/domain` | Admin | Registers this site's domain with Stripe for Apple Pay and Google Pay, and says where it stands |
 
 ### Gateway callbacks
 
@@ -411,6 +444,8 @@ These routes show the state of the durable job queue.
 | GET | `/settings/{group}` | Admin | `{group}` matches `[a-zA-Z0-9_-]+`. A custom role with the settings area may read and save the store, shipping, tax, invoice and storefront groups |
 | POST | `/settings/{group}` | Admin | |
 | GET | `/settings/ai-agents/status` | View | What the site can offer an AI agent. See [AI agents and MCP](/developers/ai-agents) |
+| GET | `/permalinks` | Admin | The product, category, tag and brand bases, with an example address for each |
+| POST | `/permalinks` | Admin | Body: `{ "bases": { product, category, tag, brand } }`. Checked for clashes before saving. Links under an old base redirect (301) to the new one |
 
 ### Setup wizard
 
@@ -442,6 +477,11 @@ These five routes are registered from one loop, one per wizard step.
 | POST | `/import/products` | Admin | CSV upload |
 | GET | `/import/products/template` | Admin | A blank CSV with the expected header row |
 | POST | `/import/sample-products` | Admin | Adds the sample catalog |
+| GET | `/import/demo` | Admin | What the demo store import has made on this site |
+| POST | `/import/demo` | Admin | Imports the demo store. `home: true` makes its Home page the front page. `409 ambikly_demo_busy` while another import or removal runs |
+| POST | `/import/demo/remove` | Admin | Removes only what the demo import made. A POST rather than a DELETE, which some hosts' firewalls refuse |
+| GET | `/tools/protect-downloads` | Admin | Lists the files of older digital products that still sit in the public uploads folder |
+| POST | `/tools/protect-downloads/move` | Admin | Moves one batch into the protected folder and updates every reference. `batch` 1 to 50 |
 | GET | `/migration/sources` | Admin | What can be migrated from this site (WooCommerce, Easy Digital Downloads) |
 | POST | `/migration/{source}/batch` | Admin | Runs one batch of a migration step |
 
@@ -470,6 +510,7 @@ See [Webhooks](/developers/webhooks) for the events and the payload.
 | GET | `/system/template-overrides` | Admin | The theme's copies of Ambikly templates, with outdated and unknown copies flagged. `?fresh=1` skips the cache. See [Template overrides](/developers/templates) |
 | GET | `/audit-log` | Admin | Who did what. Paginated, default 50, maximum 200 |
 | GET | `/audit-log/actions` | Admin | The action names that appear in the log |
+| POST | `/blocks/collection-preview` | `edit_posts` | Which product ids a Product Collection block shows for its query, for the block editor's preview. Body: `query` |
 
 The audit log has no create, update or delete route. Rows are written only by the operation being recorded, and removed only by the retention sweep.
 
@@ -477,20 +518,20 @@ The audit log has no create, update or delete route. Rows are written only by th
 
 ## Ambikly Pro routes: `ambikly-pro/v1`
 
-Pro routes exist only while Ambikly Pro 1.2.0 is active (it requires Ambikly 1.2.0 or newer). An add-on's routes register only when that add-on is enabled **and** the license is valid. An expired license stops every add-on's routes from registering but keeps their settings.
+Pro routes exist only while Ambikly Pro 1.2.5 is active (it requires Ambikly 1.2.5 or newer). An add-on's routes register only when that add-on is enabled **and** the license is valid. An expired license stops every add-on's routes from registering but keeps their settings.
 
 ### Add-ons and license
 
 | Method | Route | Permission | Notes |
 |---|---|---|---|
-| GET | `/addons` | View | All 41 add-ons with metadata, settings and settings schema. Secrets are masked |
+| GET | `/addons` | View | All 42 add-ons with metadata, settings and settings schema. Secrets are masked |
 | GET | `/addons/{slug}` | View | |
 | POST | `/addons/{slug}/enable` | Manage | Returns `license_required` (403) without a valid license |
 | POST | `/addons/{slug}/disable` | Manage | |
 | POST | `/addons/{slug}/settings` | Manage | The response carries an `adjusted` key naming any value that was clamped |
 | GET | `/license` | Admin | The stored key and cached status |
 | POST | `/license` | Admin | Saves the key |
-| POST | `/license/activate` | Admin | Activates against the Ambikly license server |
+| POST | `/license/activate` | Admin | Activates the key with the store: its License Pro API first, then EDD Software Licensing when the store does not have it. The one that answered is remembered |
 | POST | `/license/deactivate` | Admin | Clears the cached details. The stored key stays in place |
 | POST | `/license/check` | Admin | Revalidates now instead of waiting for the daily check |
 
@@ -663,6 +704,18 @@ This add-on turns your store into a license server, so its activation and update
 | POST | `/admin/licenses/{id}/activations/{activation}/deactivate` | Manage | |
 | POST | `/admin/licenses/bulk` | Manage | |
 | GET | `/reports/licenses` | View | |
+
+#### Live Shipping Rates & Labels: [/addons/shippo](/addons/shippo)
+
+| Method | Route | Permission | Notes |
+|---|---|---|---|
+| POST | `/shippo/orders/{id}/rates` | Manage | Rates for the order's address. Optional `parcels` (up to 10, each with a length, width, height and weight above zero, and optionally `items`, a list of `{id, quantity}` order lines it holds; then every unit must be in exactly one parcel), else the order's default parcel. Rates are kept for 30 minutes, and a purchase names one of them |
+| POST | `/shippo/orders/{id}/labels` | Manage | Body: `rate_id` from the last rates answer. Buys the label, or one label per parcel. `409` when the rate has expired or the order is being updated elsewhere |
+| POST | `/shippo/orders/{id}/labels/{label}/void` | Manage | Voids one label, with the provider and in the mode it was bought in. `409` once the carrier has the parcel |
+| POST | `/shippo/test` | Manage | The **Test connection** button. Body: `mode`, and the token typed for it. Checks the token with Shippo and lists the active carriers. Nothing is saved, quoted or bought |
+| POST | `/shippo/webhook/{secret}` | **Public** | Shippo's `track_updated` events. `{secret}` is 32 letters and digits, made when the add-on is first switched on. Rate limited to 120 calls a minute per address |
+
+These routes answer `400 shippo_not_configured` (rates and labels) until there is a Shippo API token for the add-on's mode.
 
 #### Loyalty Points: [/addons/loyalty-points](/addons/loyalty-points)
 
@@ -882,6 +935,14 @@ Every route below has a permission callback of `public_permission()` or `__retur
 | GET, POST | `/gateways/{gateway}/return` | Buyer redirect | Order ID and key must match, and the gateway asks the provider before anything changes |
 | GET, POST | `/gateways/{gateway}/webhook` | Called by the provider | The gateway's own verification |
 | GET | `/gateways/{gateway}/start` | Buyer handoff | Order ID and order key must match |
+| POST | `/stock-alerts` | Shopper sign-up | Honeypot, rate limits per IP and per address. A guest confirms by email before any alert is sent |
+| POST | `/express/stripe/quote` | Guest express pay | None needed, because it only quotes |
+| POST | `/express/stripe/pay` | Guest express pay | The same stock, coupon and payment checks as `/checkout` |
+| POST | `/express/stripe/complete` | Guest express pay | Order ID and order key must match |
+| POST | `/express/paypal/quote` | Guest express pay | None needed, because it only quotes |
+| POST | `/express/paypal/order` | Guest express pay | Per-network limit on new PayPal orders |
+| POST | `/express/paypal/shipping` | Guest express pay | The ticket `/express/paypal/order` gave this browser must match |
+| POST | `/express/paypal/capture` | Guest express pay | The same ticket, plus a per-network rate limit |
 
 `POST /account/orders/{id}/reorder` and the `/account/addresses/{id}` routes are not in this list. Their permission callbacks check ownership before the handler runs.
 
@@ -906,6 +967,7 @@ Each of these registers only while its add-on is enabled and the license is vali
 | POST | `/licenses/check` | License Pro |
 | GET | `/updates/{slug}` | License Pro |
 | GET | `/updates/{slug}/download` | License Pro |
+| POST | `/shippo/webhook/{secret}` | Live Shipping Rates & Labels |
 | POST | `/popup-leads` | Popup Campaigns |
 | POST | `/upsell/accept` | Post-Purchase Upsells |
 | POST | `/upsell/decline` | Post-Purchase Upsells |
@@ -925,6 +987,8 @@ Each of these registers only while its add-on is enabled and the license is vali
 **`POST /gift-cards/lookup`** takes a code and returns its balance with no authentication. The gift card code is the credential, so assume people will try to guess codes and keep them long.
 
 **`GET /downloads/{token}`** is how digital products are delivered. The token is matched against `[a-f0-9]{32,64}`, and download limits and expiry are enforced in the handler. Anyone with the token can download the file, which is how the links in the account Downloads tab and on the order-received page work.
+
+**`POST /shippo/webhook/{secret}`** is called by Shippo, which signs nothing. The 32-character secret in the address is the credential: it is compared in constant time, and a wrong one is a 404. Copy the address from the add-on's settings (the **Update orders from Shippo tracking** help text) into Shippo's webhook settings, and treat it like a password. A tracking update applies once: the same status at the same time again changes nothing.
 
 **`POST /upsell/accept`** charges the payment method already stored against an order. Ownership comes from the order's own state, not from the caller's session.
 

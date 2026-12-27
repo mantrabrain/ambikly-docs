@@ -92,11 +92,11 @@ Each rule has a tax status. Taxable, the default, follows the store's tax rules 
 
 ### Does it talk to carrier APIs for live rates?
 
-No. It is a rule engine evaluated against the cart; it is not a replacement for carrier-API integrations.
+No. It is a rule engine evaluated against the cart. For real-time carrier rates, use [Live Shipping Rates & Labels](/addons/shippo), which can sit in the same zone.
 
 ## Works well with
 
-[Shipment Tracking](/addons/shipment-tracking) · [Multi-vendor](/addons/multi-vendor)
+[Shipment Tracking](/addons/shipment-tracking) · [Multi-vendor](/addons/multi-vendor) · [Live Shipping Rates & Labels](/addons/shippo)
 
 ## Turning it off
 
@@ -104,6 +104,6 @@ Switch the add-on off from <span class="screen-path">Ambikly → Add-ons</span>.
 
 <div class="pro-callout">
   <div class="pro-callout__head"><span class="pro-callout__badge">PRO</span><span class="pro-callout__title">Advanced Shipping is part of Ambikly Pro</span></div>
-  <p class="pro-callout__desc">One license covers all 41 add-ons — $99 a year or $199 once for one site, or $249 a year or $599 once for up to 10 sites with Agency. Nothing here is sold separately.</p>
+  <p class="pro-callout__desc">One license covers all 42 add-ons — $99 a year or $199 once for one site, or $249 a year or $599 once for up to 10 sites with Agency. Nothing here is sold separately.</p>
   <a class="pro-callout__cta" href="https://ambikly.com/pricing/">See pricing →</a>
 </div>

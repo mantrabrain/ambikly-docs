@@ -125,6 +125,12 @@ Several shipped gateways override it. `ManualGateway` calls `parent::isAvailable
 `process()` is where enforcement belongs, and it must be atomic. `NetTerms::process()` does not re-read a balance and compare it in PHP; it issues a single conditional `UPDATE ... WHERE credit_used + %f <= credit_limit` and checks whether a row was affected. Never treat `isAvailable()` returning true as proof that a specific amount is actually collectable.
 :::
 
+#### `testModeReady()` — optional
+
+**Default behavior:** returns `false`.
+
+Whether the gateway can be offered while [store test mode](#store-test-mode) is on: it takes no money online, or it has test credentials to charge with. An online gateway that does not override it is hidden at checkout while test mode is on, so a store trying itself out never takes a real payment by mistake.
+
 #### `settings()` — provided
 
 Reads the `payments` settings group and returns the sub-array for `$this->id`. You do not normally override it.
@@ -225,6 +231,47 @@ A Pro add-on's `boot()` runs on `plugins_loaded` and is early enough.
 Once registered, your gateway appears at <span class="screen-path">Ambikly → Settings → Payments</span> with the standard enabled / title shown at checkout / description fields, saved under `ambikly_settings_payments` keyed by your `$id`. Credentials save into a `credentials` sub-array, which `settings()` flattens for you.
 
 A plain `PaymentGateway` gets no fields beyond those. If your gateway extends `HostedGateway` (next section), the panel draws your credential fields from `fields()` — text, password or select, with secrets stored masked and never sent back to the browser in full — and validates them on save. Otherwise read anything extra from your own option.
+
+## Store test mode
+
+One switch at the top of <span class="screen-path">Settings → Payments</span> (the `test_mode` key of the `payments` settings group, or `POST /payments/test-mode`) puts the whole store in test mode. `Ambikly\Payments\TestMode` is the class behind it. While it is on:
+
+- `PaymentManager` offers a gateway at checkout only when `TestMode::gatewayReady($gateway)` is true: the gateway's `testModeReady()`, passed through the `ambikly_gateway_test_mode_ready` filter (`bool $ready`, `PaymentGateway $gateway`). For a gateway that is hidden, Settings → Payments says why: "Hidden in test mode: no test keys", or for a hosted gateway with live keys, "Hidden in test mode: its keys are live keys. Enter test keys to try it out."
+- Every order placed is marked a test order (order meta `test_mode`), carries a Test badge for staff, and is left out of the dashboard, the reports and the store digest unless `ambikly_include_test_orders` returns true.
+- Switching the mode fires `ambikly_test_mode_changed` (`bool $on`) and writes an entry to the audit log.
+
+How the shipped gateways answer `testModeReady()`:
+
+| Gateway | Ready in test mode when |
+|---|---|
+| Cash on delivery, bank transfer, check, manual, Net Terms | Always. They take no money online |
+| Stripe | A test secret key is saved, beside the live keys or as the main key |
+| PayPal | A sandbox client ID and secret are saved |
+| Every `HostedGateway` (Mollie, Razorpay, Paystack, Mercado Pago, Flutterwave, SSLCommerz, and Pro's Square, Authorize.Net, Paddle and Airwallex) | It is configured and its own mode is `test` |
+
+### Using test keys in your own gateway
+
+Ask `TestMode::active()` which credentials to use right now, as Stripe and PayPal do in their `settings()`. It returns the mode forced by `TestMode::scope()`, else the store switch.
+
+An order keeps the mode it was placed in. A refund, a renewal or a webhook about an order must use that order's mode, whatever the switch says now, so wrap the provider call in `TestMode::forOrder()`:
+
+```php
+public function testModeReady()
+{
+    return trim((string) ($this->settings()['test_api_key'] ?? '')) !== '';
+}
+
+public function refund(Order $order, $amount, $reason = '')
+{
+    return TestMode::forOrder($order, function () use ($order, $amount) {
+        // TestMode::active() is now the mode $order was placed in.
+        $key = TestMode::active() ? $this->settings()['test_api_key'] : $this->settings()['api_key'];
+        // ... call the provider with $key ...
+    });
+}
+```
+
+`TestMode::isTestOrder($order)` tells you whether an order was placed in test mode.
 
 ## Hosted gateways and the callback routes
 
@@ -464,7 +511,7 @@ Confirm the payment against the provider's API or a signed webhook, never agains
   <li>Activate your plugin and check <span class="screen-path">Ambikly → Settings → Payments</span> lists your gateway.</li>
   <li>Enable it and enter credentials.</li>
   <li>Call <code>GET /wp-json/ambikly/v1/checkout/options</code> with a cart present and confirm your <code>id</code> appears — that route reports the result of <code>isAvailable($context)</code>.</li>
-  <li>Place a test order and check <code>ambikly_orders.payment_method</code> and <code>payment_status</code>.</li>
+  <li>Place a test order and check <code>ambikly_orders.payment_method</code> and <code>payment_status</code>. With store test mode on, the order is marked a test order and kept out of the reports.</li>
   <li>Refund from the order screen and confirm the provider recorded it.</li>
 </ol>
 
@@ -512,7 +559,7 @@ These are worth knowing if you are deciding whether to write your own.
 |---|---|
 | PayPal | The **Mode** field defaults to `sandbox`. Switch it to `live` under Settings → Payments → PayPal before taking real payments |
 | Stripe | `capture_manual` has no admin field. Capture is always automatic |
-| Hosted gateways | Each is in test or live mode by its own keys or mode setting; there is no store-wide test mode |
+| Hosted gateways | Each is in test or live mode by its own keys or mode setting. Store test mode does not switch their keys: a hosted gateway is offered in store test mode only while its own keys are test keys |
 
 ## Next
 

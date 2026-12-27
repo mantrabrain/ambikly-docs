@@ -115,10 +115,10 @@ Full detail in [Inventory & stock](/inventory).
 Open your Shop page. The product should appear in the listing. Click it and confirm the URL looks like:
 
 ```
-https://example.com/shop/?ambikly_product=blue-ceramic-mug
+https://example.com/product/blue-ceramic-mug/
 ```
 
-That query-string form is expected — see [Store pages](/store-pages).
+With Plain permalinks it is `https://example.com/shop/?ambikly_product=blue-ceramic-mug` instead. See [Store pages](/store-pages#permalinks).
 
 <div class="ui-warn"><strong>Careful:</strong> The sticky save bar's <strong>Discard</strong> button asks "Discard all unsaved changes?" and then navigates away from the editor. It does not revert the form in place, so anything unsaved is gone.</div>
 

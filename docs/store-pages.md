@@ -2,8 +2,8 @@
 title: Store pages
 description: The five pages Ambikly creates, the shortcodes on them, how slugs are recorded, why you sometimes get shop-2, how to move or rename a store page safely, and how the storefront behaves (shop filters, the added-to-cart notice, the floating cart, payment returns).
 prev:
-  text: Setup wizard
-  link: /setup-wizard
+  text: Demo store
+  link: /demo-store
 next:
   text: Your first product
   link: /first-product
@@ -132,46 +132,38 @@ $pages['shop'] = 'store/shop';
 
 ## Permalinks
 
-Ambikly registers no rewrite rules at all. There is no custom post type, no product archive, and no rewrite tag. The store rides entirely on WordPress pages, so whatever permalink structure your site uses is what the store uses.
+The store pages are ordinary WordPress pages, so they follow your permalink structure. Products, categories, tags and brands get addresses of their own as soon as the site uses any structure other than Plain.
 
-| Permalink setting | Works? | What your URLs look like |
+| Permalink setting | Store pages | Products and catalog pages |
 |---|---|---|
-| Post name | Yes — recommended | `/shop/`, `/cart/`, `/checkout/` |
-| Day and name, Month and name, Numeric | Yes | Pages are unaffected; only post URLs change |
-| Plain | Works, but ugly | `/?page_id=42`, and products become `/?page_id=42&ambikly_product=blue-mug` |
+| Post name (recommended), or any other non-plain structure | `/shop/`, `/cart/`, `/checkout/` | `/product/blue-mug/`, `/product-category/mugs/`, `/product-tag/gift/`, `/brand/acme/` |
+| Plain | `/?page_id=42` | The shop page with `?ambikly_product=blue-mug` or `?category=4` |
 
-Set this under <span class="screen-path">Settings → Permalinks</span>. Anything other than Plain is fine. Because Ambikly adds no rewrite rules, you never need to flush permalinks after installing, activating or updating it.
+Set the structure under <span class="screen-path">Settings → Permalinks</span>. Ambikly rebuilds its rewrite rules on its own (on activation, after an update, and when a base, the shop page or the product layout page changes), so you never need to flush permalinks by hand.
 
-## Product URLs are query strings
+## Product and category addresses
 
-This is the part that surprises people most, so it is worth stating plainly.
+Since Ambikly 1.2.1 a product lives at `/product/<slug>/`, a category at `/product-category/<slug>/`, a tag at `/product-tag/<slug>/` and a brand at `/brand/<slug>/`. There is no post type behind them. The address is matched by a rewrite rule, Ambikly checks that the product or term exists, and the shop page (or, for a product, the page you chose as the [product page layout](/page-builders#design-one-page-as-the-product-page)) draws it.
 
-**There is no pretty permalink for a product in the free core.** A product page is the shop page (or your [product page layout](/page-builders#design-one-page-as-the-product-page), if you set one) plus a query argument:
+- **An address for a product or term that does not exist is a real 404**, sent before the theme draws anything.
+- **Old links keep working.** With pretty permalinks on, the shop page opened with `?ambikly_product=`, `?category=`, `?tag=` or `?brand=` redirects with a 301 to the address that names it, and keeps every other argument (a sort order, a price filter, chosen options).
+- **Category, tag and brand pages** get their own title, description and canonical address.
+- **The product slug** comes from the product's **Web address (URL slug)** field in the editor. Changing it changes the address.
 
-```
-https://example.com/shop/?ambikly_product=blue-ceramic-mug
-```
+### Changing the bases
 
-`Storefront::productUrl()` builds it: it reads the shop slug from `ambikly_settings_pages`, resolves that page's permalink, appends `ambikly_product={slug}`, and returns the result. The `[ambikly_shop]` shortcode notices the query argument and renders the single product instead of the listing.
+Set the four bases under <span class="screen-path">Ambikly → Settings → Permalinks</span>, which shows an example address for each. The same four fields are also in the **Ambikly store** section of the WordPress <span class="screen-path">Settings → Permalinks</span> screen. Leave a field empty for the default.
 
-What that means in practice:
+Before saving, Ambikly checks each base:
 
-- Rename your shop page and **every product URL changes with it**. Redirect the old path if the store was public.
-- The product slug comes from the product's own **Web address (URL slug)** field in the editor. Changing it changes the URL.
-- SEO still works. Ambikly outputs a `<link rel="canonical">` pointing at the query-string URL, sets the document title from the product's meta title, and emits a meta description from the meta description or short description. A canonical query-string URL is indexable.
-- The product's `meta_keywords` field is saved but never output on the front end. Filling it in has no effect.
+- A base with no letters or numbers, a base WordPress uses itself (such as `page`, `feed`, `wp-json` or your post category and tag bases), or a base another store address already uses is refused, and the old value is kept with a message that says why.
+- A page of yours at the same path is pointed out: it still opens, but a page inside it would show the store instead.
 
-### Making product URLs pretty
+When you change a base, links under the old one redirect (301) to the new one. Ambikly remembers the last five bases of each kind for this.
 
-The URL passes through a filter before it is returned, so you can rewrite it — but the rewrite side is entirely yours to build:
+### For developers
 
-```php
-add_filter( 'ambikly_product_permalink', function ( $url, $product ) {
-    return home_url( '/product/' . $product->slug . '/' );
-}, 10, 2 );
-```
-
-<div class="ui-warn"><strong>Careful:</strong> That filter only changes the links Ambikly <em>prints</em>. Nothing in the plugin will serve <code>/product/blue-ceramic-mug/</code>. You must also register a rewrite rule that maps your path back to the shop page with <code>ambikly_product</code> set, and flush rewrite rules once. Without that second half you will have produced a site full of 404s. See <a href="/developers/hooks">Hooks &amp; filters</a>.</div>
+The links Ambikly prints pass through `ambikly_product_permalink`, `ambikly_category_permalink` and `ambikly_term_permalink`. Return `false` from `ambikly_pretty_permalinks` to keep the query-string addresses on a site with pretty permalinks. See [Shortcodes → Product URLs](/shortcodes#product-urls) and [Hooks & filters](/developers/hooks).
 
 ## Checking your store pages
 
@@ -208,7 +200,7 @@ Where the filters sit is set under <span class="screen-path">Ambikly → Setting
 
 On phones the filters always open from a **Filters** button, whichever you choose.
 
-Every filter is a plain address parameter (`?category=4&min_price=10&in_stock=1&filter_color[]=red`), so a filtered shop can be reloaded, bookmarked and shared, and works with scripts turned off. With scripts on, filters apply as you change them. Without scripts, an **Apply** button does it. In catalog mode, a visitor who sees no prices gets no price filter or price sorting either. The Pro AJAX Filters add-on adds a [Shop filters](/page-builders#the-10-pro-widgets) widget that updates the products without a page load.
+Every filter is a plain address parameter (`?category=4&min_price=10&in_stock=1&filter_color[]=red`), so a filtered shop can be reloaded, bookmarked and shared, and works with scripts turned off. With scripts on, filters apply as you change them. Without scripts, an **Apply** button does it. In catalog mode, a visitor who sees no prices gets no price filter or price sorting either. The Pro AJAX Filters add-on adds a [Shop filters](/page-builders#the-11-pro-widgets) widget that updates the products without a page load.
 
 ### After adding to cart
 
@@ -230,6 +222,16 @@ To turn it off, add this to your theme or a small plugin:
 ```php
 add_filter( 'ambikly_floating_cart', '__return_false' );
 ```
+
+### The bottom dock on phones
+
+Everything Ambikly pins to the bottom of the screen shares one layer, the bottom dock: the floating cart button and, with Ambikly Pro, the floating currency switcher sit in a row, with Pro's sticky Add to cart bar under them. They are laid out together, so they cannot cover each other, and the dock keeps clear of the phone's safe area (the home indicator).
+
+- **Nothing is hidden under it.** The page ends with a spacer as tall as the dock, in the color of the page's last background (usually the footer), so the last products and the footer can always be scrolled into view.
+- **It stays out of the way while typing.** On a phone or tablet the dock steps aside while a form field has the focus, so the keyboard and the dock do not stack up.
+- **At checkout** it sits above the Place order bar.
+
+A control from another plugin can join the dock by carrying `data-ambikly-dock="float"` (a round button in the row) or `data-ambikly-dock="bar"` (a full-width bar).
 
 ### Coming back from a payment that did not go through
 

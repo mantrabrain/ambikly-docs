@@ -2,8 +2,8 @@
 title: Stripe
 description: Configure Stripe in Ambikly. API keys, the Checkout Session redirect, the signed webhook that confirms the order, refunds, disputes, saved cards and common failures.
 prev:
-  text: Payments overview
-  link: /payments
+  text: Store test mode
+  link: /test-mode
 next:
   text: PayPal
   link: /payments-paypal
@@ -26,7 +26,7 @@ You need a Stripe account and its API keys. The webhook is not optional: without
   <li>Reveal and copy the <strong>Secret key</strong> (<code>sk_live_…</code> or <code>sk_test_…</code>). Stripe shows a live secret key once — store it somewhere safe.</li>
 </ol>
 
-Test keys point at Stripe's test mode, and live keys move real money. Ambikly has no separate mode switch for Stripe: **the key you paste decides whether real money moves.** While the publishable key starts with `pk_test_`, Stripe's row on the Payments screen says **Test mode**.
+Test keys point at Stripe's test mode, and live keys move real money. Stripe's own settings have no mode switch: **the key you paste decides whether real money moves**, unless [store test mode](/test-mode) is on, which uses the test keys whatever the main keys are. While the publishable key starts with `pk_test_`, Stripe's row on the Payments screen says **Test mode**.
 
 ## Entering the keys
 
@@ -98,6 +98,32 @@ This is requested on every order, not only subscription orders, so an upsell off
 ### Pinned API version
 
 Every request sends `Stripe-Version: 2024-06-20`. Pinning means a Stripe API upgrade cannot change response shapes under you. Requests time out after 20 seconds.
+
+## Express buttons: Apple Pay, Google Pay and Link
+
+Since Ambikly 1.2.2, Stripe also draws express buttons, Stripe's Express Checkout Element, so a shopper can pay with one tap from the wallet they already have. Set them up under <span class="screen-path">Ambikly → Settings → Payments → Stripe</span>, in **Express buttons: Apple Pay, Google Pay and Link**.
+
+| Setting | Options | Default |
+|---|---|---|
+| Places | **Product page (buy that product now)**, **Cart page**, **Mini cart**, **Top of checkout** | All but the mini cart |
+| **Button words** | **Buy with**, **Check out with**, **Logo only** | Buy with |
+| **Button color** | **Black**, **White**, **White with outline** | Black |
+| **Button height** | 40 to 55 px | 48 px |
+
+How they work:
+
+- **The store prices everything.** As the shopper changes the address in their wallet, Ambikly works out the shipping rates, tax, coupons and total with your own rules, on a copy of the cart, so nothing the wallet does changes the shopper's cart until they pay.
+- **The order goes through the same checks as checkout**: stock, coupon limits, the store's rules, add-ons, emails and webhooks.
+- **The card is kept** (since 1.2.3), so a subscription paid with a wallet renews on it, and Ambikly Pro's one-click post-purchase offers work after it. A free trial with nothing to pay today starts at checkout instead.
+- **The buttons show only where they can finish the sale**: to shoppers whose browser has a wallet, on pages served over HTTPS, with Stripe set up. They are hidden when checkout requires a field a wallet cannot fill in (a company or a custom field, for example; the settings name it), when there is less to charge than Stripe can take, and in catalog mode.
+
+### The Apple Pay domain
+
+Saving the Stripe settings registers your domain with Stripe for Apple Pay, Google Pay and Link. There is no file to upload. The **Apple Pay domain** line says where it stands: **Apple Pay ready**, **Waiting for Apple**, **Not registered**, **Needs HTTPS** or **Add your keys first**, with **Check again** to ask Stripe once more. Stripe registers a domain only on a public HTTPS address, so wallets will not show on a local or staging site without one.
+
+## Test keys for store test mode
+
+Under **Test keys for test mode**, enter a **Test publishable key** and **Test secret key** beside the live ones. They are used instead of the main keys while [store test mode](/test-mode) is on, and are not needed when the main keys already are test keys. Without test keys of either kind, Stripe is hidden at checkout in test mode. An order is always refunded with the keys of the mode it was placed in.
 
 ## Registering the webhook
 

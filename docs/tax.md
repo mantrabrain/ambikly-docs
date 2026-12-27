@@ -2,8 +2,8 @@
 title: Tax
 description: Enable taxes in Ambikly, configure rate rows, and understand exactly how country, state, postcode, priority and compound rates are matched and applied.
 prev:
-  text: Shipping
-  link: /shipping
+  text: Live rates & labels (Shippo)
+  link: /shipping-labels
 next:
   text: Coupons
   link: /coupons

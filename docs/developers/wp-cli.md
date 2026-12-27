@@ -1,6 +1,6 @@
 ---
 title: WP-CLI
-description: Ambikly's five WP-CLI commands — upgrade-db, migrate, export, recompute and stock — with every flag, which subcommand each applies to, and real examples.
+description: Ambikly's eight WP-CLI commands — upgrade-db, migrate, export, import, recompute, stock, demo and downloads — with every flag, which subcommand each applies to, and real examples.
 prev:
   text: Webhooks
   link: /developers/webhooks
@@ -11,7 +11,7 @@ next:
 
 # WP-CLI
 
-Ambikly registers five commands under the `wp ambikly` namespace. They are useful for deploys, moving a store over from WooCommerce or Easy Digital Downloads, scheduled exports, stock updates from scripts, and repairing denormalized totals after a bulk database change.
+Ambikly registers eight commands under the `wp ambikly` namespace. They are useful for deploys, moving a store over from WooCommerce or Easy Digital Downloads, scheduled exports, product imports, stock updates from scripts, a demo store for a staging site, protecting older download files, and repairing denormalized totals after a bulk database change.
 
 The commands load only when `WP_CLI` is defined, so they add nothing to a normal page load.
 
@@ -24,10 +24,13 @@ wp ambikly --help
 | `wp ambikly upgrade-db` | Runs any pending database migrations |
 | `wp ambikly migrate <woocommerce\\|edd>` | Imports a WooCommerce or Easy Digital Downloads store, without changing the old store |
 | `wp ambikly export <products\\|orders>` | Writes a CSV to stdout or to a file |
+| `wp ambikly import products <file>` | Reads a product CSV: Ambikly's own export, or a WooCommerce product CSV |
 | `wp ambikly recompute customer-totals` | Rebuilds each customer's order count, lifetime spend and last order date |
 | `wp ambikly stock <id\\|sku> <quantity\\|+n\\|-n>` | Sets or moves the stock of a product or variation, recorded in the stock history |
+| `wp ambikly demo <import\\|remove>` | Adds the demo store, or removes only what it added |
+| `wp ambikly downloads protect` | Moves older digital product files into the protected folder |
 
-None of the five checks a capability — filesystem access to the site is the authorization. They call Ambikly's services directly rather than its REST routes, so they work without `--user`.
+None of the eight checks a capability — filesystem access to the site is the authorization. They call Ambikly's services directly rather than its REST routes, so they work without `--user`.
 
 ## `wp ambikly upgrade-db`
 
@@ -38,13 +41,13 @@ wp ambikly upgrade-db
 ```
 
 ```text
-Success: Migrated database: 2.23.0 → 2.24.0.
+Success: Migrated database: 2.25.0 → 2.26.0.
 ```
 
 If nothing was pending:
 
 ```text
-Success: Database already at version 2.24.0.
+Success: Database already at version 2.26.0.
 ```
 
 The command takes no flags and no positional arguments. It is idempotent — running it twice is harmless.
@@ -184,6 +187,24 @@ Only products and orders have CLI exporters. Customers have a REST export (`GET 
 
 The same two exports are also available over REST as `GET /export/products` and `GET /export/orders`, and from the admin. Those accept an `ids` parameter the CLI does not.
 
+## `wp ambikly import products`
+
+```bash
+wp ambikly import products <file>
+```
+
+Reads a product CSV row by row: Ambikly's own product export (variations, attributes and download files included) or a WooCommerce product CSV. `products` is the only type. A row whose SKU, or else whose slug (from the name when there is no slug column), matches an existing product updates it; any other row creates one. No emails are sent.
+
+```bash
+wp ambikly import products products.csv
+```
+
+```text
+Success: 120 rows: 96 products created, 4 updated; 58 variations created, 0 updated.
+```
+
+Each row that fails prints a warning with its row number and the reason, and the rest still import. A file that cannot be read ends with `Error: Could not open products.csv.`
+
 ## `wp ambikly recompute customer-totals`
 
 ```bash
@@ -290,6 +311,62 @@ Success: Stock 28 → 40.
 ```
 
 It refuses, with an error and no change, when nothing has that id or SKU, when the product has variations and none was named, when stock tracking is off for the item, or when the result would go below zero. Setting the count it already has prints `Success: Stock is already 40.`
+
+## `wp ambikly demo`
+
+```bash
+wp ambikly demo <import|remove> [--home]
+```
+
+`import` adds the demo store: 16 products in 4 categories, with photos, variations, a digital download, reviews and coupons, plus a header menu. With the Ambikly Shop theme active it also adds Home, About, Contact and FAQ pages, made from the theme's patterns. Running it again adds only what is missing. `--home` makes the demo Home page the site's front page.
+
+`remove` deletes only what the import added, and puts the front page back if the import changed it. A demo category that now holds products of your own is kept.
+
+```bash
+wp ambikly demo import --home
+```
+
+```text
+Added: 16 products, 4 categories, ... media files, ... reviews, ... coupons, 4 pages.
+The demo Home page is now the front page.
+Success: Demo store ready: https://example.com/
+```
+
+The real counts are printed for every kind. Other lines you may see:
+
+| Line | When |
+|---|---|
+| `Already there, left alone: N.` | A second import found demo content that is still there |
+| `No pages added: they are made from the Ambikly Shop theme's patterns, and another theme is active.` | Another theme is active |
+| `Warning: The front page was not changed: there is no demo Home page.` | `--home` without the pages |
+| `Kept the category "Name": products of your own are in it.` | `remove` left a category that holds your products |
+| `The front page is back to what it was before the import.` | `remove` restored the front page |
+| `Error: A demo import or removal is already running. Try again in a minute.` | Another import or removal holds the lock |
+
+It is the same import as the **Demo store** card under <span class="screen-path">Ambikly → Tools</span> and the setup wizard's last step.
+
+## `wp ambikly downloads protect`
+
+```bash
+wp ambikly downloads protect [--dry-run] [--batch=<n>]
+```
+
+Moves the files of older digital products from the public uploads folder into the protected folder the web server refuses, and points every product, order and Media Library item at the new place. It is the same move as the Tools action, and safe to run again.
+
+| Flag | Effect |
+|---|---|
+| `--dry-run` | Lists what would move and what is left alone, and changes nothing |
+| `--batch=<n>` | Files per batch, default 10. The command runs batches until every file is done |
+
+It first prints a table (action, file, size, products) and a summary:
+
+```text
+To move: 3 (12 MB). Already protected: 5. In storage: 0. On another site: 1. Outside uploads: 0. Missing: 0.
+Moved https://example.com/wp-content/uploads/2026/05/guide.pdf -> ...
+Success: 3 file(s) moved into the protected folder.
+```
+
+With `--dry-run` it ends with `Success: Dry run: nothing was changed.` A file that cannot be moved prints a warning and keeps its original, and the command ends with `Warning: N file(s) could not be moved; their originals were kept.` If another move is running it stops with `Error: Another move is running. Try again in a minute.`
 
 ## Scripting notes
 

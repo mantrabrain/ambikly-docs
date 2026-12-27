@@ -24,8 +24,11 @@ The free core sends these emails, each with a customer and a store (admin) copy 
 | Order notification | Customer and store | An order is placed, and for the customer again when it is paid |
 | Order status change | Customer and store | An order moves to a new status |
 | Order refund | Customer and store | A refund is recorded on the order, full or partial |
+| Order note | Customer | Staff add a note marked for the customer to an order |
 | Low stock | Store | An order drops a tracked product to or below its low-stock threshold |
 | Out of stock | Store | An order sells a tracked product's last unit |
+| Back in stock | Customer | A sold-out product or variant a shopper asked about is back. See [Back-in-stock alerts](/stock-alerts) |
+| Stock alert confirmation | Customer | A guest asks for a back-in-stock email, to confirm the address is theirs |
 | Store digest | Store | A summary of the store's sales, every day or every week at the time you choose |
 
 Pro add-ons that email people about something other than an order (an affiliate's application, a gift card, an abandoned-cart reminder) add their own emails to the same list, with the same switch, wording, preview and test send, while the add-on is on.
@@ -33,7 +36,7 @@ Pro add-ons that email people about something other than an order (an affiliate'
 ::: warning What there is no email for
 There is **no shipping-notification email** in the free core. Moving an order to a shipped or completed status sends the status-change email, which you can word as you like. For tracking numbers and a shipping email, use the [Shipment Tracking](/addons/shipment-tracking) add-on.
 
-Core order emails carry **no download links**. A customer reaches their files from the order-received page and the Downloads tab of their account. The customer order email has a hook, `ambikly_order_email_extras`, that an add-on can use to add content such as license keys.
+The customer's copy of a paid order's email lists the buyer's download links, inside the order card, with the date each link stops working where there is one. The same `ambikly_order_email_extras` hook lets an add-on add content there.
 :::
 
 ## General settings

@@ -2,7 +2,7 @@ import { defineConfig } from 'vitepress'
 
 const SITE = 'https://docs.ambikly.com'
 const DESC =
-  'Official documentation for Ambikly — the WordPress eCommerce plugin for physical products, digital downloads and subscriptions, plus Ambikly Pro and its 41 add-ons.'
+  'Official documentation for Ambikly — the WordPress eCommerce plugin for physical products, digital downloads and subscriptions, plus Ambikly Pro and its 42 add-ons.'
 
 /**
  * The add-on reference pages are generated from the plugin's own add-on
@@ -129,6 +129,7 @@ export default defineConfig({
           { text: 'Introduction', link: '/' },
           { text: 'Installation', link: '/installation' },
           { text: 'Setup wizard', link: '/setup-wizard' },
+          { text: 'Demo store', link: '/demo-store' },
           { text: 'Store pages', link: '/store-pages' },
           { text: 'Your first product', link: '/first-product' },
           { text: 'Your first order', link: '/first-order' },
@@ -145,6 +146,7 @@ export default defineConfig({
           { text: 'Digital downloads', link: '/digital-downloads' },
           { text: 'Categories, tags & brands', link: '/categories' },
           { text: 'Inventory & stock', link: '/inventory' },
+          { text: 'Back-in-stock alerts', link: '/stock-alerts' },
           { text: 'Import & export (CSV)', link: '/import-export' },
           { text: 'Reviews', link: '/reviews' },
         ],
@@ -155,11 +157,13 @@ export default defineConfig({
         items: [
           { text: 'Cart & checkout', link: '/cart-checkout' },
           { text: 'Payments overview', link: '/payments' },
+          { text: 'Store test mode', link: '/test-mode' },
           { text: 'Stripe', link: '/payments-stripe' },
           { text: 'PayPal', link: '/payments-paypal' },
           { text: 'Hosted gateways', link: '/payments-hosted' },
           { text: 'Offline payment methods', link: '/payments-offline' },
           { text: 'Shipping', link: '/shipping' },
+          { text: 'Live rates & labels (Shippo)', link: '/shipping-labels' },
           { text: 'Tax', link: '/tax' },
           { text: 'Coupons', link: '/coupons' },
         ],
