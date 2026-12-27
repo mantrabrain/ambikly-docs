@@ -63,6 +63,8 @@ If you refund a charge directly in Stripe or PayPal rather than in Ambikly, thei
 
 Mollie, Razorpay, Paystack, Mercado Pago and Flutterwave do the same through their webhooks (Razorpay and Flutterwave only once their webhook secret is saved). SSLCommerz does not report refunds to the store, so refund SSLCommerz orders from the order screen. See [Hosted gateways](/payments-hosted).
 
+When a provider sends no webhook for it, tick **Already refunded in the payment provider's panel — record it only** in the refund dialog, and optionally paste the provider's refund id as **Provider reference**. Ambikly records the refund without asking the provider again, and the same reference recorded twice counts once. The box is not offered on Cash on Delivery, check, bank transfer, Manual Payment and net-terms orders: there is no provider panel for them, and the dialog says the money is returned by hand.
+
 ## Concurrency
 
 The amount is claimed against `total_refunded` with a single conditional database update before the gateway is called. Two simultaneous refund requests for the same order — a double-clicked button, a retried request — cannot both pass the balance check and both charge the gateway. The Refund button in the admin is also disabled while a refund is in flight.
