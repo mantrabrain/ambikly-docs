@@ -33,7 +33,7 @@ This section is the reference for that surface. It assumes you write PHP for Wor
 <a class="ak-card" href="/developers/rest-api"><span class="ak-card__icon">🔌</span><h3>REST API</h3><p>Authentication, the response envelope, pagination and error codes.</p><span class="ak-card__cta">Read more →</span></a>
 <a class="ak-card" href="/developers/endpoints"><span class="ak-card__icon">📋</span><h3>Endpoint reference</h3><p>Every route in both namespaces, with its permission callback.</p><span class="ak-card__cta">Read more →</span></a>
 <a class="ak-card" href="/developers/ai-agents"><span class="ak-card__icon">🤖</span><h3>AI agents and MCP</h3><p>32 store abilities, the MCP server and the two-step refund.</p><span class="ak-card__cta">Read more →</span></a>
-<a class="ak-card" href="/developers/hooks"><span class="ak-card__icon">🪝</span><h3>Hooks &amp; filters</h3><p>All 267 <code>ambikly_</code> hooks in the free core, with arguments.</p><span class="ak-card__cta">Read more →</span></a>
+<a class="ak-card" href="/developers/hooks"><span class="ak-card__icon">🪝</span><h3>Hooks &amp; filters</h3><p>All 269 <code>ambikly_</code> hooks in the free core, with arguments.</p><span class="ak-card__cta">Read more →</span></a>
 <a class="ak-card" href="/developers/webhooks"><span class="ak-card__icon">📡</span><h3>Webhooks</h3><p>13 events, the signed JSON envelope and the retry schedule.</p><span class="ak-card__cta">Read more →</span></a>
 <a class="ak-card" href="/developers/wp-cli"><span class="ak-card__icon">⌨️</span><h3>WP-CLI</h3><p>Five commands for upgrades, migrations, export, stock and totals.</p><span class="ak-card__cta">Read more →</span></a>
 <a class="ak-card" href="/developers/database"><span class="ak-card__icon">🗄️</span><h3>Database schema</h3><p>Every table, the migration mechanism and safe querying.</p><span class="ak-card__cta">Read more →</span></a>
@@ -85,7 +85,7 @@ Settings → Team & Roles gives these roles to existing users and creates custom
 |---|---|
 | REST routes | 353: `ambikly/v1` 207, `ambikly-pro/v1` 146 with every add-on on |
 | AI agent abilities | 32, on the WordPress Abilities API and the MCP server at `/wp-json/ambikly/mcp` |
-| `ambikly_` hooks in the free core | 267 named (63 actions, 204 filters), plus 4 dynamic patterns |
+| `ambikly_` hooks in the free core | 269 named (63 actions, 206 filters), plus 4 dynamic patterns |
 | Database tables | 58 in the free core, across two schema owners, plus 23 created by Pro add-ons |
 | Payment gateways | 13 in the free core, plus 4 as Pro add-ons (Square, Authorize.Net, Paddle, Airwallex) |
 | Webhook events | 13 |

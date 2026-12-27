@@ -11,7 +11,7 @@ next:
 
 # Hooks & filters
 
-The free core fires **267 named `ambikly_` hooks**: 63 actions and 204 filters. On top of those come four dynamic patterns whose name is built at runtime: `ambikly_account_tab_{tab}`, `ambikly_job_{hook}`, `ambikly_{$event}_subject_to_{$audience}` and `ambikly_{$event}_message_to_{$audience}`.
+The free core fires **269 named `ambikly_` hooks**: 63 actions and 206 filters. On top of those come four dynamic patterns whose name is built at runtime: `ambikly_account_tab_{tab}`, `ambikly_job_{hook}`, `ambikly_{$event}_subject_to_{$audience}` and `ambikly_{$event}_message_to_{$audience}`.
 
 Register for them with plain `add_action()` and `add_filter()` from a small plugin of your own. Every hook on this page is available whether or not Ambikly Pro is installed. Hooks that only Pro fires are listed [at the end](#hooks-emitted-by-ambikly-pro).
 
@@ -135,7 +135,7 @@ Getting this wrong is the most common cause of "my hook fires but the variables 
 
 ## Filters
 
-204 filters. The ones a store integration reaches for most often are grouped first; the email subject and message filters have [their own section](#email-subject-and-message-filters).
+206 filters. The ones a store integration reaches for most often are grouped first; the email subject and message filters have [their own section](#email-subject-and-message-filters).
 
 ### Cart and checkout
 
@@ -198,6 +198,7 @@ Getting this wrong is the most common cause of "my hook fires but the variables 
 | `ambikly_mercado_pago_preference_body` | `array $body`, `Order $order` | The Mercado Pago preference request |
 | `ambikly_flutterwave_payment_body` | `array $body`, `Order $order` | The Flutterwave payment request |
 | `ambikly_sslcommerz_session_body` | `array $body`, `Order $order` | The SSLCommerz session request |
+| `ambikly_order_refunds_online` | `bool $online`, `Order $order` | Whether this order's refunds go back through a payment provider (`payment_summary.refunds_online` on the order screen). When `false`, the refund form leaves out the record-only box. Default: the gateway refunds online and is not Manual Payment or net terms |
 | `ambikly_refund_merchandise_portion` | `float $portion`, `float $refunded`, `float $base`, `float $nonGoods`, `Order $order` | How much of a refund counts against the goods rather than shipping and tax |
 | `ambikly_gateway_test_mode_ready` | `bool $ready`, `PaymentGateway $gateway` | Whether a gateway can take test payments in store test mode. One that cannot is hidden at checkout while test mode is on, and Settings → Payments says why. See [Payment gateway API](/developers/payment-gateways#store-test-mode) |
 | `ambikly_include_test_orders` | `bool $include` | Count orders placed in store test mode in the dashboard, the reports and the store digest. Default `false` |
@@ -223,6 +224,7 @@ Getting this wrong is the most common cause of "my hook fires but the variables 
 | `ambikly_stock_alerts_offered` | `bool $offered`, `object $product` | Whether this sold-out product offers the alert form. Asked only for a published product that is not external and whose price catalog mode shows |
 | `ambikly_stock_alert_page` | `null $handled`, `int $status`, `string $html`, `string $title` | The small page the alert's confirm and unsubscribe links answer with. Return anything but `null` to stop it being printed (the plugin's tests use this) |
 | `ambikly_product_on_sale` | `bool $onSale`, `Product $product` | Inside `Product::isOnSale()` |
+| `ambikly_on_sale_sql` | `string $sql`, `string $table` | The SQL condition the shop's On sale filter and its count use. An add-on that changes `ambikly_product_on_sale` adjusts it here (Pro Flash Sales adds running percent-off campaigns and leaves out sale prices a schedule holds back) |
 | `ambikly_product_campaign_price` | `float\|null $price`, `Product $product` | A running campaign's price for the product, or `null` |
 | `ambikly_variation_campaign_price` | `float\|null $price`, `array $variation`, `int $productId` | The same for a variation (Pro Flash Sales). A lower stored sale price still wins |
 | `ambikly_variation_on_sale` | `bool $onSale`, `array $variation`, `int $productId` | Whether a variation's sale price applies today |

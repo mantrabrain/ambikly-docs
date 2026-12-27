@@ -69,6 +69,11 @@ WordPress itself refuses to activate Pro without the core installed.
 - Fixed: after a store page was renamed, Stripe and PayPal sent a shopper back to the old address.
   A product whose options are all on sale at one price now shows the old price struck through.
   The demo store's free-shipping coupon is now `FREESHIP`, free shipping on any order.
+- The refund form no longer offers "Already refunded in the payment provider's panel" on cash,
+  check, bank transfer, manual and net-terms orders. The setup wizard names the currency beside
+  its shipping amounts, and its last step no longer talks about a first product on a store that
+  has some. For developers, `ambikly_on_sale_sql` lets an add-on count sales that are not a
+  stored sale price in the shop's On sale filter.
 
 **Ambikly Pro**
 
@@ -83,6 +88,9 @@ WordPress itself refuses to activate Pro without the core installed.
 - The Sticky Add to Cart bar and the currency switcher sit in the free plugin's bottom dock on
   phones. Product Badges uses the storefront's badge design. Store test mode orders stay out of
   Frequently Bought Together and FluentCRM contact figures.
+- Fixed: the shop's On sale filter now lists what a running percent-off Flash Sales campaign
+  covers and leaves out sale prices a schedule holds back. Quick View strikes through the old
+  price when every option is on one sale. Parcels recorded in the same second keep their order.
 
 ### Ambikly 1.2.4 and Ambikly Pro 1.2.4
 
