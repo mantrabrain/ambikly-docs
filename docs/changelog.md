@@ -69,6 +69,8 @@ WordPress itself refuses to activate Pro without the core installed.
 - Fixed: after a store page was renamed, Stripe and PayPal sent a shopper back to the old address.
   A product whose options are all on sale at one price now shows the old price struck through.
   The demo store's free-shipping coupon is now `FREESHIP`, free shipping on any order.
+  The first click on **Place order** is no longer lost when it is made with the cursor still in
+  the ZIP field: the order waits for that field's shipping quote, then goes through.
 - The refund form no longer offers "Already refunded in the payment provider's panel" on cash,
   check, bank transfer, manual and net-terms orders. The setup wizard names the currency beside
   its shipping amounts, and its last step no longer talks about a first product on a store that
